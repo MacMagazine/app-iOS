@@ -11,18 +11,18 @@ if [ ! -f "$FIREBASE_PLIST" ]; then
   cp Support/Scripts/GoogleService-Info-template.plist "$FIREBASE_PLIST"
 fi
 
-# CLAUDE.md mandates the iPhone 17 Pro simulator; fall back to the nearest
+# CLAUDE.md mandates the iPhone 18 Pro simulator; fall back to the nearest
 # installed iPhone when this machine's Xcode doesn't ship it.
 available="$(xcrun simctl list devices available)"
 SIM_DEVICE=""
-for candidate in "iPhone 17 Pro" "iPhone 17" "iPhone 18 Pro"; do
+for candidate in "iPhone 18 Pro" "iPhone 17 Pro" "iPhone 17"; do
   if grep -q "^ *${candidate} (" <<<"$available"; then
     SIM_DEVICE="$candidate"
     break
   fi
 done
 if [ -z "$SIM_DEVICE" ]; then
-  echo "No supported iPhone simulator installed (wanted iPhone 17 Pro)." >&2
+  echo "No supported iPhone simulator installed (wanted iPhone 18 Pro)." >&2
   exit 1
 fi
 echo "Using simulator: $SIM_DEVICE"

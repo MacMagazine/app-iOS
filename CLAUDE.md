@@ -16,14 +16,14 @@ architecture via local Swift packages under `MacMagazine/Features/`.
 ## Build Commands
 
 **CRITICAL**: Always use `-skipPackagePluginValidation -skipMacroValidation` and target the
-**iPhone 17 Pro simulator**.
+**iPhone 18 Pro simulator**.
 
 ```bash
 # Build
 xcodebuild build \
   -project MacMagazine/MacMagazine.xcodeproj \
   -scheme MacMagazine \
-  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -skipPackagePluginValidation \
   -skipMacroValidation
 
@@ -32,7 +32,7 @@ xcodebuild test \
   -project MacMagazine/MacMagazine.xcodeproj \
   -scheme MacMagazine \
   -testPlan MacMagazine \
-  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -skipPackagePluginValidation \
   -skipMacroValidation
 
@@ -133,7 +133,7 @@ Built-in: `/code-review` (diff review), `/simplify` (cleanup pass), `/verify` (r
 ## Definition of Done (all must hold before you say "done")
 
 - [ ] Code mirrors existing patterns; system entry points used (cards/WebView/theme)
-- [ ] Build succeeds on iPhone 17 Pro simulator — real output
+- [ ] Build succeeds on iPhone 18 Pro simulator — real output
 - [ ] All tests pass (`-testPlan MacMagazine`), new code has Swift Testing coverage — real output
 - [ ] `swiftlint lint --config ./.swiftlint.yml --strict` — zero violations
 - [ ] No force-unwrap/`try!`/`as!`; no obvious comments; no debug code

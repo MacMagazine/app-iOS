@@ -25,7 +25,7 @@ Co-Authored-By: Claude <noreply@anthropic.com>
 
 ## The gate (before every commit)
 
-1. Build succeeds (iPhone 17 Pro simulator, skip-validation flags).
+1. Build succeeds (iPhone 18 Pro simulator, skip-validation flags).
 2. All tests pass (`-testPlan MacMagazine`).
 3. `swiftlint lint --config ./.swiftlint.yml --strict` — zero violations.
 4. Diff reviewed: scoped to the task, no obvious comments, no debug code.
