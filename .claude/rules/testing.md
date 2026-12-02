@@ -7,7 +7,7 @@ Use **Swift Testing** (`import Testing`) for all new tests. Never XCTest for new
 - Test targets alongside each feature library under `MacMagazine/Features/`.
 - Test plan: `MacMagazine/MacMagazine.xctestplan` (10 test suites).
 - Run via xcodebuild (see Build Commands in CLAUDE.md) — always `-testPlan MacMagazine`,
-  iPhone 17 Pro simulator, `-skipPackagePluginValidation -skipMacroValidation`.
+  iPhone 18 Pro simulator, `-skipPackagePluginValidation -skipMacroValidation`.
 
 ## Pattern
 

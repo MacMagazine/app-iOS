@@ -44,12 +44,12 @@ CLAUDE.md is the constitution; the rules files hold the detail. Read the relevan
 
 **Branch discipline**: Branch off `release/v5`. Format: `feature/<description>`, `fix/<description>`, `refactor/<description>`.
 
-**Build commands**: ALWAYS use `-skipPackagePluginValidation -skipMacroValidation` and target `iPhone 17 Pro` simulator:
+**Build commands**: ALWAYS use `-skipPackagePluginValidation -skipMacroValidation` and target `iPhone 18 Pro` simulator:
 ```bash
 xcodebuild build \
   -project MacMagazine/MacMagazine.xcodeproj \
   -scheme MacMagazine \
-  -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+  -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
   -skipPackagePluginValidation -skipMacroValidation
 ```
 
@@ -107,7 +107,7 @@ Before you declare any task complete, verify ALL of the following. If any item f
 - [ ] No obvious comments — only meaningful ones remain
 - [ ] All new tests use Swift Testing (`@Suite`, `@Test`, `#expect`)
 - [ ] SwiftLint passes with `--strict` (sorted imports, no force unwraps)
-- [ ] Build succeeds on iPhone 17 Pro simulator
+- [ ] Build succeeds on iPhone 18 Pro simulator
 - [ ] All tests pass (test plan: MacMagazine)
 - [ ] Committed with Conventional Commits format and pushed
 

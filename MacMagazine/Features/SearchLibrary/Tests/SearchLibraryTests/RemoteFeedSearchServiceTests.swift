@@ -135,7 +135,7 @@ struct RemoteFeedSearchServiceTests {
 
 private extension RemoteFeedSearchServiceTests {
     func classifyFeed(_ feed: FeedDB) -> SearchResult {
-        let type = resultType(for: feed.categories)
+        let type = RemoteFeedSearchService.resultType(for: feed.categories)
         return SearchResult(
             id: feed.postId,
             type: type,
@@ -153,13 +153,5 @@ private extension RemoteFeedSearchServiceTests {
             relevanceScore: 0,
             podcastDB: podcast
         )
-    }
-
-    func resultType(for categories: [String]) -> SearchResultType {
-        let isVideo = categories.contains { category in
-            category == "NewsCategoryMMTV" || category == "Vídeos"
-        }
-        if isVideo { return .video }
-        return .news
     }
 }

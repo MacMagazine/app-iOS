@@ -291,6 +291,42 @@ struct PodcastPlayerManagerTests {
         // Chapter 2 starts at 100 (100 >= 100 && 100 < 200 is true)
         #expect(chapter?.title == "Chapter 2", "Should skip zero-duration chapters")
     }
+
+    // MARK: - Next / Previous Chapter
+
+    @Test("toNextChapter on the last chapter is a no-op and does not crash")
+    func toNextChapterOnLastChapter() {
+        let manager = PodcastPlayerManager()
+        manager.chapters = createTestChapters()
+        let last = manager.chapters.count - 1
+        manager.currentTime = manager.chapters[last].start.seconds + 1
+
+        manager.toNextChapter()
+
+        #expect(manager.currentChapter == manager.chapters[last])
+    }
+
+    @Test("toNextChapter and toPreviousChapter are no-ops without chapters")
+    func chapterNavigationWithoutChapters() {
+        let manager = PodcastPlayerManager()
+        manager.currentTime = 10
+
+        manager.toNextChapter()
+        manager.toPreviousChapter()
+
+        #expect(manager.currentTime == 10)
+    }
+
+    @Test("toPreviousChapter on the first chapter is a no-op")
+    func toPreviousChapterOnFirstChapter() {
+        let manager = PodcastPlayerManager()
+        manager.chapters = createTestChapters()
+        manager.currentTime = 10
+
+        manager.toPreviousChapter()
+
+        #expect(manager.currentChapter == manager.chapters[0])
+    }
 }
 
 // MARK: - Test Helpers

@@ -288,20 +288,11 @@ private extension FullPlayerView {
     @ViewBuilder
     var progressSlider: some View {
         let rawDuration = playerManager.duration
-        let safeDuration: Double = {
-            guard rawDuration.isFinite,
-                  !rawDuration.isNaN,
-                  rawDuration > 0 else {
-                return 0.1
-            }
-            return rawDuration
-        }()
-
-        let displayTime: TimeInterval = {
-            let time = playerManager.isScrubbing ? scrubbingTime : playerManager.currentTime
-            guard time.isFinite, !time.isNaN else { return 0 }
-            return min(max(0, time), safeDuration)
-        }()
+        let safeDuration = PlayerFormatting.safeDuration(rawDuration)
+        let displayTime = PlayerFormatting.displayTime(
+            playerManager.isScrubbing ? scrubbingTime : playerManager.currentTime,
+            safeDuration: safeDuration
+        )
 
         let remainingTime: TimeInterval = max(0, safeDuration - displayTime)
 
@@ -342,7 +333,7 @@ private extension FullPlayerView {
                 .sliderThumbVisibility(.hidden)
                 .tint(.primary)
                 .accessibilityLabel("Posição da reprodução")
-                .accessibilityValue("\(formatTime(displayTime)) de \(formatTime(safeDuration))")
+                .accessibilityValue("\(PlayerFormatting.formatTime(displayTime)) de \(PlayerFormatting.formatTime(safeDuration))")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.progressSlider)
 
                 Button(action: {
@@ -361,9 +352,9 @@ private extension FullPlayerView {
             }
 
             HStack {
-                Text(formatTime(displayTime))
+                Text(PlayerFormatting.formatTime(displayTime))
                 Spacer()
-                Text("-" + formatTime(remainingTime))
+                Text("-" + PlayerFormatting.formatTime(remainingTime))
             }
             .font(.caption)
             .foregroundColor(.primary.opacity(0.6))
@@ -453,7 +444,7 @@ private extension FullPlayerView {
         let currentSpeed = Double(playerManager.playbackRate)
         let isBoosted = abs(currentSpeed - 1.0) > 0.001
 
-        let currentLabel = formattedSpeedForButton(currentSpeed, isSelected: true)
+        let currentLabel = PlayerFormatting.formattedSpeedForButton(currentSpeed, isSelected: true)
 
         Button {
             isUsingAdvancedSpeedControl = false
@@ -475,7 +466,7 @@ private extension FullPlayerView {
                 )
         }
         .accessibilityLabel("Velocidade de reprodução")
-        .accessibilityValue(accessibleSpeedValue(currentSpeed))
+        .accessibilityValue(PlayerFormatting.accessibleSpeedValue(currentSpeed))
         .accessibilityAddTraits(.allowsDirectInteraction)
         .accessibilityAdjustableAction { direction in
             let currentSpeed = Double(playerManager.playbackRate)
@@ -559,7 +550,7 @@ private extension FullPlayerView {
                             )
                             .frame(width: 36, height: 36)
 
-                        Text(formattedSpeedForButton(speed, isSelected: isSelected))
+                        Text(PlayerFormatting.formattedSpeedForButton(speed, isSelected: isSelected))
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundColor(
                                 isSelected
@@ -610,42 +601,6 @@ private extension FullPlayerView {
 // MARK: - Helpers (tempo, velocidade, haptic, degradê) -
 
 private extension FullPlayerView {
-    func formatTime(_ time: TimeInterval) -> String {
-        guard time.isFinite, !time.isNaN else { return "0:00" }
-
-        let hours = Int(time) / 3600
-        let minutes = Int(time) / 60 % 60
-        let seconds = Int(time) % 60
-
-        if hours > 0 {
-            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
-        } else {
-            return String(format: "%d:%02d", minutes, seconds)
-        }
-    }
-
-    func accessibleSpeedValue(_ speed: Double) -> String {
-        if abs(speed - 1.0) < 0.001 {
-            return "normal"
-        }
-        let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "pt-BR")
-        formatter.minimumFractionDigits = speed.truncatingRemainder(dividingBy: 1) == 0.0 ? 0 : 1
-        formatter.maximumFractionDigits = 2
-        let base = formatter.string(from: NSNumber(value: speed)) ?? String(speed)
-        return "\(base) vezes"
-    }
-
-    func formattedSpeedForButton(_ value: Double, isSelected: Bool) -> String {
-        let formatter = NumberFormatter()
-        formatter.locale = .current
-        formatter.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0.0 ? 0 : 1
-        formatter.maximumFractionDigits = 1
-
-        let base = formatter.string(from: NSNumber(value: value)) ?? String(value)
-        return base + (isSelected ? "x" : "")
-    }
-
     func hapticTick() {
         let generator = UIImpactFeedbackGenerator(style: .light)
         generator.impactOccurred()
