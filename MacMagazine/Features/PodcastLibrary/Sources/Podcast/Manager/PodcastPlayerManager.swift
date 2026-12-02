@@ -145,7 +145,7 @@ public extension PodcastPlayerManager {
     func toNextChapter() {
         if let currentChapter,
            let index = chapters.firstIndex(of: currentChapter),
-           index < chapters.count {
+           index < chapters.count - 1 {
             seek(to: chapters[index + 1].start.seconds)
         }
     }
