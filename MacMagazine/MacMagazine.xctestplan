@@ -9,6 +9,20 @@
     }
   ],
   "defaultOptions" : {
+    "codeCoverage" : {
+      "targets" : [
+        { "containerPath" : "container:Features\/FeedLibrary", "identifier" : "FeedLibrary", "name" : "FeedLibrary" },
+        { "containerPath" : "container:Features\/MacMagazineLibrary", "identifier" : "MacMagazineLibrary", "name" : "MacMagazineLibrary" },
+        { "containerPath" : "container:Features\/MacMagazineUILibrary", "identifier" : "MacMagazineUILibrary", "name" : "MacMagazineUILibrary" },
+        { "containerPath" : "container:Features\/MMLiveLibrary", "identifier" : "MMLiveLibrary", "name" : "MMLiveLibrary" },
+        { "containerPath" : "container:Features\/NewsLibrary", "identifier" : "NewsLibrary", "name" : "NewsLibrary" },
+        { "containerPath" : "container:Features\/OnboardingLibrary", "identifier" : "OnboardingLibrary", "name" : "OnboardingLibrary" },
+        { "containerPath" : "container:Features\/PodcastLibrary", "identifier" : "PodcastLibrary", "name" : "PodcastLibrary" },
+        { "containerPath" : "container:Features\/SearchLibrary", "identifier" : "SearchLibrary", "name" : "SearchLibrary" },
+        { "containerPath" : "container:Features\/SettingsLibrary", "identifier" : "SettingsLibrary", "name" : "SettingsLibrary" },
+        { "containerPath" : "container:Features\/VideosLibrary", "identifier" : "VideosLibrary", "name" : "VideosLibrary" }
+      ]
+    },
     "performanceAntipatternCheckerEnabled" : true,
     "targetForVariableExpansion" : {
       "containerPath" : "container:MacMagazine.xcodeproj",
