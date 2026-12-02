@@ -27,7 +27,7 @@ struct RemoteFeedSearchService: RemoteSearchServiceProtocol {
         var results: [SearchResult] = []
 
         results += feedResults.map { feed in
-            let type = resultType(for: feed.categories)
+            let type = Self.resultType(for: feed.categories)
             return SearchResult(
                 id: feed.postId,
                 type: type,
@@ -52,8 +52,8 @@ struct RemoteFeedSearchService: RemoteSearchServiceProtocol {
     }
 }
 
-private extension RemoteFeedSearchService {
-    func resultType(for categories: [String]) -> SearchResultType {
+extension RemoteFeedSearchService {
+    static func resultType(for categories: [String]) -> SearchResultType {
         let isVideo = categories.contains { category in
             category == NewsCategory.youtube.filterKey || category == NewsCategory.youtube.rawValue
         }
