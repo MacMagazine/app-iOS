@@ -728,6 +728,8 @@
 				INFOPLIST_FILE = MacMagazine/Resources/Info.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "MacMagazine deseja ter acesso à sua biblioteca de fotos para prestar um serviço melhor para você.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MacMagazine deseja ter acesso à sua biblioteca de fotos para prestar um serviço melhor para você.";
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "O MacMagazine gostaria da sua permissão para coletar dados a fim de apresentar publicidade mais adequada aos seus interesses.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -768,6 +770,8 @@
 				INFOPLIST_FILE = MacMagazine/Resources/Info.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.news";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "MacMagazine deseja ter acesso à sua biblioteca de fotos para prestar um serviço melhor para você.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "MacMagazine deseja ter acesso à sua biblioteca de fotos para prestar um serviço melhor para você.";
 				INFOPLIST_KEY_NSUserTrackingUsageDescription = "O MacMagazine gostaria da sua permissão para coletar dados a fim de apresentar publicidade mais adequada aos seus interesses.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

@@ -101,7 +101,7 @@ private extension MacMagazineTimelineProvider {
 
     nonisolated static func downscaledImage(from thumbnail: String, targetPixelSize: Int) async -> Data? {
         guard let thumbnailUrl = URL(string: thumbnail) else { return nil }
-        let request = URLRequest(url: thumbnailUrl, timeoutInterval: imageTimeout)
+        let request = await URLRequest(url: thumbnailUrl, timeoutInterval: imageTimeout)
         guard let (image, _) = try? await URLSession.shared.data(for: request) else { return nil }
         return WidgetImageDownscaler.downscale(image, targetPixelSize: targetPixelSize)
     }

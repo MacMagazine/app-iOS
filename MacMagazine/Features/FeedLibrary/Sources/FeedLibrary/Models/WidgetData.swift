@@ -1,6 +1,6 @@
 import Foundation
 
-public struct WidgetData: Codable, Hashable {
+public struct WidgetData: Codable, Hashable, Sendable {
     public let postId: String
     public let title: String
     public let thumbnail: String
