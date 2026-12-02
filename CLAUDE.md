@@ -18,6 +18,11 @@ architecture via local Swift packages under `MacMagazine/Features/`.
 **CRITICAL**: Always use `-skipPackagePluginValidation -skipMacroValidation` and target the
 **iPhone 18 Pro simulator**.
 
+**Never prefix a command with `cd <dir> &&`.** The snippets below are written relative to the repo
+root for readability; when running them, use absolute paths (`-project`, `--config`) and `git -C`
+instead. Prefer the Xcode MCP tools (`BuildProject`, `RunSomeTests`, `XcodeRead`, `XcodeGrep`) when
+they fit.
+
 ```bash
 # Build
 xcodebuild build \
