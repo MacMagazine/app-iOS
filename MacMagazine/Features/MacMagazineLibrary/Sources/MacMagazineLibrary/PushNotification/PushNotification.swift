@@ -42,10 +42,12 @@ public extension PushNotification {
 public extension PushNotification {
     static func addDevice(
         with token: Data,
+        bundleID: String?,
+        deviceModel: String?,
         preference: PushPreferences
     ) {
         guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/ios/subscribe"),
-              let bundleID = Bundle.main.bundleIdentifier else { return }
+              let bundleID else { return }
         let headers = ["accept": "application/json",
                        "Content-Type": "application/json"]
 
@@ -58,7 +60,7 @@ public extension PushNotification {
             environment: Utils.pushEnvironment,
             appVersion: Bundle.build,
             osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
-            deviceModel: Utils.hardwareIdentifier,
+            deviceModel: deviceModel,
             language: Locale.preferredLanguages.first,
             notificationPreferemces: preference
         )
@@ -106,7 +108,12 @@ import UIKit
 public extension PushNotification {
     static func tag(with preference: PushPreferences) {
         guard let token = PushNotificationDefinition.token else { return }
-        PushNotification.addDevice(with: token, preference: preference)
+        PushNotification.addDevice(
+            with: token,
+            bundleID: Bundle.main.bundleIdentifier,
+            deviceModel: Utils.hardwareIdentifier,
+            preference: preference
+        )
     }
 
     func resetBadge() {

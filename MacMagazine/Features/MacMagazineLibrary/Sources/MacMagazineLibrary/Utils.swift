@@ -4,7 +4,7 @@ import SwiftUI
 public class Utils {
     static public let userAgent = "/MacMagazine"
 
-    static var hardwareIdentifier: String {
+    static public var hardwareIdentifier: String {
 #if targetEnvironment(simulator)
         if let simModel = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"],
            !simModel.isEmpty {

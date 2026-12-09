@@ -17,8 +17,9 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
             let notificationCenter = UNUserNotificationCenter.current()
             notificationCenter.delegate = self
 
-            let success = try? await notificationCenter.requestAuthorization(options: [.badge, .sound, .alert])
-            guard success ?? false else { return }
+            let success = try? await notificationCenter.requestAuthorization(options: [.sound, .alert])
+            guard success ?? false,
+                  PushNotificationDefinition.token == nil else { return }
 
             await MainActor.run {
                 WKApplication.shared().registerForRemoteNotifications()
@@ -27,7 +28,12 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
-        PushNotification.addDevice(with: deviceToken, preference: .all)
+        PushNotification.addDevice(
+            with: deviceToken,
+            bundleID: Bundle.main.bundleIdentifier,
+            deviceModel: WatchDeviceInfo.current.hardwareIdentifier,
+            preference: .all
+        )
     }
 
     func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {
