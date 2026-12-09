@@ -1,3 +1,4 @@
+import MacMagazineLibrary
 import os
 import UserNotifications
 import WidgetKit
@@ -19,6 +20,7 @@ final class NotificationService: UNNotificationServiceExtension {
     ) {
         self.contentHandler = contentHandler
         let mutableContent = (request.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
+        mutableContent.badge = BadgeStore.nextValidBadge
         self.bestAttemptContent = mutableContent
 
         WidgetCenter.shared.reloadAllTimelines()

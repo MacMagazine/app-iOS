@@ -29,6 +29,7 @@
 		9BDD424F2EE9E82F00A9BD85 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BDD424E2EE9E82F00A9BD85 /* WidgetKit.framework */; };
 		9BDD42512EE9E82F00A9BD85 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BDD42502EE9E82F00A9BD85 /* SwiftUI.framework */; };
 		9BDD42602EE9E83100A9BD85 /* Widget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9BDD424D2EE9E82F00A9BD85 /* Widget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9BE88D5A30C9AE3D0057DCA3 /* MacMagazineLibrary in Frameworks */ = {isa = PBXBuildFile; productRef = 9BE88D5930C9AE3D0057DCA3 /* MacMagazineLibrary */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -242,6 +243,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9BE88D5A30C9AE3D0057DCA3 /* MacMagazineLibrary in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -401,6 +403,7 @@
 			);
 			name = MacMagazineNotificationServiceExtension;
 			packageProductDependencies = (
+				9BE88D5930C9AE3D0057DCA3 /* MacMagazineLibrary */,
 			);
 			productName = MacMagazineNotificationServiceExtension;
 			productReference = 9BA064F72F65689400E4F88C /* MacMagazineNotificationServiceExtension.appex */;
@@ -1238,6 +1241,10 @@
 			productName = FeedLibrary;
 		};
 		9BCD94C52E9971C0007C44B6 /* MacMagazineLibrary */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MacMagazineLibrary;
+		};
+		9BE88D5930C9AE3D0057DCA3 /* MacMagazineLibrary */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MacMagazineLibrary;
 		};
