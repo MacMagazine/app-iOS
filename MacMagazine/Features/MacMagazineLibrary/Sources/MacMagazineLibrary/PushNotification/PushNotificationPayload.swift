@@ -31,5 +31,5 @@ struct PushNotificationPayload: Codable {
 struct PushNotificationClickPayload: Codable {
     let deviceId: Int?
     let clickKey: String?
-    let pushId: String?
+    let pushId: Int?
 }

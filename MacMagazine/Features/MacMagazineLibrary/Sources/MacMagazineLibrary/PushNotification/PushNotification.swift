@@ -72,7 +72,7 @@ public extension PushNotification {
         let payload = PushNotificationClickPayload(
             deviceId: tracking?["device_id"] as? Int,
             clickKey: tracking?["click_key"] as? String,
-            pushId: tracking?["push_id"] as? String
+            pushId: tracking?["push_id"] as? Int
         )
 
         Self.send(payload: payload, to: url)
