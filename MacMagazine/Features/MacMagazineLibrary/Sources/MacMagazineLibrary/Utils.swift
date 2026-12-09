@@ -33,6 +33,12 @@ public class Utils {
         .production
         #endif
     }
+
+    static var osVersion: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let osVersion = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+        return osVersion
+    }
 }
 
 #if os(iOS) || os(visionOS)

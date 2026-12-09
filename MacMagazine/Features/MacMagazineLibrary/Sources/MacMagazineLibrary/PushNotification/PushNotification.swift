@@ -57,10 +57,10 @@ public extension PushNotification {
             bundleId: bundleID,
             environment: Utils.pushEnvironment,
             appVersion: Bundle.build,
-            osVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+            osVersion: Utils.osVersion,
             deviceModel: deviceModel,
             language: Locale.preferredLanguages.first,
-            notificationPreferemces: preference
+            notificationPreferences: preference
         )
 
         Self.send(payload: payload, to: url)
