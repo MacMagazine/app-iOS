@@ -48,8 +48,6 @@ public extension PushNotification {
     ) {
         guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/ios/subscribe"),
               let bundleID else { return }
-        let headers = ["accept": "application/json",
-                       "Content-Type": "application/json"]
 
         PushNotificationDefinition.token = token
         let token = token.reduce("") { $0 + String(format: "%02x", $1) }
@@ -65,12 +63,31 @@ public extension PushNotification {
             notificationPreferemces: preference
         )
 
+        Self.send(payload: payload, to: url)
+    }
+
+    static func track(with tracking: [String: Any]?) {
+        guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/click") else { return }
+
+        let payload = PushNotificationClickPayload(
+            deviceId: tracking?["device_id"] as? Int,
+            clickKey: tracking?["click_key"] as? String,
+            pushId: tracking?["push_id"] as? String
+        )
+
+        Self.send(payload: payload, to: url)
+    }
+
+    private static func send(payload: Codable, to url: URL) {
         let encoder = JSONEncoder()
         encoder.keyEncodingStrategy = .convertToSnakeCase
         guard let postData = try? encoder.encode(payload) else { return }
 
         let logger = Logger(category: "MacMagazineV5")
         logger.debug(String(data: postData, encoding: .utf8) ?? "")
+
+        let headers = ["accept": "application/json",
+                       "Content-Type": "application/json"]
 
         Task {
             do {
@@ -166,9 +183,10 @@ extension PushNotification: @MainActor UNUserNotificationCenterDelegate {
             return
         }
 
-        logger.debug(url)
         newContentAvailable = url
         shouldReloadContent = true
+
+        Self.track(with: userInfo["tracking"] as? [String: Any])
 
         completionHandler()
     }

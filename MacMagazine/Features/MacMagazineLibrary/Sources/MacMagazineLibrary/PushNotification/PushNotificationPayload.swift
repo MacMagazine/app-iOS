@@ -27,3 +27,9 @@ struct PushNotificationPayload: Codable {
     let language: String?
     let notificationPreferemces: PushPreferences
 }
+
+struct PushNotificationClickPayload: Codable {
+    let deviceId: Int?
+    let clickKey: String?
+    let pushId: String?
+}
