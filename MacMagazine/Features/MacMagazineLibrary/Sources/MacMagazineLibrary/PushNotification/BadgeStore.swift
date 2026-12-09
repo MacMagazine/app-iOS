@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 public enum BadgeStore {
     private static let suiteName = "group.com.brit.macmagazine.onesignal.push"
@@ -14,6 +15,11 @@ public enum BadgeStore {
     }
 
     public static func resetBadge() {
-        UserDefaults(suiteName: suiteName)?.set(0, forKey: countKey)
+        UNUserNotificationCenter.current().getDeliveredNotifications { result in
+            UserDefaults(suiteName: suiteName)?.set(result.count, forKey: countKey)
+#if os(iOS) || os(visionOS)
+            UNUserNotificationCenter.current().setBadgeCount(result.count)
+#endif
+        }
     }
 }
