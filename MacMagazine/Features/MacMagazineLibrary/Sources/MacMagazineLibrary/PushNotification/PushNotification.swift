@@ -135,11 +135,6 @@ public extension PushNotification {
 
     func resetBadge() {
         BadgeStore.resetBadge()
-        UNUserNotificationCenter.current().setBadgeCount(0) { error in
-            if let error {
-                print("Failed to reset badge count: \(error.localizedDescription)")
-            }
-        }
     }
 
     @MainActor

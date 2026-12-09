@@ -15,11 +15,9 @@ public enum BadgeStore {
     }
 
     public static func resetBadge() {
-        UNUserNotificationCenter.current().getDeliveredNotifications { result in
-            UserDefaults(suiteName: suiteName)?.set(result.count, forKey: countKey)
+        UserDefaults(suiteName: suiteName)?.set(0, forKey: countKey)
 #if os(iOS) || os(visionOS)
-            UNUserNotificationCenter.current().setBadgeCount(result.count)
+        UNUserNotificationCenter.current().setBadgeCount(0)
 #endif
-        }
     }
 }
