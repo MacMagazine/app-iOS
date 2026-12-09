@@ -1,7 +1,6 @@
 import FirebaseCore
 import LoggerLibrary
 import MacMagazineLibrary
-import OneSignalFramework
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
@@ -11,7 +10,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         configureFirebaseIfAvailable()
-        PushNotificationDefinition.options = launchOptions
 
         if let launchOptions {
             logger.debug(launchOptions)
@@ -58,7 +56,7 @@ private extension AppDelegate {
 extension AppDelegate {
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        logger.debug(deviceToken)
+        PushNotification.addDevice(with: deviceToken, preference: .all)
     }
 
     func application(_ application: UIApplication,

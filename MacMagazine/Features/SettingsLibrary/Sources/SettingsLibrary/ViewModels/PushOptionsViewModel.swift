@@ -17,6 +17,6 @@ extension PushOptionsViewModel {
     @MainActor
     func change(_ type: PushPreferences) async {
         storage?.update(notification: type.rawValue)
-        PushNotification.tag(with: type.rawValue)
+        PushNotification.tag(with: type)
     }
 }

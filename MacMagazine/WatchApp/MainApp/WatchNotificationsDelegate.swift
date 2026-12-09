@@ -27,8 +27,11 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
-        let token = deviceToken.reduce("") { $0 + String(format: "%02x", $1) }
-        PushNotification.addDevice(with: token)
+        PushNotification.addDevice(with: deviceToken, preference: .all)
+    }
+
+    func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {
+        logger.error(error)
     }
 }
 

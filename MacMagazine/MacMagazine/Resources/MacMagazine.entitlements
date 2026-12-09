@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>aps-environment</key>
-	<string>Development</string>
+	<string>development</string>
 	<key>com.apple.developer.aps-environment</key>
-	<string>Development</string>
+	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:macmagazine.com.br</string>

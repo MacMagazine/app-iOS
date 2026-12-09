@@ -10,8 +10,7 @@ let package = Package(
         .library(name: "MacMagazineLibrary", targets: ["MacMagazineLibrary"])
     ],
     dependencies: [
-        .package(url: "https://github.com/cassio-rossi/Libraries.git", branch: "main"),
-        .package(url: "https://github.com/OneSignal/OneSignal-XCFramework", from: "5.5.0")
+        .package(url: "https://github.com/cassio-rossi/Libraries.git", branch: "main")
     ],
     targets: [
         .target(name: "MacMagazineLibrary",
@@ -20,9 +19,7 @@ let package = Package(
                     .product(name: "Logger", package: "Libraries"),
                     .product(name: "Utilities", package: "Libraries"),
                     .product(name: "UIComponents", package: "Libraries"),
-                    .product(name: "OneSignalFramework",
-                             package: "OneSignal-XCFramework",
-                             condition: .when(platforms: [.iOS, .macOS, .visionOS]))
+                    .product(name: "Storage", package: "Libraries")
                 ],
                 resources: [.process("Resources")]),
         .testTarget(name: "MacMagazineLibraryTests",

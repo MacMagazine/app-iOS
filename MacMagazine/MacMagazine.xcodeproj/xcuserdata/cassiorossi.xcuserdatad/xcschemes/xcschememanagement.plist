@@ -17,7 +17,7 @@
 		<key>Promises (Playground).xcscheme</key>
 		<dict>
 			<key>orderHint</key>
-			<integer>2</integer>
+			<integer>4</integer>
 		</dict>
 		<key>WatchApp.xcscheme_^#shared#^_</key>
 		<dict>
@@ -48,6 +48,11 @@
 			<true/>
 		</dict>
 		<key>9B9E9DC32E986F8400255820</key>
+		<dict>
+			<key>primary</key>
+			<true/>
+		</dict>
+		<key>9BA064F62F65689400E4F88C</key>
 		<dict>
 			<key>primary</key>
 			<true/>

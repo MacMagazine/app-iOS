@@ -54,6 +54,15 @@ struct MainView: View {
                     }
                 }
             }
+
+            .task {
+                let status = await PushNotification.authorizationStatus
+                if status == .authorized {
+                    if PushNotificationDefinition.token == nil {
+                        _ = await viewModel.pushNotification.setup()
+                    }
+                }
+            }
     }
 
     // MARK: - Layout root
