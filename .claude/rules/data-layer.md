@@ -107,9 +107,3 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 | `InApp` | StoreKit 2 / In-App Purchases |
 | `YouTube` | YouTube API, `VideoDB` model |
 | `Utilities` | Date formatting, obfuscation, helpers |
-
-### Third-party
-
-| Package | Version | Purpose |
-|---------|---------|---------|
-| **OneSignal** | 5.2.1+ | Push notifications (iOS, macOS, visionOS) |
