@@ -17,7 +17,7 @@ struct PushOptionsView: View {
         }
         .task {
             viewModel.storage = settingsViewModel.storage
-            viewModel.get()
+            await viewModel.get()
         }
     }
 }
@@ -38,13 +38,17 @@ private extension PushOptionsView {
     @ViewBuilder
     var optionsView: some View {
         Picker("", selection: $viewModel.type) {
-            Text("Todos os posts").tag(PushPreferences.all)
-                .accessibilityLabel(PushPreferences.all.accessibilityText(selected: viewModel.type == PushPreferences.all))
+            Text("Todos").tag(PushPreference.all)
+                .accessibilityLabel(PushPreference.all.accessibilityText(selected: viewModel.type == PushPreference.all))
 
-            Text("Somente destaques").tag(PushPreferences.featured)
-                .accessibilityLabel(PushPreferences.featured.accessibilityText(selected: viewModel.type == PushPreferences.featured))
+            Text("Destaques").tag(PushPreference.featured)
+                .accessibilityLabel(PushPreference.featured.accessibilityText(selected: viewModel.type == PushPreference.featured))
+
+            Text("Nenhum").tag(PushPreference.none)
+                .accessibilityLabel(PushPreference.none.accessibilityText(selected: viewModel.type == PushPreference.none))
         }
         .pickerStyle(.segmented)
+        .disabled(viewModel.isDenied)
         .onChange(of: viewModel.type) { _, value in
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.pushNotifications("\(value)").id,

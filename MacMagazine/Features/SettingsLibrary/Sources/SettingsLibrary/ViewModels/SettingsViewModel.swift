@@ -128,3 +128,21 @@ extension SettingsViewModel {
         await subscriptionViewModel.refreshEntitlements()
     }
 }
+
+extension SettingsViewModel {
+    @MainActor
+    public func unsubscribe() async {
+        storage.update(notification: PushPreference.none.rawValue)
+        await PushNotification.updatePreference(.none)
+    }
+
+    @MainActor
+    public func syncNotificationPreference() async {
+        guard let raw = storage.settings?.notification,
+              let preference = PushPreference(rawValue: raw),
+              preference != PushNotificationStore.preference else {
+            return
+        }
+        await PushNotification.updatePreference(preference)
+    }
+}

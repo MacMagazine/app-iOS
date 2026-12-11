@@ -51,6 +51,7 @@ class MainViewModel {
         inMemory: Bool = false
     ) {
         self.pushNotification = pushNotification
+
         self.logger = logger ?? Logger(category: "MacMagazineV5")
 
         self.models = [
@@ -85,7 +86,7 @@ class MainViewModel {
     }
 }
 
-// MARK: - Deep Link
+// MARK: - Deep Link -
 
 extension MainViewModel {
     func openDeepLink(_ url: URL, source: String = "widget") {
@@ -97,7 +98,7 @@ extension MainViewModel {
     }
 }
 
-// MARK: - Onboarding
+// MARK: - Onboarding -
 
 extension MainViewModel {
     var showOnboarding: Bool { onboardingCoordinator != nil }
@@ -130,6 +131,7 @@ extension MainViewModel {
                     case let .done(type):
                         if type == .imported {
                             self.deduplicate()
+                            await self.settingsViewModel.syncNotificationPreference()
                         }
                     default: break
                     }

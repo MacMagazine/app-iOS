@@ -7,7 +7,7 @@ public final class SettingsDB: Equatable {
     public var id: UUID = UUID()
     var mode = ColorScheme.system
     var icon = IconType.normal
-    var notification: String = PushPreferences.all.rawValue
+    var notification: String = PushPreference.all.rawValue
     var postRead: Bool = true
     var subscription: Subscription = Subscription(isPatrao: false, expirationDate: Date())
     var modifiedAt: Date = Date()
@@ -16,7 +16,7 @@ public final class SettingsDB: Equatable {
         id: UUID = UUID(),
         mode: ColorScheme = .system,
         icon: IconType = .normal,
-        notification: String = PushPreferences.all.rawValue,
+        notification: String = PushPreference.all.rawValue,
         postRead: Bool = true,
         subscription: Subscription? = nil,
         modifiedAt: Date = Date()

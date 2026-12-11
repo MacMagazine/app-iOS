@@ -10,6 +10,7 @@ struct MainView: View {
     }
 
     @State var navigationState = NavigationState()
+
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.iPad) private var iPad

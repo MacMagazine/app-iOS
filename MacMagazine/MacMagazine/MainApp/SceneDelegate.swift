@@ -5,16 +5,15 @@ import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    let pushNotification = PushNotification()
+    private lazy var pushNotification: PushNotification = {
+        (UIApplication.shared.delegate as? AppDelegate)?.pushNotification ?? PushNotification()
+    }()
     private var viewModel: MainViewModel?
 
     func scene(_ scene: UIScene,
                willConnectTo session: UISceneSession,
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = (scene as? UIWindowScene) else { return }
-
-        pushNotification.initialize(options: PushNotificationDefinition.options)
-        (UIApplication.shared.delegate as? AppDelegate)?.pushNotification = pushNotification
 
         let viewModel = MainViewModel(pushNotification: pushNotification)
         self.viewModel = viewModel
@@ -59,5 +58,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         pushNotification.resetBadge()
+        Task {
+            await pushNotification.syncSubscriptionState()
+        }
     }
 }

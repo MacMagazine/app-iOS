@@ -1,17 +1,16 @@
 import FirebaseCore
 import LoggerLibrary
 import MacMagazineLibrary
-import OneSignalFramework
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    var pushNotification: PushNotification?
+    let pushNotification = PushNotification()
     private var logger: LoggerProtocol = Logger(category: "MacMagazineV5")
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         configureFirebaseIfAvailable()
-        PushNotificationDefinition.options = launchOptions
+        pushNotification.configureDelegate()
 
         if let launchOptions {
             logger.debug(launchOptions)
@@ -27,10 +26,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                                           sessionRole: connectingSceneSession.role)
         config.delegateClass = SceneDelegate.self
         return config
-    }
-
-    private func applicationDidBecomeActive(_ notification: Notification) {
-        pushNotification?.resetBadge()
     }
 }
 
@@ -58,7 +53,9 @@ private extension AppDelegate {
 extension AppDelegate {
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        logger.debug(deviceToken)
+        Task {
+            await pushNotification.didRegisterForRemoteNotifications(with: deviceToken)
+        }
     }
 
     func application(_ application: UIApplication,

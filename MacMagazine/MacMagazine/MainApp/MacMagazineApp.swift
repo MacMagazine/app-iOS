@@ -33,10 +33,9 @@ struct SceneView: View {
         if let viewModel {
             self.viewModel = viewModel
             self.pushNotification = viewModel.pushNotification
+
         } else {
-            let pushNotification = PushNotification()
-            pushNotification.initialize(options: PushNotificationDefinition.options)
-            appDelegate?.pushNotification = pushNotification
+            let pushNotification = appDelegate?.pushNotification ?? PushNotification()
 
             self.pushNotification = pushNotification
             self.viewModel = MainViewModel(pushNotification: pushNotification)
@@ -74,9 +73,9 @@ struct SceneView: View {
                         .interactiveDismissDisabled(true)
                 }
             )
-            .onChange(of: pushNotification.newContentAvailable) {
-                guard let url = pushNotification.newContentAvailable else { return }
-                pushNotification.newContentAvailable = nil
+            .onChange(of: pushNotification.pendingNotificationURL) {
+                guard let url = pushNotification.pendingNotificationURL else { return }
+                pushNotification.pendingNotificationURL = nil
                 viewModel.deepLinkPostURL = url
                 viewModel.analytics.track(.buttonTap(
                     buttonId: AnalyticsConstants.ButtonID.deepLinkOpened("push").id,
@@ -98,12 +97,12 @@ struct SceneView: View {
                 }
             }
             .task {
-                if let newContentAvailable = pushNotification.newContentAvailable {
-                    viewModel.logger?.debug("SceneView task newContentAvailable: \(newContentAvailable)")
+                if let pendingURL = pushNotification.pendingNotificationURL {
+                    viewModel.logger?.debug("SceneView task pendingNotificationURL: \(pendingURL)")
                 }
 
-                if let url = pushNotification.newContentAvailable {
-                    pushNotification.newContentAvailable = nil
+                if let url = pushNotification.pendingNotificationURL {
+                    pushNotification.pendingNotificationURL = nil
                     viewModel.deepLinkPostURL = url
                     viewModel.analytics.track(.buttonTap(
                         buttonId: AnalyticsConstants.ButtonID.deepLinkOpened("push").id,

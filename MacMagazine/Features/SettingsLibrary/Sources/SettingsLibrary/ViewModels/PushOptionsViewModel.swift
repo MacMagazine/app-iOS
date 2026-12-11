@@ -2,21 +2,27 @@ import Foundation
 import MacMagazineLibrary
 import StorageLibrary
 
+@MainActor
 @Observable
 final class PushOptionsViewModel {
-    var type: PushPreferences = .all
+    var type: PushPreference = .all
     var storage: Database?
+    var isDenied = false
+    var status: PushPermissionStatus {
+        get async {
+            await PushNotification.authorizationStatus
+        }
+    }
 }
 
 extension PushOptionsViewModel {
-    @MainActor
-    func get() {
-        type = PushPreferences(rawValue: storage?.settings?.notification ?? "") ?? .all
+    func get() async {
+        isDenied = await status == .denied
+        type = PushPreference(rawValue: storage?.settings?.notification ?? "") ?? .all
     }
 
-    @MainActor
-    func change(_ type: PushPreferences) async {
+    func change(_ type: PushPreference) async {
         storage?.update(notification: type.rawValue)
-        PushNotification.tag(with: type.rawValue)
+        await PushNotification.updatePreference(type)
     }
 }

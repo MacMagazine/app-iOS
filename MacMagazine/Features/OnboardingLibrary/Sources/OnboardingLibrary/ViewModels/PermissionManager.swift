@@ -40,7 +40,7 @@ public final class PermissionManager {
             screen: AnalyticsConstants.Screen.onboardingPermissions.name
         ))
 
-        let granted = await pushNotification.setup(options: PushNotificationDefinition.options)
+        let granted = await pushNotification.requestAuthorization()
         // Track the result
         if granted {
             analytics.track(.buttonTap(
