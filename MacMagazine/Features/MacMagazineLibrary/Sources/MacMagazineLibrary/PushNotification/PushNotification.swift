@@ -40,7 +40,7 @@ public extension PushNotification {
 }
 
 public extension PushNotification {
-    static func addDevice(
+    static func subscribe(
         with token: Data,
         bundleID: String?,
         deviceModel: String?,
@@ -52,7 +52,7 @@ public extension PushNotification {
         PushNotificationDefinition.token = token
         let token = token.reduce("") { $0 + String(format: "%02x", $1) }
 
-        let payload = PushNotificationPayload(
+        let payload = PushNotificationSubscribePayload(
             token: token,
             bundleId: bundleID,
             environment: Utils.pushEnvironment,
@@ -63,6 +63,13 @@ public extension PushNotification {
             notificationPreferences: preference
         )
 
+        Self.send(payload: payload, to: url)
+    }
+
+    static func unsubscribe(with token: Data) {
+        guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/ios/unsubscribe") else { return }
+        let token = token.reduce("") { $0 + String(format: "%02x", $1) }
+        let payload = PushNotificationUnsubscribePayload(token: token)
         Self.send(payload: payload, to: url)
     }
 
@@ -125,12 +132,17 @@ import UIKit
 public extension PushNotification {
     static func tag(with preference: PushPreferences) {
         guard let token = PushNotificationDefinition.token else { return }
-        PushNotification.addDevice(
-            with: token,
-            bundleID: Bundle.main.bundleIdentifier,
-            deviceModel: Utils.hardwareIdentifier,
-            preference: preference
-        )
+        if preference == .none {
+            PushNotification.unsubscribe(with: token)
+
+        } else {
+            PushNotification.subscribe(
+                with: token,
+                bundleID: Bundle.main.bundleIdentifier,
+                deviceModel: Utils.hardwareIdentifier,
+                preference: preference
+            )
+        }
     }
 
     func resetBadge() {

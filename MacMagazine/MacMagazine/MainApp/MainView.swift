@@ -57,9 +57,14 @@ struct MainView: View {
 
             .task {
                 let status = await PushNotification.authorizationStatus
-                if status == .authorized {
+                switch status {
+                case .authorized:
                     if PushNotificationDefinition.token == nil {
                         _ = await viewModel.pushNotification.setup()
+                    }
+                default:
+                    if PushNotificationDefinition.token != nil {
+                        viewModel.settingsViewModel.unsubscribe()
                     }
                 }
             }

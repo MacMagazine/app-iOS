@@ -28,7 +28,7 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
-        PushNotification.addDevice(
+        PushNotification.subscribe(
             with: deviceToken,
             bundleID: Bundle.main.bundleIdentifier,
             deviceModel: WatchDeviceInfo.current.hardwareIdentifier,

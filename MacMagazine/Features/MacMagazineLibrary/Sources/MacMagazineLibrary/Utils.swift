@@ -26,7 +26,7 @@ public class Utils {
         return String(bytes: nullTerminatedMachine.map { UInt8(bitPattern: $0) }, encoding: .utf8) ?? "unknown"
     }
 
-    static var pushEnvironment: PushNotificationPayload.PushEnvironment {
+    static var pushEnvironment: PushNotificationSubscribePayload.PushEnvironment {
         #if DEBUG
         .sandbox
         #else

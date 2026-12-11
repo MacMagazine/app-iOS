@@ -128,3 +128,11 @@ extension SettingsViewModel {
         await subscriptionViewModel.refreshEntitlements()
     }
 }
+
+extension SettingsViewModel {
+    @MainActor
+    public func unsubscribe() {
+        PushNotification.tag(with: .none)
+        storage.update(notification: PushPreferences.none.rawValue)
+    }
+}
