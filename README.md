@@ -12,7 +12,7 @@ O aplicativo do MacMagazine agora é um projeto de código aberto (_open source_
 - Podcasts, com compartilhamento e favoritar
 - Videos, com compartilhamento e favoritar
 - Buscas em Posts, Podcasts e Videos
-- Notificações _push_ de todos os posts ou apenas de destaques
+- Notificações _push_ de todos os posts ou apenas de destaques, utilizando sistema próprio MMPush
 - `WKWebView` para leitura dos artigos e visualização dos comentários
 - Modo Escuro
 - Fontes dinâmicas para melhor visualização
