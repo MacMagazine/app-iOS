@@ -2,25 +2,64 @@
 import UIKit
 import UserNotifications
 
-public extension PushNotification {
-    static func updatePreference(_ preference: PushPreference) {
-        PushNotificationStore.set(preference: preference)
-        Task {
-            await syncSelectedPreference()
+@MainActor
+struct PushNotificationDependencies {
+    var authorizationStatus: @MainActor () async -> PushPermissionStatus
+    var requestAuthorization: @MainActor () async -> Bool
+    var registerForRemoteNotifications: @MainActor () -> Void
+    var configureDelegate: @MainActor (UNUserNotificationCenterDelegate) -> Void
+    var token: @MainActor () -> Data?
+    var setToken: @MainActor (Data) -> Void
+    var preference: @MainActor () -> PushPreference
+    var setPreference: @MainActor (PushPreference) -> Void
+    var lastSyncedSubscription: @MainActor () -> PushNotificationSubscriptionInput?
+    var setLastSyncedSubscription: @MainActor (PushNotificationSubscriptionInput) -> Void
+    var subscribe: @MainActor (_ token: Data, _ preference: PushPreference) async -> Bool
+    var unsubscribe: @MainActor (_ token: Data) async -> Bool
+
+    static let live = PushNotificationDependencies(
+        authorizationStatus: { await PushNotification.authorizationStatus },
+        requestAuthorization: {
+            (try? await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+        },
+        registerForRemoteNotifications: {
+            UIApplication.shared.registerForRemoteNotifications()
+        },
+        configureDelegate: { delegate in
+            UNUserNotificationCenter.current().delegate = delegate
+        },
+        token: { PushNotificationStore.token },
+        setToken: { PushNotificationStore.set(token: $0) },
+        preference: { PushNotificationStore.preference },
+        setPreference: { PushNotificationStore.set(preference: $0) },
+        lastSyncedSubscription: { PushNotificationStore.lastSyncedSubscription },
+        setLastSyncedSubscription: { PushNotificationStore.set(lastSyncedSubscription: $0) },
+        subscribe: { token, preference in
+            await PushNotification.subscribe(
+                token: token,
+                bundleID: Bundle.main.bundleIdentifier,
+                deviceModel: Utils.hardwareIdentifier,
+                preference: preference
+            )
+        },
+        unsubscribe: { token in
+            await PushNotification.unsubscribe(token: token)
         }
+    )
+}
+
+public extension PushNotification {
+    static func updatePreference(_ preference: PushPreference) async {
+        await updatePreference(preference, dependencies: .live, gate: .shared)
     }
 
     func syncSubscriptionState() async {
-        configureDelegate()
-        if await Self.authorizationStatus == .authorized {
-            UIApplication.shared.registerForRemoteNotifications()
-        }
-        await Self.reconcileSubscription()
+        await syncSubscriptionState(dependencies: .live, gate: .shared)
     }
 
     func didRegisterForRemoteNotifications(with token: Data) async {
-        PushNotificationStore.set(token: token)
-        await Self.reconcileSubscription()
+        await didRegisterForRemoteNotifications(with: token, dependencies: .live, gate: .shared)
     }
 
     func resetBadge() {
@@ -32,71 +71,124 @@ public extension PushNotification {
     }
 
     func requestAuthorization() async -> Bool {
-        configureDelegate()
-        let granted = try? await UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .sound, .badge])
-        guard granted == true else { return false }
-        UIApplication.shared.registerForRemoteNotifications()
+        await requestAuthorization(dependencies: .live)
+    }
+}
+
+extension PushNotification {
+    static func updatePreference(
+        _ preference: PushPreference,
+        dependencies: PushNotificationDependencies,
+        gate: PushNotificationReconciliationGate = .shared
+    ) async {
+        await gate.run {
+            dependencies.setPreference(preference)
+            await syncSelectedPreference(dependencies: dependencies)
+        }
+    }
+
+    func syncSubscriptionState(
+        dependencies: PushNotificationDependencies,
+        gate: PushNotificationReconciliationGate = .shared
+    ) async {
+        dependencies.configureDelegate(self)
+        if await dependencies.authorizationStatus() == .authorized {
+            dependencies.registerForRemoteNotifications()
+        }
+        await Self.reconcileSubscription(dependencies: dependencies, gate: gate)
+    }
+
+    func didRegisterForRemoteNotifications(
+        with token: Data,
+        dependencies: PushNotificationDependencies,
+        gate: PushNotificationReconciliationGate = .shared
+    ) async {
+        dependencies.setToken(token)
+        await Self.reconcileSubscription(dependencies: dependencies, gate: gate)
+    }
+
+    func requestAuthorization(dependencies: PushNotificationDependencies) async -> Bool {
+        dependencies.configureDelegate(self)
+        let granted = await dependencies.requestAuthorization()
+        guard granted else { return false }
+        dependencies.registerForRemoteNotifications()
         return true
     }
 
-    private static func syncSelectedPreference() async {
-        let status = await authorizationStatus
-        let preference = PushNotificationStore.preference
-
-        if preference != .none, status == .notDetermined {
-            let granted = try? await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound, .badge])
-            if granted == true {
-                UIApplication.shared.registerForRemoteNotifications()
-            }
+    func handleNotificationResponse(
+        userInfo: [AnyHashable: Any],
+        trackClick: @MainActor ([String: Any]?) -> Void = PushNotification.trackNotificationClick(with:)
+    ) {
+        logger.debug(userInfo)
+        guard let custom = userInfo["custom"] as? [String: Any],
+              let additionalData = custom["a"] as? [String: Any],
+              let url = additionalData["url"] as? String,
+              !url.isEmpty else {
             return
         }
 
-        await reconcileSubscription()
+        pendingNotificationURL = url
+        shouldReloadContent = true
+        trackClick(userInfo["tracking"] as? [String: Any])
+    }
+}
+
+private extension PushNotification {
+    static func syncSelectedPreference(dependencies: PushNotificationDependencies) async {
+        let status = await dependencies.authorizationStatus()
+        let preference = dependencies.preference()
+
+        if preference != .none, status == .notDetermined {
+            let granted = await dependencies.requestAuthorization()
+            if granted {
+                dependencies.registerForRemoteNotifications()
+            }
+        }
+
+        await reconcileSubscriptionOnce(dependencies: dependencies)
     }
 
-    private static func reconcileSubscription() async {
-        await PushNotificationReconciliationGate.run {
-            await reconcileSubscriptionOnce()
+    static func reconcileSubscription(
+        dependencies: PushNotificationDependencies,
+        gate: PushNotificationReconciliationGate
+    ) async {
+        await gate.run {
+            await reconcileSubscriptionOnce(dependencies: dependencies)
         }
     }
 
-    private static func reconcileSubscriptionOnce() async {
+    static func reconcileSubscriptionOnce(dependencies: PushNotificationDependencies) async {
         let current = PushNotificationSubscriptionInput(
-            token: PushNotificationStore.token,
-            status: await authorizationStatus,
-            preference: PushNotificationStore.preference
+            token: dependencies.token(),
+            status: await dependencies.authorizationStatus(),
+            preference: dependencies.preference()
         )
         guard let token = current.token else { return }
 
         let action = PushNotificationSubscriptionPolicy.decision(
             current: current,
-            lastSynced: PushNotificationStore.lastSyncedSubscription
+            lastSynced: dependencies.lastSyncedSubscription()
         )
         let didSync: Bool
 
         switch action {
         case .subscribe:
-            didSync = await subscribe(
-                token: token,
-                bundleID: Bundle.main.bundleIdentifier,
-                deviceModel: Utils.hardwareIdentifier,
-                preference: current.preference
-            )
+            didSync = await dependencies.subscribe(token, current.preference)
 
         case let .unsubscribe(token):
-            didSync = await unsubscribe(token: token)
+            didSync = await dependencies.unsubscribe(token)
 
         case let .migrate(oldToken, newToken):
-            let removedOldToken = await unsubscribe(token: oldToken)
+            let removedOldToken = await dependencies.unsubscribe(oldToken)
             if removedOldToken {
-                didSync = await subscribe(
-                    token: newToken,
-                    bundleID: Bundle.main.bundleIdentifier,
-                    deviceModel: Utils.hardwareIdentifier,
-                    preference: current.preference
+                dependencies.setLastSyncedSubscription(
+                    PushNotificationSubscriptionInput(
+                        token: oldToken,
+                        status: .denied,
+                        preference: .none
+                    )
                 )
+                didSync = await dependencies.subscribe(newToken, current.preference)
             } else {
                 didSync = false
             }
@@ -109,27 +201,27 @@ public extension PushNotification {
         }
 
         if didSync {
-            PushNotificationStore.set(lastSyncedSubscription: current)
+            dependencies.setLastSyncedSubscription(current)
         }
     }
 }
 
 @MainActor
-private enum PushNotificationReconciliationGate {
-    private static var isRunning = false
-    private static var shouldRunAgain = false
+final class PushNotificationReconciliationGate {
+    static let shared = PushNotificationReconciliationGate()
 
-    static func run(_ operation: @escaping @MainActor () async -> Void) async {
-        guard !isRunning else {
-            shouldRunAgain = true
-            return
-        }
+    private var isRunning = false
+    private var pendingOperations: [@MainActor () async -> Void] = []
+
+    func run(_ operation: @escaping @MainActor () async -> Void) async {
+        pendingOperations.append(operation)
+        guard !isRunning else { return }
 
         isRunning = true
-        repeat {
-            shouldRunAgain = false
-            await operation()
-        } while shouldRunAgain
+        while !pendingOperations.isEmpty {
+            let nextOperation = pendingOperations.removeFirst()
+            await nextOperation()
+        }
         isRunning = false
     }
 }
@@ -137,31 +229,16 @@ private enum PushNotificationReconciliationGate {
 extension PushNotification: @MainActor UNUserNotificationCenterDelegate {
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound])
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .sound]
     }
 
     public func userNotificationCenter(
         _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        let userInfo = response.notification.request.content.userInfo
-        logger.debug(userInfo)
-        guard let custom = userInfo["custom"] as? [String: Any],
-              let additionalData = custom["a"] as? [String: Any],
-              let url = additionalData["url"] as? String,
-              !url.isEmpty else {
-            completionHandler()
-            return
-        }
-
-        pendingNotificationURL = url
-        shouldReloadContent = true
-        Self.trackNotificationClick(with: userInfo["tracking"] as? [String: Any])
-        completionHandler()
+        didReceive response: UNNotificationResponse
+    ) async {
+        handleNotificationResponse(userInfo: response.notification.request.content.userInfo)
     }
 }
 #endif

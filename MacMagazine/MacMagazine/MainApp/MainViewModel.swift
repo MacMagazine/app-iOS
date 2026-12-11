@@ -51,7 +51,6 @@ class MainViewModel {
         inMemory: Bool = false
     ) {
         self.pushNotification = pushNotification
-        self.pushNotification.configureDelegate()
 
         self.logger = logger ?? Logger(category: "MacMagazineV5")
 
@@ -132,6 +131,7 @@ extension MainViewModel {
                     case let .done(type):
                         if type == .imported {
                             self.deduplicate()
+                            await self.settingsViewModel.syncNotificationPreference()
                         }
                     default: break
                     }

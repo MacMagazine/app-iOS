@@ -45,7 +45,7 @@ private extension PushOptionsView {
                 .accessibilityLabel(PushPreference.featured.accessibilityText(selected: viewModel.type == PushPreference.featured))
 
             Text("Nenhum").tag(PushPreference.none)
-                .accessibilityLabel(PushPreference.none.accessibilityText(selected: viewModel.type == PushPreference.featured))
+                .accessibilityLabel(PushPreference.none.accessibilityText(selected: viewModel.type == PushPreference.none))
         }
         .pickerStyle(.segmented)
         .disabled(viewModel.isDenied)

@@ -4,12 +4,13 @@ import MacMagazineLibrary
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    var pushNotification: PushNotification?
+    let pushNotification = PushNotification()
     private var logger: LoggerProtocol = Logger(category: "MacMagazineV5")
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         configureFirebaseIfAvailable()
+        pushNotification.configureDelegate()
 
         if let launchOptions {
             logger.debug(launchOptions)
@@ -53,7 +54,7 @@ extension AppDelegate {
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task {
-            await pushNotification?.didRegisterForRemoteNotifications(with: deviceToken)
+            await pushNotification.didRegisterForRemoteNotifications(with: deviceToken)
         }
     }
 
