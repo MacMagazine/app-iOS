@@ -20,7 +20,7 @@ final class NotificationService: UNNotificationServiceExtension {
     ) {
         self.contentHandler = contentHandler
         let mutableContent = (request.content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
-        mutableContent.badge = BadgeStore.nextValidBadge
+        mutableContent.badge = PushNotificationStore.nextValidBadge
         self.bestAttemptContent = mutableContent
 
         WidgetCenter.shared.reloadAllTimelines()

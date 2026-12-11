@@ -10,6 +10,7 @@ struct MainView: View {
     }
 
     @State var navigationState = NavigationState()
+
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.iPad) private var iPad
@@ -51,20 +52,6 @@ struct MainView: View {
                         navigationState.selectedItem = viewModel.news
                     default:
                         navigationState.selectedItem = viewModel.tab
-                    }
-                }
-            }
-
-            .task {
-                let status = await PushNotification.authorizationStatus
-                switch status {
-                case .authorized:
-                    if PushNotificationDefinition.token == nil {
-                        _ = await viewModel.pushNotification.setup()
-                    }
-                default:
-                    if PushNotificationDefinition.token != nil {
-                        viewModel.settingsViewModel.unsubscribe()
                     }
                 }
             }

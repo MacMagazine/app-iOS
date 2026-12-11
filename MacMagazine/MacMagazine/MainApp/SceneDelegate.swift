@@ -13,7 +13,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = (scene as? UIWindowScene) else { return }
 
-        pushNotification.initialize()
         (UIApplication.shared.delegate as? AppDelegate)?.pushNotification = pushNotification
 
         let viewModel = MainViewModel(pushNotification: pushNotification)
@@ -59,5 +58,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         pushNotification.resetBadge()
+        Task {
+            await pushNotification.validateNotificationSetup()
+        }
     }
 }

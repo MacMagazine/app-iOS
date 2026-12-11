@@ -56,12 +56,9 @@ private extension AppDelegate {
 extension AppDelegate {
     func application(_ application: UIApplication,
                      didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
-        PushNotification.subscribe(
-            with: deviceToken,
-            bundleID: Bundle.main.bundleIdentifier,
-            deviceModel: Utils.hardwareIdentifier,
-            preference: .all
-        )
+        Task {
+            await pushNotification?.didRegisterForRemoteNotifications(with: deviceToken)
+        }
     }
 
     func application(_ application: UIApplication,

@@ -33,9 +33,9 @@ struct SceneView: View {
         if let viewModel {
             self.viewModel = viewModel
             self.pushNotification = viewModel.pushNotification
+
         } else {
             let pushNotification = PushNotification()
-            pushNotification.initialize()
             appDelegate?.pushNotification = pushNotification
 
             self.pushNotification = pushNotification

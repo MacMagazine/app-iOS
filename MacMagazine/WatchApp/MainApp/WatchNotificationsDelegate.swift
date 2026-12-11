@@ -19,7 +19,7 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
 
             let success = try? await notificationCenter.requestAuthorization(options: [.sound, .alert])
             guard success ?? false,
-                  PushNotificationDefinition.token == nil else { return }
+                  PushNotificationStore.token == nil else { return }
 
             await MainActor.run {
                 WKApplication.shared().registerForRemoteNotifications()
