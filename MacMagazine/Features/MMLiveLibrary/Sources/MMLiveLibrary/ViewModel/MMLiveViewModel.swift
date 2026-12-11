@@ -15,7 +15,7 @@ public class MMLiveViewModel {
         network: Network? = nil,
         storage: Storage? = nil,
     ) {
-        self.storage = storage ?? DefaultStorage("MMLive")
+        self.storage = storage ?? DefaultStorage("MMLive", clean: false)
         self.networkService = NetworkService(network: network)
         self.pushNotification = PushNotification()
     }
