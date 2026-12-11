@@ -26,10 +26,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         config.delegateClass = SceneDelegate.self
         return config
     }
-
-    private func applicationDidBecomeActive(_ notification: Notification) {
-        pushNotification?.resetBadge()
-    }
 }
 
 // MARK: - Analytics -

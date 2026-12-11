@@ -17,7 +17,7 @@ public enum PushNotificationStore {
 // MARK: - Badge -
 
 extension PushNotificationStore {
-    public static var nextValidBadge: NSNumber {
+    public static func incrementBadgeCount() -> NSNumber {
         let nextCount = ((storage.get(key: badgeCountKey) as? Int) ?? 0) + 1
         storage.save(object: nextCount, key: badgeCountKey)
         return NSNumber(value: nextCount)
@@ -34,24 +34,24 @@ extension PushNotificationStore {
 // MARK: - Preferences -
 
 extension PushNotificationStore {
-    public static var preference: PushPreferences {
+    public static var preference: PushPreference {
         guard let status = storage.get(key: preferenceKey) as? String else {
             return .all
         }
-        return PushPreferences(rawValue: status) ?? .all
+        return PushPreference(rawValue: status) ?? .all
     }
 
-    public static func set(preference: PushPreferences) {
+    public static func set(preference: PushPreference) {
         storage.save(object: preference.rawValue, key: preferenceKey)
     }
 
-    static var validation: PushNotificationSubscriptionInput? {
+    static var lastSyncedSubscription: PushNotificationSubscriptionInput? {
         guard let data = storage.get(key: validationKey) as? Data else { return nil }
         return try? JSONDecoder().decode(PushNotificationSubscriptionInput.self, from: data)
     }
 
-    static func set(validation: PushNotificationSubscriptionInput) {
-        guard let data = try? JSONEncoder().encode(validation) else { return }
+    static func set(lastSyncedSubscription: PushNotificationSubscriptionInput) {
+        guard let data = try? JSONEncoder().encode(lastSyncedSubscription) else { return }
         storage.save(object: data, key: validationKey)
     }
 }

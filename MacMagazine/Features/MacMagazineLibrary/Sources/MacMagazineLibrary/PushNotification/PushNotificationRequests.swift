@@ -3,47 +3,12 @@ import LoggerLibrary
 import UtilityLibrary
 
 public extension PushNotification {
+    @discardableResult
     static func subscribe(
-        with token: Data,
+        token: Data,
         bundleID: String?,
         deviceModel: String?,
-        preference: PushPreferences
-    ) {
-        PushNotificationStore.set(token: token)
-        Task {
-            _ = await subscribeAndReport(
-                with: token,
-                bundleID: bundleID,
-                deviceModel: deviceModel,
-                preference: preference
-            )
-        }
-    }
-
-    static func unsubscribe(with token: Data) {
-        Task {
-            _ = await unsubscribeAndReport(with: token)
-        }
-    }
-
-    static func track(with tracking: [String: Any]?) {
-        guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/click") else { return }
-
-        let payload = PushNotificationClickPayload(
-            deviceId: tracking?["device_id"] as? Int,
-            clickKey: tracking?["click_key"] as? String,
-            pushId: tracking?["push_id"] as? Int
-        )
-        Task {
-            _ = await send(payload: payload, to: url)
-        }
-    }
-
-    static func subscribeAndReport(
-        with token: Data,
-        bundleID: String?,
-        deviceModel: String?,
-        preference: PushPreferences
+        preference: PushPreference
     ) async -> Bool {
         guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/ios/subscribe"),
               let bundleID else { return false }
@@ -62,13 +27,27 @@ public extension PushNotification {
         return await send(payload: payload, to: url)
     }
 
-    static func unsubscribeAndReport(with token: Data) async -> Bool {
+    @discardableResult
+    static func unsubscribe(token: Data) async -> Bool {
         guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/ios/unsubscribe") else {
             return false
         }
 
         let tokenString = token.map { String(format: "%02x", $0) }.joined()
         return await send(payload: PushNotificationUnsubscribePayload(token: tokenString), to: url)
+    }
+
+    static func trackNotificationClick(with tracking: [String: Any]?) {
+        guard let url = URL(string: "https://macmagazine.com.br/wp-json/mm-push/v1/click") else { return }
+
+        let payload = PushNotificationClickPayload(
+            deviceId: tracking?["device_id"] as? Int,
+            clickKey: tracking?["click_key"] as? String,
+            pushId: tracking?["push_id"] as? Int
+        )
+        Task {
+            _ = await send(payload: payload, to: url)
+        }
     }
 
     private static func send(payload: Codable, to url: URL) async -> Bool {

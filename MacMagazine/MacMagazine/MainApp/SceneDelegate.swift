@@ -59,7 +59,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         pushNotification.resetBadge()
         Task {
-            await pushNotification.validateNotificationSetup()
+            await pushNotification.syncSubscriptionState()
         }
     }
 }

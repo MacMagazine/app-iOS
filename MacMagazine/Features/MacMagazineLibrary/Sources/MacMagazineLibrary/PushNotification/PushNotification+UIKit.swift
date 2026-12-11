@@ -3,41 +3,36 @@ import UIKit
 import UserNotifications
 
 public extension PushNotification {
-    static func tag(with preference: PushPreferences) {
+    static func updatePreference(_ preference: PushPreference) {
         PushNotificationStore.set(preference: preference)
         Task {
             await syncSelectedPreference()
         }
     }
 
-    func validateNotificationSetup() async {
-        initialize()
+    func syncSubscriptionState() async {
+        configureDelegate()
         if await Self.authorizationStatus == .authorized {
             UIApplication.shared.registerForRemoteNotifications()
         }
-        await reconcileSubscription()
+        await Self.reconcileSubscription()
     }
 
     func didRegisterForRemoteNotifications(with token: Data) async {
         PushNotificationStore.set(token: token)
-        await reconcileSubscription()
+        await Self.reconcileSubscription()
     }
 
     func resetBadge() {
         PushNotificationStore.resetBadge()
     }
 
-    static func unsubscribe() {
-        guard let token = PushNotificationStore.token else { return }
-        unsubscribe(with: token)
-    }
-
-    func initialize() {
+    func configureDelegate() {
         UNUserNotificationCenter.current().delegate = self
     }
 
-    func setup() async -> Bool {
-        initialize()
+    func requestAuthorization() async -> Bool {
+        configureDelegate()
         let granted = try? await UNUserNotificationCenter.current()
             .requestAuthorization(options: [.alert, .sound, .badge])
         guard granted == true else { return false }
@@ -77,27 +72,27 @@ public extension PushNotification {
 
         let action = PushNotificationSubscriptionPolicy.decision(
             current: current,
-            lastSynced: PushNotificationStore.validation
+            lastSynced: PushNotificationStore.lastSyncedSubscription
         )
         let didSync: Bool
 
         switch action {
         case .subscribe:
-            didSync = await subscribeAndReport(
-                with: token,
+            didSync = await subscribe(
+                token: token,
                 bundleID: Bundle.main.bundleIdentifier,
                 deviceModel: Utils.hardwareIdentifier,
                 preference: current.preference
             )
 
         case let .unsubscribe(token):
-            didSync = await unsubscribeAndReport(with: token)
+            didSync = await unsubscribe(token: token)
 
         case let .migrate(oldToken, newToken):
-            let removedOldToken = await unsubscribeAndReport(with: oldToken)
+            let removedOldToken = await unsubscribe(token: oldToken)
             if removedOldToken {
-                didSync = await subscribeAndReport(
-                    with: newToken,
+                didSync = await subscribe(
+                    token: newToken,
                     bundleID: Bundle.main.bundleIdentifier,
                     deviceModel: Utils.hardwareIdentifier,
                     preference: current.preference
@@ -114,12 +109,8 @@ public extension PushNotification {
         }
 
         if didSync {
-            PushNotificationStore.set(validation: current)
+            PushNotificationStore.set(lastSyncedSubscription: current)
         }
-    }
-
-    func reconcileSubscription() async {
-        await Self.reconcileSubscription()
     }
 }
 
@@ -167,9 +158,9 @@ extension PushNotification: @MainActor UNUserNotificationCenterDelegate {
             return
         }
 
-        newContentAvailable = url
+        pendingNotificationURL = url
         shouldReloadContent = true
-        Self.track(with: userInfo["tracking"] as? [String: Any])
+        Self.trackNotificationClick(with: userInfo["tracking"] as? [String: Any])
         completionHandler()
     }
 }

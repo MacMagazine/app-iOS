@@ -79,7 +79,7 @@ struct PushNotificationSubscriptionPolicyTests {
 
     private func input(
         status: PushPermissionStatus,
-        preference: PushPreferences,
+        preference: PushPreference,
         token: Data?
     ) -> PushNotificationSubscriptionInput {
         PushNotificationSubscriptionInput(token: token, status: status, preference: preference)
@@ -87,7 +87,7 @@ struct PushNotificationSubscriptionPolicyTests {
 
     private func decision(
         status: PushPermissionStatus,
-        preference: PushPreferences,
+        preference: PushPreference,
         token: Data?,
         last: PushNotificationSubscriptionInput?
     ) -> PushNotificationSubscriptionDecision {

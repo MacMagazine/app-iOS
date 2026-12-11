@@ -5,7 +5,7 @@ import StorageLibrary
 @MainActor
 @Observable
 final class PushOptionsViewModel {
-    var type: PushPreferences = .all
+    var type: PushPreference = .all
     var storage: Database?
     var isDenied = false
     var status: PushPermissionStatus {
@@ -18,11 +18,11 @@ final class PushOptionsViewModel {
 extension PushOptionsViewModel {
     func get() async {
         isDenied = await status == .denied
-        type = PushPreferences(rawValue: storage?.settings?.notification ?? "") ?? .all
+        type = PushPreference(rawValue: storage?.settings?.notification ?? "") ?? .all
     }
 
-    func change(_ type: PushPreferences) async {
+    func change(_ type: PushPreference) async {
         storage?.update(notification: type.rawValue)
-        PushNotification.tag(with: type)
+        PushNotification.updatePreference(type)
     }
 }

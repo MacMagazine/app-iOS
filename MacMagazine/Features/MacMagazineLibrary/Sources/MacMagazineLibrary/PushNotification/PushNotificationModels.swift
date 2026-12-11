@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PushPreferences: String, Codable {
+public enum PushPreference: String, Codable {
     case featured = "featured_posts"
     case all = "all_posts"
     case none = "none"
@@ -27,7 +27,7 @@ struct PushNotificationSubscribePayload: Codable {
     let osVersion: String?
     let deviceModel: String?
     let language: String?
-    let notificationPreferences: PushPreferences
+    let notificationPreferences: PushPreference
 }
 
 struct PushNotificationUnsubscribePayload: Codable {

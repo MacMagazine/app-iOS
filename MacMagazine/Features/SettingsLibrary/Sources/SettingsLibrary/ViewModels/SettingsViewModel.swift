@@ -132,6 +132,6 @@ extension SettingsViewModel {
 extension SettingsViewModel {
     @MainActor
     public func unsubscribe() {
-        PushNotification.tag(with: .none)
+        PushNotification.updatePreference(.none)
     }
 }

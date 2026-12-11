@@ -11,7 +11,7 @@ public enum PushPermissionStatus: String, Codable {
 @MainActor
 @Observable
 public class PushNotification: NSObject, @unchecked Sendable {
-    public var newContentAvailable: String?
+    public var pendingNotificationURL: String?
     public var shouldReloadContent = false
 
     let logger: LoggerProtocol

@@ -51,7 +51,7 @@ class MainViewModel {
         inMemory: Bool = false
     ) {
         self.pushNotification = pushNotification
-        self.pushNotification.initialize()
+        self.pushNotification.configureDelegate()
 
         self.logger = logger ?? Logger(category: "MacMagazineV5")
 

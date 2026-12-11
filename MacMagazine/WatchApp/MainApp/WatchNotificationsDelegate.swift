@@ -28,12 +28,15 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
     }
 
     func didRegisterForRemoteNotifications(withDeviceToken deviceToken: Data) {
-        PushNotification.subscribe(
-            with: deviceToken,
-            bundleID: Bundle.main.bundleIdentifier,
-            deviceModel: WatchDeviceInfo.current.hardwareIdentifier,
-            preference: .all
-        )
+        PushNotificationStore.set(token: deviceToken)
+        Task {
+            await PushNotification.subscribe(
+                token: deviceToken,
+                bundleID: Bundle.main.bundleIdentifier,
+                deviceModel: WatchDeviceInfo.current.hardwareIdentifier,
+                preference: .all
+            )
+        }
     }
 
     func didFailToRegisterForRemoteNotificationsWithError(_ error: any Error) {

@@ -38,14 +38,14 @@ private extension PushOptionsView {
     @ViewBuilder
     var optionsView: some View {
         Picker("", selection: $viewModel.type) {
-            Text("Todos").tag(PushPreferences.all)
-                .accessibilityLabel(PushPreferences.all.accessibilityText(selected: viewModel.type == PushPreferences.all))
+            Text("Todos").tag(PushPreference.all)
+                .accessibilityLabel(PushPreference.all.accessibilityText(selected: viewModel.type == PushPreference.all))
 
-            Text("Destaques").tag(PushPreferences.featured)
-                .accessibilityLabel(PushPreferences.featured.accessibilityText(selected: viewModel.type == PushPreferences.featured))
+            Text("Destaques").tag(PushPreference.featured)
+                .accessibilityLabel(PushPreference.featured.accessibilityText(selected: viewModel.type == PushPreference.featured))
 
-            Text("Nenhum").tag(PushPreferences.none)
-                .accessibilityLabel(PushPreferences.none.accessibilityText(selected: viewModel.type == PushPreferences.featured))
+            Text("Nenhum").tag(PushPreference.none)
+                .accessibilityLabel(PushPreference.none.accessibilityText(selected: viewModel.type == PushPreference.featured))
         }
         .pickerStyle(.segmented)
         .disabled(viewModel.isDenied)

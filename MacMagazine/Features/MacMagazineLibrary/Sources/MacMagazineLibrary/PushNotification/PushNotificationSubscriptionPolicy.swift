@@ -3,7 +3,7 @@ import Foundation
 struct PushNotificationSubscriptionInput: Codable, Equatable {
     let token: Data?
     let status: PushPermissionStatus
-    let preference: PushPreferences
+    let preference: PushPreference
 }
 
 enum PushNotificationSubscriptionDecision: Equatable {
@@ -16,7 +16,7 @@ enum PushNotificationSubscriptionDecision: Equatable {
 
 enum PushNotificationSubscriptionPolicy {
     private enum EffectiveState: Equatable {
-        case active(token: Data, preference: PushPreferences)
+        case active(token: Data, preference: PushPreference)
         case inactive(token: Data)
     }
 
