@@ -81,10 +81,12 @@ extension PushNotification {
         dependencies: PushNotificationDependencies,
         gate: PushNotificationReconciliationGate = .shared
     ) async {
-        await gate.run {
-            dependencies.setPreference(preference)
-            await syncSelectedPreference(dependencies: dependencies)
-        }
+        dependencies.setPreference(preference)
+        await Self.reconcileSubscription(
+            dependencies: dependencies,
+            gate: gate,
+            requestAuthorization: true
+        )
     }
 
     func syncSubscriptionState(
@@ -134,35 +136,41 @@ extension PushNotification {
 }
 
 private extension PushNotification {
-    static func syncSelectedPreference(dependencies: PushNotificationDependencies) async {
-        let status = await dependencies.authorizationStatus()
-        let preference = dependencies.preference()
-
-        if preference != .none, status == .notDetermined {
-            let granted = await dependencies.requestAuthorization()
-            if granted {
-                dependencies.registerForRemoteNotifications()
-            }
-        }
-
-        await reconcileSubscriptionOnce(dependencies: dependencies)
-    }
-
     static func reconcileSubscription(
         dependencies: PushNotificationDependencies,
-        gate: PushNotificationReconciliationGate
+        gate: PushNotificationReconciliationGate,
+        requestAuthorization: Bool = false
     ) async {
-        await gate.run {
-            await reconcileSubscriptionOnce(dependencies: dependencies)
+        await gate.run(requestAuthorization: requestAuthorization) { shouldRequestAuthorization in
+            await reconcileSubscriptionOnce(
+                dependencies: dependencies,
+                requestAuthorization: shouldRequestAuthorization
+            )
         }
     }
 
-    static func reconcileSubscriptionOnce(dependencies: PushNotificationDependencies) async {
-        let current = PushNotificationSubscriptionInput(
+    static func reconcileSubscriptionOnce(
+        dependencies: PushNotificationDependencies,
+        requestAuthorization: Bool
+    ) async {
+        var current = PushNotificationSubscriptionInput(
             token: dependencies.token(),
             status: await dependencies.authorizationStatus(),
             preference: dependencies.preference()
         )
+
+        if requestAuthorization, current.preference != .none, current.status == .notDetermined {
+            let granted = await dependencies.requestAuthorization()
+            if granted {
+                dependencies.registerForRemoteNotifications()
+            }
+            current = PushNotificationSubscriptionInput(
+                token: dependencies.token(),
+                status: await dependencies.authorizationStatus(),
+                preference: dependencies.preference()
+            )
+        }
+
         guard let token = current.token else { return }
 
         let action = PushNotificationSubscriptionPolicy.decision(
@@ -208,34 +216,31 @@ private extension PushNotification {
 
 @MainActor
 final class PushNotificationReconciliationGate {
-    private struct PendingOperation {
-        let operation: @MainActor () async -> Void
-        let continuation: CheckedContinuation<Void, Never>
-    }
-
     static let shared = PushNotificationReconciliationGate()
 
     private var isRunning = false
-    private var pendingOperations: [PendingOperation] = []
+    private var shouldRunAgain = false
+    private var pendingAuthorizationRequest = false
 
-    func run(_ operation: @escaping @MainActor () async -> Void) async {
-        await withCheckedContinuation { continuation in
-            pendingOperations.append(
-                PendingOperation(operation: operation, continuation: continuation)
-            )
-            guard !isRunning else { return }
-
-            isRunning = true
-            Task { await processPendingOperations() }
+    func run(
+        requestAuthorization: Bool,
+        operation: @escaping @MainActor (Bool) async -> Void
+    ) async {
+        guard !isRunning else {
+            shouldRunAgain = true
+            pendingAuthorizationRequest = pendingAuthorizationRequest || requestAuthorization
+            return
         }
-    }
 
-    private func processPendingOperations() async {
-        while !pendingOperations.isEmpty {
-            let pendingOperation = pendingOperations.removeFirst()
-            await pendingOperation.operation()
-            pendingOperation.continuation.resume()
-        }
+        isRunning = true
+        var shouldRequestAuthorization = requestAuthorization
+        repeat {
+            shouldRunAgain = false
+            let requestAuthorizationThisRun = shouldRequestAuthorization || pendingAuthorizationRequest
+            pendingAuthorizationRequest = false
+            await operation(requestAuthorizationThisRun)
+            shouldRequestAuthorization = pendingAuthorizationRequest
+        } while shouldRunAgain
         isRunning = false
     }
 }

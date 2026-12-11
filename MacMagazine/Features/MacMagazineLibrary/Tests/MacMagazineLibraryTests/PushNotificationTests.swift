@@ -58,6 +58,7 @@ struct PushNotificationTests {
 
         #expect(harness.configureDelegateCount == 1)
         #expect(harness.registerForRemoteNotificationsCount == 0)
+        #expect(harness.requestAuthorizationCount == 0)
         #expect(harness.subscribedCalls.isEmpty)
         #expect(harness.unsubscribedTokens.isEmpty)
     }
@@ -304,6 +305,53 @@ struct PushNotificationTests {
 
         #expect(harness.subscribedCalls.count == 1)
         #expect(harness.lastSyncedSubscription == previous)
+    }
+
+    @Test("reconciliation gate uses the latest preference after an in-flight request")
+    func reconciliationGateUsesLatestPreference() async {
+        let harness = Harness(status: .authorized, token: token, preference: .none)
+        var continuationToResume: CheckedContinuation<Void, Never>?
+        var dependencies = harness.dependencies
+        dependencies.subscribe = { receivedToken, receivedPreference in
+            harness.subscribedCalls.append((receivedToken, receivedPreference))
+            if harness.subscribedCalls.count == 1 {
+                await withCheckedContinuation { continuation in
+                    continuationToResume = continuation
+                }
+            }
+            return true
+        }
+        let firstTask = Task {
+            await PushNotification.updatePreference(
+                .all,
+                dependencies: dependencies,
+                gate: harness.gate
+            )
+        }
+        await Task.yield()
+
+        let intermediateTask = Task {
+            await PushNotification.updatePreference(
+                .featured,
+                dependencies: dependencies,
+                gate: harness.gate
+            )
+        }
+        let latestTask = Task {
+            await PushNotification.updatePreference(
+                .none,
+                dependencies: dependencies,
+                gate: harness.gate
+            )
+        }
+        await intermediateTask.value
+        await latestTask.value
+        continuationToResume?.resume()
+        await firstTask.value
+
+        #expect(harness.subscribedCalls.map(\.preference) == [.all])
+        #expect(harness.unsubscribedTokens == [token])
+        #expect(harness.lastSyncedSubscription?.preference == PushPreference.none)
     }
 
     @Test("reconciliation gate coalesces concurrent runs and picks up updated token")
