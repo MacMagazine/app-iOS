@@ -208,19 +208,33 @@ private extension PushNotification {
 
 @MainActor
 final class PushNotificationReconciliationGate {
+    private struct PendingOperation {
+        let operation: @MainActor () async -> Void
+        let continuation: CheckedContinuation<Void, Never>
+    }
+
     static let shared = PushNotificationReconciliationGate()
 
     private var isRunning = false
-    private var pendingOperations: [@MainActor () async -> Void] = []
+    private var pendingOperations: [PendingOperation] = []
 
     func run(_ operation: @escaping @MainActor () async -> Void) async {
-        pendingOperations.append(operation)
-        guard !isRunning else { return }
+        await withCheckedContinuation { continuation in
+            pendingOperations.append(
+                PendingOperation(operation: operation, continuation: continuation)
+            )
+            guard !isRunning else { return }
 
-        isRunning = true
+            isRunning = true
+            Task { await processPendingOperations() }
+        }
+    }
+
+    private func processPendingOperations() async {
         while !pendingOperations.isEmpty {
-            let nextOperation = pendingOperations.removeFirst()
-            await nextOperation()
+            let pendingOperation = pendingOperations.removeFirst()
+            await pendingOperation.operation()
+            pendingOperation.continuation.resume()
         }
         isRunning = false
     }

@@ -329,14 +329,18 @@ struct PushNotificationTests {
         }
         await Task.yield()
 
-        await sut.didRegisterForRemoteNotifications(
-            with: rotatedToken,
-            dependencies: dependencies,
-            gate: harness.gate
-        )
+        let secondTask = Task {
+            await sut.didRegisterForRemoteNotifications(
+                with: rotatedToken,
+                dependencies: dependencies,
+                gate: harness.gate
+            )
+        }
+        await Task.yield()
 
         continuationToResume?.resume()
         await firstTask.value
+        await secondTask.value
 
         #expect(harness.subscribedCalls.count == 2)
         #expect(harness.subscribedCalls.map(\.token) == [token, rotatedToken])
