@@ -4,13 +4,12 @@ import MacMagazineLibrary
 import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    let pushNotification = PushNotification()
+    let pushNotification = PushNotification.shared
     private var logger: LoggerProtocol = Logger(category: "MacMagazineV5")
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         configureFirebaseIfAvailable()
-        pushNotification.configureDelegate()
 
         if let launchOptions {
             logger.debug(launchOptions)

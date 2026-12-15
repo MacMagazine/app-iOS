@@ -5,9 +5,7 @@ import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private lazy var pushNotification: PushNotification = {
-        (UIApplication.shared.delegate as? AppDelegate)?.pushNotification ?? PushNotification()
-    }()
+    private lazy var pushNotification = PushNotification.shared
     private var viewModel: MainViewModel?
 
     func scene(_ scene: UIScene,
@@ -37,18 +35,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         openUniversalLink(from: [userActivity])
     }
 
-    private func openDeepLink(from contexts: Set<UIOpenURLContext>) {
-        guard let url = contexts.first?.url else { return }
-        viewModel?.openDeepLink(url)
-    }
-
-    private func openUniversalLink(from activities: Set<NSUserActivity>) {
-        guard let url = activities
-            .first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?
-            .webpageURL else { return }
-        viewModel?.openDeepLink(url, source: "universal_link")
-    }
-
     func windowScene(_ windowScene: UIWindowScene,
                      performActionFor shortcutItem: UIApplicationShortcutItem,
                      completionHandler: @escaping (Bool) -> Void) {
@@ -61,5 +47,19 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         Task {
             await pushNotification.syncSubscriptionState()
         }
+    }
+}
+
+private extension SceneDelegate {
+    func openDeepLink(from contexts: Set<UIOpenURLContext>) {
+        guard let url = contexts.first?.url else { return }
+        viewModel?.openDeepLink(url)
+    }
+
+    func openUniversalLink(from activities: Set<NSUserActivity>) {
+        guard let url = activities
+            .first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?
+            .webpageURL else { return }
+        viewModel?.openDeepLink(url, source: "universal_link")
     }
 }

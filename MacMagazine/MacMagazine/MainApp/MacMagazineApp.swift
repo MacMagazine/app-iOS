@@ -35,7 +35,7 @@ struct SceneView: View {
             self.pushNotification = viewModel.pushNotification
 
         } else {
-            let pushNotification = appDelegate?.pushNotification ?? PushNotification()
+            let pushNotification = PushNotification.shared
 
             self.pushNotification = pushNotification
             self.viewModel = MainViewModel(pushNotification: pushNotification)
@@ -97,11 +97,9 @@ struct SceneView: View {
                 }
             }
             .task {
-                if let pendingURL = pushNotification.pendingNotificationURL {
-                    viewModel.logger?.debug("SceneView task pendingNotificationURL: \(pendingURL)")
-                }
-
                 if let url = pushNotification.pendingNotificationURL {
+                    viewModel.logger?.debug("pendingNotificationURL: \(url)")
+
                     pushNotification.pendingNotificationURL = nil
                     viewModel.deepLinkPostURL = url
                     viewModel.analytics.track(.buttonTap(

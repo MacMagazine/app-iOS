@@ -17,7 +17,7 @@ public class MMLiveViewModel {
     ) {
         self.storage = storage ?? DefaultStorage("MMLive", clean: false)
         self.networkService = NetworkService(network: network)
-        self.pushNotification = PushNotification()
+        self.pushNotification = PushNotification.shared
     }
 
     public func isLive() async -> Bool {
