@@ -9,7 +9,17 @@ import UIComponentsLibrary
 class NewsViewModel {
     var options: Options = .home
     var status: APIStatus = .idle
-    var selectedNews: FeedDB?
+    private var storedSelectedNews: FeedDB?
+
+    /// The post being read, or `nil` once it has been deleted from the database.
+    /// Reading properties of a deleted SwiftData model traps, so views must never see it.
+    var selectedNews: FeedDB? {
+        get {
+            guard let post = storedSelectedNews, post.modelContext != nil, !post.isDeleted else { return nil }
+            return post
+        }
+        set { storedSelectedNews = newValue }
+    }
 
     enum Options: Equatable {
         case home

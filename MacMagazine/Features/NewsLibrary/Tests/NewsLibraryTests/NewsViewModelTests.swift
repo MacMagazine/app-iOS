@@ -177,6 +177,34 @@ struct NewsViewModelTests {
         #expect(sut.status == .done)
     }
 
+    @Test("selectedNews should drop a post that was deleted from the database")
+    func selectedNewsDropsDeletedPost() throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = NewsViewModel(storage: storage, mapper: [])
+        let post = FeedDB(postId: "1")
+        storage.context.insert(post)
+        try storage.context.save()
+        sut.selectedNews = post
+
+        storage.context.delete(post)
+        try storage.context.save()
+
+        #expect(sut.selectedNews == nil)
+    }
+
+    @Test("selectedNews should keep a post that still exists")
+    func selectedNewsKeepsExistingPost() throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = NewsViewModel(storage: storage, mapper: [])
+        let post = FeedDB(postId: "1")
+        storage.context.insert(post)
+        try storage.context.save()
+
+        sut.selectedNews = post
+
+        #expect(sut.selectedNews === post)
+    }
+
     @Test("Should set status to loading when explicitly passed")
     func setsLoadingStatus() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
