@@ -36,7 +36,11 @@ public struct ManagedWebView: View {
     @State private var completedLoadTrigger: UUID?
     @State private var appliedColorScheme: ColorScheme?
     @State private var autoRetryAttempt = 0
+    @State private var isRefreshing = false
+    @State private var pullProgress: CGFloat = 0
     @State private var isAppActive = UIApplication.shared.applicationState == .active
+
+    private static let refreshTimeoutSeconds = 20
 
     let style: ManagedWebViewStyle
     let pageProvider: @MainActor () async -> WebPage?
@@ -76,6 +80,11 @@ public struct ManagedWebView: View {
         ZStack {
             webview
             WebViewStatusOverlay(status: viewStatus, retryAction: retryRequestedByUser)
+            if isRefreshing || pullProgress > 0 {
+                RefreshIndicator(progress: pullProgress, isRefreshing: isRefreshing)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 12)
+            }
         }
         .task(id: AutoRetryTrigger(status: viewStatus, isAppActive: isAppActive, attempt: autoRetryAttempt)) {
             await retryAutomaticallyIfNeeded()
@@ -150,9 +159,24 @@ private extension ManagedWebView {
             .opacity(viewStatus == .done ? 1 : 0)
             .background {
                 if let refreshAction {
-                    WebViewPullToRefresh { await refreshAction(page) }
+                    WebViewPullToRefresh(
+                        onProgress: { pullProgress = $0 },
+                        action: { await refresh(page, using: refreshAction) }
+                    )
                 }
             }
+    }
+
+    func refresh(_ page: WebPage, using action: @escaping @MainActor (WebPage) async -> Void) async {
+        isRefreshing = true
+        defer { isRefreshing = false }
+        let reload = Task { @MainActor in await action(page) }
+        let watchdog = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.refreshTimeoutSeconds))
+            reload.cancel()
+        }
+        await reload.value
+        watchdog.cancel()
     }
 
     func handleColorSchemeChange(_ scheme: ColorScheme) {
@@ -282,5 +306,31 @@ private extension SafeAreaInsetModifier {
         case .landscapeLeft: .trailing
         default: .leading
         }
+    }
+}
+
+// MARK: - Refresh indicator
+
+private struct RefreshIndicator: View {
+    let progress: CGFloat
+    let isRefreshing: Bool
+
+    var body: some View {
+        Group {
+            if isRefreshing {
+                ProgressView()
+            } else {
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(.secondary, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 20, height: 20)
+                    .padding(2)
+            }
+        }
+        .padding(12)
+        .background(.regularMaterial, in: Circle())
+        .opacity(isRefreshing ? 1 : min(1, progress * 2))
+        .accessibilityLabel("Atualizando conteúdo")
     }
 }
