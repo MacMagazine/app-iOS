@@ -42,6 +42,12 @@ class PodcastViewModel {
     }
 
     @MainActor
+    func reload() async {
+        lastIndex = 0
+        try? await getPodcasts(status: .loading)
+    }
+
+    @MainActor
     func loadMoreIfNeeded(index: Int) {
         if index > 0,
            lastIndex <= index,

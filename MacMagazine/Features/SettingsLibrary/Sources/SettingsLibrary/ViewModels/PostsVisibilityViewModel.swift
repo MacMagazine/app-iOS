@@ -1,5 +1,6 @@
 import Foundation
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import StorageLibrary
 import SwiftData
 import UIComponentsLibrary
@@ -8,27 +9,38 @@ import UIComponentsLibrary
 final class PostsVisibilityViewModel {
     var storage: Database?
     var models: [any PersistentModel.Type] = []
+    var sessionState: SessionState?
+    var clearWebCache: @MainActor () async -> Void = { await WebContentCache.clear() }
 }
 
 extension PostsVisibilityViewModel {
     func set(
         storage: Database?,
-        models: [any PersistentModel.Type]
+        models: [any PersistentModel.Type],
+        sessionState: SessionState? = nil,
+        clearWebCache: (@MainActor () async -> Void)? = nil
     ) {
         self.storage = storage
         self.models = models
+        self.sessionState = sessionState
+        if let clearWebCache {
+            self.clearWebCache = clearWebCache
+        }
     }
 }
 
 extension PostsVisibilityViewModel {
     @MainActor
-    func flush(cache: Cache) {
-        Task { await CachedAsyncImage.clearCache() }
+    func flush(cache: Cache) async {
+        await CachedAsyncImage.clearCache()
+        await clearWebCache()
 
         switch cache {
         case .cleanAll: cleanAll()
         case .keepFavoritesAndStatus: keepFavoritesAndStatus()
         }
+
+        sessionState?.resetFetchedContent()
     }
 }
 

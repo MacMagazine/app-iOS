@@ -43,6 +43,12 @@ class NewsViewModel {
     }
 
     @MainActor
+    func reload() async {
+        lastIndex = 0
+        try? await getNews(status: .loading)
+    }
+
+    @MainActor
     func loadMoreIfNeeded(index: Int) {
         if index > 0,
            lastIndex <= index,

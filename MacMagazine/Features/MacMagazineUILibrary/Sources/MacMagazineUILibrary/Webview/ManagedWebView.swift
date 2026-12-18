@@ -44,6 +44,7 @@ public struct ManagedWebView: View {
     var postLoadAction: (@MainActor (WebPage) async -> Void)?
     var onColorSchemeChange: (@MainActor (WebPage, ColorScheme) async -> Void)?
     var retryAction: (@MainActor () -> Void)?
+    var refreshAction: (@MainActor (WebPage) async -> Void)?
     @Binding var page: WebPage?
     var reloadTrigger: UUID
 
@@ -56,6 +57,7 @@ public struct ManagedWebView: View {
         postLoadAction: (@MainActor (WebPage) async -> Void)? = nil,
         onColorSchemeChange: (@MainActor (WebPage, ColorScheme) async -> Void)? = nil,
         retryAction: (@MainActor () -> Void)? = nil,
+        refreshAction: (@MainActor (WebPage) async -> Void)? = nil,
         page: Binding<WebPage?>,
         reloadTrigger: UUID = UUID()
     ) {
@@ -65,6 +67,7 @@ public struct ManagedWebView: View {
         self.postLoadAction = postLoadAction
         self.onColorSchemeChange = onColorSchemeChange
         self.retryAction = retryAction
+        self.refreshAction = refreshAction
         self._page = page
         self.reloadTrigger = reloadTrigger
     }
@@ -145,6 +148,11 @@ private extension ManagedWebView {
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .ignoresSafeArea(.container, edges: style.ignoredSafeAreaEdges)
             .opacity(viewStatus == .done ? 1 : 0)
+            .background {
+                if let refreshAction {
+                    WebViewPullToRefresh { await refreshAction(page) }
+                }
+            }
     }
 
     func handleColorSchemeChange(_ scheme: ColorScheme) {

@@ -115,6 +115,9 @@ public struct NewsView<Filter: View>: View {
                     }
                 }
             }
+            .onChange(of: sessionState.contentResetToken) {
+                Task { await viewModel.reload() }
+            }
             .task {
                 if viewModel.status == .idle && !sessionState.hasFetchedFeed {
                     try? await viewModel.getNews(status: .loading)

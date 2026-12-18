@@ -26,6 +26,19 @@ struct VideosViewModelTests {
         #expect(sut.status == .loading)
     }
 
+    // MARK: - Fresh Instance Tests
+
+    @Test("makeFresh should return a new API client so pagination restarts from the first page")
+    func makeFreshReturnsNewAPIClient() {
+        let storage = Database(models: [VideoDB.self], inMemory: true)
+        let sut = VideosViewModel(storage: storage)
+
+        let fresh = sut.makeFresh()
+
+        #expect(fresh !== sut)
+        #expect(fresh.youtube !== sut.youtube)
+    }
+
     // MARK: - Options Tests
 
     @Test("Should support search option with text")

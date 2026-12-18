@@ -44,6 +44,9 @@ public struct MMWebView: View {
                 await updateCookies(for: newScheme)
             },
             retryAction: reloadFromScratch,
+            refreshAction: { page in
+                await reloadFromOrigin(page)
+            },
             page: $page,
             reloadTrigger: reloadID
         )
@@ -109,6 +112,16 @@ private extension MMWebView {
         appliedColorScheme = scheme
         isGalleryOpen = false
         page?.reload()
+    }
+
+    func reloadFromOrigin(_ page: WebPage) async {
+        do {
+            for try await event in page.reload(fromOrigin: true) {
+                if case .finished = event { return }
+            }
+        } catch {
+            return
+        }
     }
 
     func makeLoadAction() -> (@MainActor (WebPage) async throws -> Void)? {

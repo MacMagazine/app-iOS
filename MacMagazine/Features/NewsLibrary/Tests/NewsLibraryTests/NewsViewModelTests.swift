@@ -167,6 +167,16 @@ struct NewsViewModelTests {
         #expect(sut.status == .done, "Status should be done after successful fetch")
     }
 
+    @Test("reload should fetch again and finish as done")
+    func reloadFetchesAgain() async {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = NewsViewModel(storage: storage, mapper: createMockNetwork())
+
+        await sut.reload()
+
+        #expect(sut.status == .done)
+    }
+
     @Test("Should set status to loading when explicitly passed")
     func setsLoadingStatus() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
