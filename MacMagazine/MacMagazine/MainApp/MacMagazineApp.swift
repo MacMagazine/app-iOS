@@ -73,6 +73,9 @@ struct SceneView: View {
                         .interactiveDismissDisabled(true)
                 }
             )
+            .onChange(of: viewModel.sessionState.onboardingRestartToken) {
+                Task { await viewModel.restartOnboarding() }
+            }
             .onChange(of: pushNotification.pendingNotificationURL) {
                 guard let url = pushNotification.pendingNotificationURL else { return }
                 pushNotification.pendingNotificationURL = nil

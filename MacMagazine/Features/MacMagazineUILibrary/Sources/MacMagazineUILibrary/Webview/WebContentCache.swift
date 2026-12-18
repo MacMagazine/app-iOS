@@ -1,21 +1,32 @@
 import Foundation
 @preconcurrency import WebKit
 
-/// Clears everything the web views keep on disk and in memory, except cookies.
-///
-/// Cookies carry the dark mode, ad removal and Disqus session, so they are kept.
+public enum WebContentScope: Sendable {
+    /// Disk and memory caches only. Cookies (dark mode, ad removal, Disqus session) are kept.
+    case cache
+    /// Everything the web views store, including cookies and the Disqus session.
+    case everything
+}
+
 public enum WebContentCache {
     @MainActor
-    public static func clear() async {
+    public static func clear(_ scope: WebContentScope = .cache) async {
         WebPageCache.shared.removeAll()
         URLCache.shared.removeAllCachedResponses()
 
-        let types: Set<String> = [
-            WKWebsiteDataTypeDiskCache,
-            WKWebsiteDataTypeMemoryCache,
-            WKWebsiteDataTypeOfflineWebApplicationCache,
-            WKWebsiteDataTypeFetchCache
-        ]
-        await WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast)
+        switch scope {
+        case .cache:
+            let types: Set<String> = [
+                WKWebsiteDataTypeDiskCache,
+                WKWebsiteDataTypeMemoryCache,
+                WKWebsiteDataTypeOfflineWebApplicationCache,
+                WKWebsiteDataTypeFetchCache
+            ]
+            await WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast)
+        case .everything:
+            let types = WKWebsiteDataStore.allWebsiteDataTypes()
+            await WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast)
+            await DisqusDataStore.shared.removeData(ofTypes: types, modifiedSince: .distantPast)
+        }
     }
 }

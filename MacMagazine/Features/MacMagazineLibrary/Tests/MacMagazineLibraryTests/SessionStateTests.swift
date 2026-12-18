@@ -42,4 +42,17 @@ struct SessionStateTests {
 
         #expect(sut.isPlayingPodcasts)
     }
+
+    @Test("requestOnboardingRestart should publish a new token each time")
+    func requestOnboardingRestartChangesToken() {
+        let sut = SessionState()
+        let initial = sut.onboardingRestartToken
+
+        sut.requestOnboardingRestart()
+        let first = sut.onboardingRestartToken
+        sut.requestOnboardingRestart()
+
+        #expect(first != initial)
+        #expect(sut.onboardingRestartToken != first)
+    }
 }

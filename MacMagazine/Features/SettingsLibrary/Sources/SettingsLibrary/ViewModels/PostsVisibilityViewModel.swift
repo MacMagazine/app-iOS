@@ -4,13 +4,31 @@ import MacMagazineUILibrary
 import StorageLibrary
 import SwiftData
 import UIComponentsLibrary
+import UIKit
 
 @Observable
 final class PostsVisibilityViewModel {
     var storage: Database?
     var models: [any PersistentModel.Type] = []
     var sessionState: SessionState?
-    var clearWebCache: @MainActor () async -> Void = { await WebContentCache.clear() }
+    var dependencies = Dependencies.live
+
+    struct Dependencies {
+        var clearWebData: @MainActor (WebContentScope) async -> Void
+        var pushAuthorization: @MainActor () async -> PushPermissionStatus
+        var updatePushPreference: @MainActor (PushPreference) async -> Void
+        var restoreDefaultAppIcon: @MainActor () async -> Void
+
+        static let live = Dependencies(
+            clearWebData: { await WebContentCache.clear($0) },
+            pushAuthorization: { await PushNotification.authorizationStatus },
+            updatePushPreference: { await PushNotification.updatePreference($0) },
+            restoreDefaultAppIcon: {
+                guard UIApplication.shared.supportsAlternateIcons else { return }
+                try? await UIApplication.shared.setAlternateIconName(IconType.normal.appIcon)
+            }
+        )
+    }
 }
 
 extension PostsVisibilityViewModel {
@@ -18,14 +36,12 @@ extension PostsVisibilityViewModel {
         storage: Database?,
         models: [any PersistentModel.Type],
         sessionState: SessionState? = nil,
-        clearWebCache: (@MainActor () async -> Void)? = nil
+        dependencies: Dependencies = .live
     ) {
         self.storage = storage
         self.models = models
         self.sessionState = sessionState
-        if let clearWebCache {
-            self.clearWebCache = clearWebCache
-        }
+        self.dependencies = dependencies
     }
 }
 
@@ -33,14 +49,21 @@ extension PostsVisibilityViewModel {
     @MainActor
     func flush(cache: Cache) async {
         await CachedAsyncImage.clearCache()
-        await clearWebCache()
 
         switch cache {
-        case .cleanAll: cleanAll()
-        case .keepFavoritesAndStatus: keepFavoritesAndStatus()
+        case .clearLocal:
+            await dependencies.clearWebData(.cache)
+            keepFavoritesAndStatus()
+        case .reset:
+            await dependencies.clearWebData(.everything)
+            cleanAll()
+            await resetSettings()
         }
 
         sessionState?.resetFetchedContent()
+        if cache == .reset {
+            sessionState?.requestOnboardingRestart()
+        }
     }
 }
 
@@ -76,6 +99,17 @@ private extension PostsVisibilityViewModel {
     func keepFavoritesAndStatus() {
         models.forEach {
             ($0 as? any ModelFavoritable.Type)?.deleteNonFavorites(using: storage?.sharedModelContainer.mainContext)
+        }
+    }
+
+    @MainActor
+    func resetSettings() async {
+        let hadAlternativeIcon = storage?.settings?.icon == .alternative
+        let preference: PushPreference = await dependencies.pushAuthorization() == .denied ? .none : .all
+        storage?.resetSettings(notification: preference.rawValue)
+        await dependencies.updatePushPreference(preference)
+        if hadAlternativeIcon {
+            await dependencies.restoreDefaultAppIcon()
         }
     }
 }

@@ -17,7 +17,14 @@ public class SessionState {
     /// Changes every time local content is wiped, so lists that are already on screen know to fetch again.
     public private(set) var contentResetToken = UUID()
 
+    /// Changes when the onboarding must be shown again (e.g. after resetting the app).
+    public private(set) var onboardingRestartToken = UUID()
+
     public init() {}
+
+    public func requestOnboardingRestart() {
+        onboardingRestartToken = UUID()
+    }
 
     public func resetFetchedContent() {
         hasFetchedFeed = false

@@ -118,6 +118,11 @@ extension MainViewModel {
 
         onboardingCoordinator = coordinator
     }
+
+    func restartOnboarding() async {
+        OnboardingCoordinator.resetOnboarding()
+        await initializeOnboarding()
+    }
 }
 
 extension MainViewModel {

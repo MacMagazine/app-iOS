@@ -1,6 +1,6 @@
 import Foundation
 
 public enum Cache: Sendable {
-	case keepFavoritesAndStatus
-	case cleanAll
+	case clearLocal
+	case reset
 }
