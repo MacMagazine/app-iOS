@@ -43,6 +43,7 @@ public struct MMWebView: View {
             onColorSchemeChange: { _, newScheme in
                 await updateCookies(for: newScheme)
             },
+            retryAction: reloadFromScratch,
             page: $page,
             reloadTrigger: reloadID
         )
@@ -87,12 +88,7 @@ public struct MMWebView: View {
             }
         }
         .onChange(of: removeAds) {
-            if let cacheKey {
-                WebPageCache.shared.removePage(for: cacheKey)
-            }
-            isGalleryOpen = false
-            page = nil
-            reloadID = UUID()
+            reloadFromScratch()
         }
     }
 }
@@ -100,6 +96,15 @@ public struct MMWebView: View {
 // MARK: - Setup
 
 private extension MMWebView {
+    func reloadFromScratch() {
+        if let cacheKey {
+            WebPageCache.shared.removePage(for: cacheKey)
+        }
+        isGalleryOpen = false
+        page = nil
+        reloadID = UUID()
+    }
+
     func applyColorScheme(_ scheme: ColorScheme) {
         appliedColorScheme = scheme
         isGalleryOpen = false

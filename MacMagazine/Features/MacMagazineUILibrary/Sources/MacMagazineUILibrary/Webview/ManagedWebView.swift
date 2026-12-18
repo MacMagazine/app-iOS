@@ -35,21 +35,27 @@ public struct ManagedWebView: View {
     @State private var webViewReadyToRender = !ProcessInfo.processInfo.isiOSAppOnMac
     @State private var completedLoadTrigger: UUID?
     @State private var appliedColorScheme: ColorScheme?
+    @State private var autoRetryAttempt = 0
+    @State private var isAppActive = UIApplication.shared.applicationState == .active
 
     let style: ManagedWebViewStyle
     let pageProvider: @MainActor () async -> WebPage?
     var loadAction: (@MainActor (WebPage) async throws -> Void)?
     var postLoadAction: (@MainActor (WebPage) async -> Void)?
     var onColorSchemeChange: (@MainActor (WebPage, ColorScheme) async -> Void)?
+    var retryAction: (@MainActor () -> Void)?
     @Binding var page: WebPage?
     var reloadTrigger: UUID
 
+    /// `retryAction` replaces the default retry (reloading the current page in place);
+    /// use it when a retry needs a fresh page.
     public init(
         style: ManagedWebViewStyle = .init(),
         pageProvider: @escaping @MainActor () async -> WebPage?,
         loadAction: (@MainActor (WebPage) async throws -> Void)? = nil,
         postLoadAction: (@MainActor (WebPage) async -> Void)? = nil,
         onColorSchemeChange: (@MainActor (WebPage, ColorScheme) async -> Void)? = nil,
+        retryAction: (@MainActor () -> Void)? = nil,
         page: Binding<WebPage?>,
         reloadTrigger: UUID = UUID()
     ) {
@@ -58,6 +64,7 @@ public struct ManagedWebView: View {
         self.loadAction = loadAction
         self.postLoadAction = postLoadAction
         self.onColorSchemeChange = onColorSchemeChange
+        self.retryAction = retryAction
         self._page = page
         self.reloadTrigger = reloadTrigger
     }
@@ -65,7 +72,10 @@ public struct ManagedWebView: View {
     public var body: some View {
         ZStack {
             webview
-            WebViewStatusOverlay(status: viewStatus)
+            WebViewStatusOverlay(status: viewStatus, retryAction: retryRequestedByUser)
+        }
+        .task(id: AutoRetryTrigger(status: viewStatus, isAppActive: isAppActive, attempt: autoRetryAttempt)) {
+            await retryAutomaticallyIfNeeded()
         }
         .task(id: reloadTrigger) {
             let activePage: WebPage?
@@ -101,6 +111,13 @@ public struct ManagedWebView: View {
                                                                 applied: appliedColorScheme) {
                 handleColorSchemeChange(colorScheme)
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            isAppActive = true
+            autoRetryAttempt = 0
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            isAppActive = false
         }
         .onChange(of: colorScheme) { _, newScheme in
             guard WebViewLoadPolicy.shouldHandleColorSchemeChange(scenePhase: scenePhase) else { return }
@@ -140,6 +157,30 @@ private extension ManagedWebView {
         }
     }
 
+    func retryRequestedByUser() {
+        autoRetryAttempt = 0
+        retry()
+    }
+
+    func retryAutomaticallyIfNeeded() async {
+        guard let delay = WebViewLoadPolicy.autoRetryDelay(status: viewStatus,
+                                                           isAppActive: isAppActive,
+                                                           attempt: autoRetryAttempt) else { return }
+        try? await Task.sleep(for: delay)
+        guard !Task.isCancelled else { return }
+        autoRetryAttempt += 1
+        retry()
+    }
+
+    func retry() {
+        if let retryAction {
+            retryAction()
+            return
+        }
+        guard let page else { return }
+        Task { await performLoad(on: page) }
+    }
+
     func performLoad(on page: WebPage) async {
         guard let loadAction else {
             viewStatus = .done
@@ -152,6 +193,7 @@ private extension ManagedWebView {
         do {
             try await loadAction(page)
             viewStatus = .done
+            autoRetryAttempt = 0
             completedLoadTrigger = reloadTrigger
             appliedColorScheme = colorScheme
             if let postLoadAction {
@@ -165,15 +207,21 @@ private extension ManagedWebView {
                 completedLoadTrigger = nil
             default:
                 if !Task.isCancelled {
-                    viewStatus = .error(error.localizedDescription)
+                    viewStatus = .error(WebViewFailure(error))
                 }
             }
         } catch {
             if !Task.isCancelled {
-                viewStatus = .error(error.localizedDescription)
+                viewStatus = .error(WebViewFailure(error))
             }
         }
     }
+}
+
+private struct AutoRetryTrigger: Equatable {
+    let status: WebViewStatus
+    let isAppActive: Bool
+    let attempt: Int
 }
 
 // MARK: - SafeInset -

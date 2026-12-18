@@ -39,6 +39,44 @@ struct WebViewLoadPolicyTests {
         #expect(WebViewLoadPolicy.shouldHandleColorSchemeChange(scenePhase: phase) == expected)
     }
 
+    // MARK: - autoRetryDelay
+
+    @Test("Should back off with growing delays after a connection failure")
+    func growingDelays() {
+        let delays = (0..<WebViewLoadPolicy.autoRetryDelays.count).map {
+            WebViewLoadPolicy.autoRetryDelay(status: .error(.connection), isAppActive: true, attempt: $0)
+        }
+
+        #expect(delays == WebViewLoadPolicy.autoRetryDelays.map { Optional($0) })
+        #expect(WebViewLoadPolicy.autoRetryDelays == WebViewLoadPolicy.autoRetryDelays.sorted())
+        #expect(WebViewLoadPolicy.autoRetryDelays.count >= 3)
+    }
+
+    @Test("Should stop retrying once the attempts are exhausted")
+    func attemptsExhausted() {
+        let exhausted = WebViewLoadPolicy.autoRetryDelays.count
+
+        #expect(WebViewLoadPolicy.autoRetryDelay(status: .error(.connection), isAppActive: true, attempt: exhausted) == nil)
+        #expect(WebViewLoadPolicy.autoRetryDelay(status: .error(.connection), isAppActive: true, attempt: exhausted + 5) == nil)
+    }
+
+    @Test("Should not retry while the app is not active")
+    func noRetryWhileAway() {
+        #expect(WebViewLoadPolicy.autoRetryDelay(status: .error(.connection), isAppActive: false, attempt: 0) == nil)
+    }
+
+    @Test("Should retry automatically only connection failures",
+          arguments: [WebViewFailure.unknown, .walletPass])
+    func noRetryForOtherFailures(failure: WebViewFailure) {
+        #expect(WebViewLoadPolicy.autoRetryDelay(status: .error(failure), isAppActive: true, attempt: 0) == nil)
+    }
+
+    @Test("Should not retry when there is no failure",
+          arguments: [WebViewStatus.idle, .loading, .done])
+    func noRetryWithoutFailure(status: WebViewStatus) {
+        #expect(WebViewLoadPolicy.autoRetryDelay(status: status, isAppActive: true, attempt: 0) == nil)
+    }
+
     // MARK: - needsColorSchemeReconciliation
 
     @Test("Should not reconcile before any scheme was applied")

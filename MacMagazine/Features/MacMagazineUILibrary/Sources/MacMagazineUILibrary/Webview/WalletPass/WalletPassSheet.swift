@@ -29,13 +29,13 @@ private extension WalletPassSheet {
         do {
             let pass = try await WalletPassService().fetchPass(from: url)
             guard let controller = PKAddPassesViewController(pass: pass) else {
-                status = .error("Não foi possível adicionar este tíquete à Carteira.")
+                status = .error(.walletPass)
                 return
             }
             addPassesController = controller
             status = .done
         } catch {
-            status = .error("Não foi possível adicionar este tíquete à Carteira.")
+            status = .error(.walletPass)
         }
     }
 }
