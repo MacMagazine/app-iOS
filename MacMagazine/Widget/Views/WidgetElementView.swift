@@ -12,6 +12,7 @@ struct WidgetElementView: View {
     @Environment(\.widgetRenderingMode) var renderingMode
 
     let post: WidgetData
+    var imagePosition: WidgetImagePosition = .trailing
 
     @ViewBuilder
     var body: some View {
@@ -58,9 +59,9 @@ private extension WidgetElementView {
 private extension WidgetElementView {
     var dateAndTitle: some View {
         VStack(spacing: 4) {
-            if widgetFamily == .systemLarge || widgetFamily == .systemSmall {
+            if widgetFamily.showsPostDate {
                 HStack {
-                    Text(post.pubDate.toTimeAgoDisplay(showTime: true))
+                    Text(post.pubDate.toWidgetDisplay())
                         .font(.caption2)
                         .lineLimit(1)
                     Spacer(minLength: 0)
@@ -113,7 +114,7 @@ private extension WidgetElementView {
                 .foregroundStyle(.primary)
                 .lineLimit(3)
 
-            Text(post.pubDate.toTimeAgoDisplay(showTime: true))
+            Text(post.pubDate.toWidgetDisplay())
                 .font(.caption2)
                 .foregroundStyle(.primary)
                 .lineLimit(1)
@@ -121,17 +122,14 @@ private extension WidgetElementView {
         .padding(.horizontal, 10)
         .padding(.bottom)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .smallWidgetStyle(image: image)
+        .smallWidgetStyle(image: imagePosition == .hidden ? nil : image)
     }
 
     var content: some View {
         HStack(spacing: 6) {
+            if showsLeadingImage { listImage }
             dateAndTitle
-            if renderingMode != .accented {
-                imageForRenderingMode
-                    .frame(width: imageSize, height: imageSize)
-                    .cornerRadius(8)
-            }
+            if showsTrailingImage { listImage }
         }
         .widgetAccentable() // This will be in the accent group in tinted mode
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -142,10 +140,24 @@ private extension WidgetElementView {
 }
 
 private extension WidgetElementView {
+    var showsImage: Bool {
+        renderingMode != .accented && imagePosition != .hidden
+    }
+
+    var showsLeadingImage: Bool { showsImage && imagePosition == .leading }
+
+    var showsTrailingImage: Bool { showsImage && imagePosition == .trailing }
+
+    var listImage: some View {
+        imageForRenderingMode
+            .frame(width: imageSize, height: imageSize)
+            .cornerRadius(8)
+    }
+
     var imageSize: CGFloat {
         switch widgetFamily {
         case .systemMedium: 40
-        case .systemLarge: 60
+        case .systemLarge, .systemExtraLargePortrait: 60
         default: 0
         }
     }
