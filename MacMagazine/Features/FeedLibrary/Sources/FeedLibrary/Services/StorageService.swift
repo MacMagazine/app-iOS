@@ -27,6 +27,10 @@ extension Database {
     /// as usual, then removed from any locally stored post whose `pubDate` falls inside the
     /// group's fetched date range but which the fetch no longer returned - covering the case
     /// where the server removed a post from that category (e.g. a de-highlighted post).
+    ///
+    /// Reconciliation runs only after every group is saved: the site's feeds are cached
+    /// independently, so a stale cached feed can still list a post's old categories and would
+    /// otherwise put them back right after the category's own fresh feed removed them.
     @MainActor
     func save(feed groups: [(category: NewsCategory, posts: [FeedDB])]) {
         let ctx = sharedModelContainer.mainContext
@@ -34,6 +38,8 @@ extension Database {
             group.posts.forEach {
                 _ = save(feed: $0, in: ctx)
             }
+        }
+        for group in groups {
             reconcile(category: group.category, fetched: group.posts, in: ctx)
         }
         removeDeletedPosts(groups: groups, in: ctx)

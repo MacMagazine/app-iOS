@@ -562,6 +562,37 @@ struct StorageServiceTests {
         #expect(categories?.contains(NewsCategory.highlights.filterKey) == true)
     }
 
+    @Test("grouped save keeps a de-highlighted post standard even when a stale cached feed still lists Destaques")
+    func groupedSaveIgnoresStaleCachedHighlightName() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let leaker = FeedDB(
+            postId: "1",
+            title: "De-highlighted",
+            pubDate: Date(timeIntervalSince1970: 1_500_000),
+            categories: [NewsCategory.highlights.filterKey, NewsCategory.highlights.rawValue, "Apple"]
+        )
+        storage.save(feed: leaker)
+
+        let before = FeedDB(postId: "2", title: "Before", pubDate: Date(timeIntervalSince1970: 1_000_000), categories: [NewsCategory.highlights.filterKey])
+        let after = FeedDB(postId: "3", title: "After", pubDate: Date(timeIntervalSince1970: 2_000_000), categories: [NewsCategory.highlights.filterKey])
+        let staleCopy = FeedDB(
+            postId: "1",
+            title: "De-highlighted",
+            pubDate: Date(timeIntervalSince1970: 1_500_000),
+            categories: [NewsCategory.news.filterKey, "Apple", NewsCategory.highlights.rawValue]
+        )
+        storage.save(feed: [
+            (category: NewsCategory.highlights, posts: [after, before]),
+            (category: NewsCategory.news, posts: [after, staleCopy, before])
+        ])
+
+        let predicate = #Predicate<FeedDB> { $0.postId == "1" }
+        let categories = storage.fetch(FeedDB.self, predicate: predicate).first?.categories
+        #expect(categories?.contains(NewsCategory.highlights.rawValue) == false)
+        #expect(categories?.contains(NewsCategory.highlights.filterKey) == false)
+        #expect(categories?.contains("Apple") == true)
+    }
+
     // MARK: - Deleted Posts Tests
 
     @Test("grouped save deletes a post inside the news window that the server no longer returns")
