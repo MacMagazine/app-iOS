@@ -40,6 +40,13 @@ struct SettingsViewModelPreferencesTests {
         #expect(sut.highlightPostRead)
     }
 
+    @Test("Should be created without touching the notification center")
+    func initDoesNotTouchNotificationCenter() {
+        let sut = SettingsViewModel(storage: makeStorage(), models: models)
+
+        #expect(sut.titleLines == 3)
+    }
+
     @Test("Should persist title lines")
     func changeTitleLines() async {
         let storage = makeStorage()
