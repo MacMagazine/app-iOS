@@ -492,12 +492,154 @@ struct StorageServiceTests {
         )
         storage.save(feed: post)
 
+        let sameWithoutKey = FeedDB(postId: "1", title: "Old News Marker", pubDate: date, categories: ["Apple"])
         let otherPost = FeedDB(postId: "2", title: "Other Post", pubDate: date, categories: [NewsCategory.news.filterKey])
-        storage.save(feed: [(category: NewsCategory.news, posts: [otherPost])])
+        storage.save(feed: [(category: NewsCategory.news, posts: [otherPost, sameWithoutKey])])
 
         let predicate = #Predicate<FeedDB> { $0.postId == "1" }
         let fetched = storage.fetch(FeedDB.self, predicate: predicate).first
         #expect(fetched?.categories.contains(NewsCategory.news.filterKey) == true)
+    }
+
+    @Test("grouped save strips the plain-text category name together with the synthetic key")
+    func groupedSaveRemovesPlainTextCategoryName() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let dehighlighted = FeedDB(
+            postId: "1",
+            title: "No Longer Highlighted",
+            pubDate: Date(timeIntervalSince1970: 1_000_000),
+            categories: [NewsCategory.highlights.filterKey, NewsCategory.highlights.rawValue, "Apple"]
+        )
+        storage.save(feed: dehighlighted)
+
+        let before = FeedDB(postId: "2", title: "Before", pubDate: Date(timeIntervalSince1970: 900_000), categories: [NewsCategory.highlights.filterKey])
+        let after = FeedDB(postId: "3", title: "After", pubDate: Date(timeIntervalSince1970: 1_100_000), categories: [NewsCategory.highlights.filterKey])
+        storage.save(feed: [(category: NewsCategory.highlights, posts: [before, after])])
+
+        let predicate = #Predicate<FeedDB> { $0.postId == "1" }
+        let categories = storage.fetch(FeedDB.self, predicate: predicate).first?.categories
+        #expect(categories?.contains(NewsCategory.highlights.filterKey) == false)
+        #expect(categories?.contains(NewsCategory.highlights.rawValue) == false)
+        #expect(categories?.contains("Apple") == true)
+    }
+
+    @Test("grouped save strips a leftover plain-text highlight name from a post whose synthetic key is already gone")
+    func groupedSaveRemovesLeftoverPlainTextHighlightName() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let legacy = FeedDB(
+            postId: "1",
+            title: "Legacy Leftover",
+            pubDate: Date(timeIntervalSince1970: 1_000_000),
+            categories: [NewsCategory.highlights.rawValue, "Apple"]
+        )
+        storage.save(feed: legacy)
+
+        let before = FeedDB(postId: "2", title: "Before", pubDate: Date(timeIntervalSince1970: 900_000), categories: [NewsCategory.highlights.filterKey])
+        let after = FeedDB(postId: "3", title: "After", pubDate: Date(timeIntervalSince1970: 1_100_000), categories: [NewsCategory.highlights.filterKey])
+        storage.save(feed: [(category: NewsCategory.highlights, posts: [before, after])])
+
+        let predicate = #Predicate<FeedDB> { $0.postId == "1" }
+        let categories = storage.fetch(FeedDB.self, predicate: predicate).first?.categories
+        #expect(categories?.contains(NewsCategory.highlights.rawValue) == false)
+        #expect(categories?.contains("Apple") == true)
+    }
+
+    @Test("grouped save keeps the plain-text highlight name of a post the server still highlights")
+    func groupedSaveKeepsPlainTextHighlightNameForFetchedPost() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let current = FeedDB(
+            postId: "1",
+            title: "Still Highlighted",
+            pubDate: Date(timeIntervalSince1970: 1_000_000),
+            categories: [NewsCategory.highlights.filterKey, NewsCategory.highlights.rawValue]
+        )
+        let other = FeedDB(postId: "2", title: "Other", pubDate: Date(timeIntervalSince1970: 1_100_000), categories: [NewsCategory.highlights.filterKey, NewsCategory.highlights.rawValue])
+        storage.save(feed: [(category: NewsCategory.highlights, posts: [other, current])])
+
+        let predicate = #Predicate<FeedDB> { $0.postId == "1" }
+        let categories = storage.fetch(FeedDB.self, predicate: predicate).first?.categories
+        #expect(categories?.contains(NewsCategory.highlights.rawValue) == true)
+        #expect(categories?.contains(NewsCategory.highlights.filterKey) == true)
+    }
+
+    // MARK: - Deleted Posts Tests
+
+    @Test("grouped save deletes a post inside the news window that the server no longer returns")
+    func groupedSaveDeletesPostRemovedFromServer() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let removed = FeedDB(postId: "1", title: "Removed", pubDate: Date(timeIntervalSince1970: 1_500_000), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: removed)
+
+        let older = FeedDB(postId: "2", title: "Older", pubDate: Date(timeIntervalSince1970: 1_000_000), categories: [NewsCategory.news.filterKey])
+        let newer = FeedDB(postId: "3", title: "Newer", pubDate: Date(timeIntervalSince1970: 2_000_000), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: [(category: NewsCategory.news, posts: [newer, older])])
+
+        let ids = Set(storage.fetch(FeedDB.self).map(\.postId))
+        #expect(ids == ["2", "3"])
+    }
+
+    @Test("grouped save deletes a removed post even when it is a favorite")
+    func groupedSaveDeletesRemovedFavorite() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let removed = FeedDB(
+            postId: "1",
+            title: "Removed Favorite",
+            pubDate: Date(timeIntervalSince1970: 1_500_000),
+            categories: [NewsCategory.news.filterKey],
+            favorite: true
+        )
+        storage.save(feed: removed)
+
+        let older = FeedDB(postId: "2", title: "Older", pubDate: Date(timeIntervalSince1970: 1_000_000), categories: [NewsCategory.news.filterKey])
+        let newer = FeedDB(postId: "3", title: "Newer", pubDate: Date(timeIntervalSince1970: 2_000_000), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: [(category: NewsCategory.news, posts: [newer, older])])
+
+        let predicate = #Predicate<FeedDB> { $0.postId == "1" }
+        #expect(storage.fetch(FeedDB.self, predicate: predicate).isEmpty)
+    }
+
+    @Test("grouped save keeps posts outside the fetched news window")
+    func groupedSaveKeepsPostsOutsideNewsWindow() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let tooOld = FeedDB(postId: "1", title: "Too Old", pubDate: Date(timeIntervalSince1970: 100), categories: [NewsCategory.news.filterKey])
+        let tooNew = FeedDB(postId: "4", title: "Too New", pubDate: Date(timeIntervalSince1970: 3_000_000), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: tooOld)
+        storage.save(feed: tooNew)
+
+        let older = FeedDB(postId: "2", title: "Older", pubDate: Date(timeIntervalSince1970: 1_000_000), categories: [NewsCategory.news.filterKey])
+        let newer = FeedDB(postId: "3", title: "Newer", pubDate: Date(timeIntervalSince1970: 2_000_000), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: [(category: NewsCategory.news, posts: [newer, older])])
+
+        let ids = Set(storage.fetch(FeedDB.self).map(\.postId))
+        #expect(ids == ["1", "2", "3", "4"])
+    }
+
+    @Test("grouped save keeps a post returned by another category even if the news page missed it")
+    func groupedSaveKeepsPostReturnedByAnotherCategory() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let highlighted = FeedDB(postId: "1", title: "Highlighted", pubDate: Date(timeIntervalSince1970: 1_500_000), categories: [NewsCategory.highlights.filterKey])
+        storage.save(feed: highlighted)
+
+        let older = FeedDB(postId: "2", title: "Older", pubDate: Date(timeIntervalSince1970: 1_000_000), categories: [NewsCategory.news.filterKey])
+        let newer = FeedDB(postId: "3", title: "Newer", pubDate: Date(timeIntervalSince1970: 2_000_000), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: [
+            (category: NewsCategory.highlights, posts: [highlighted]),
+            (category: NewsCategory.news, posts: [newer, older])
+        ])
+
+        let predicate = #Predicate<FeedDB> { $0.postId == "1" }
+        #expect(storage.fetch(FeedDB.self, predicate: predicate).count == 1)
+    }
+
+    @Test("grouped save deletes nothing when the news result is empty")
+    func groupedSaveDeletesNothingForEmptyNewsResult() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let post = FeedDB(postId: "1", title: "Post", pubDate: Date(), categories: [NewsCategory.news.filterKey])
+        storage.save(feed: post)
+
+        storage.save(feed: [(category: NewsCategory.news, posts: [])])
+
+        #expect(storage.fetch(FeedDB.self).count == 1)
     }
 
     @Test("save should preserve favorite status on update for podcast")

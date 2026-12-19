@@ -36,6 +36,7 @@ extension Database {
             }
             reconcile(category: group.category, fetched: group.posts, in: ctx)
         }
+        removeDeletedPosts(groups: groups, in: ctx)
         FeedDB.deduplicate(using: ctx)
     }
 
@@ -77,20 +78,57 @@ extension Database {
               let windowStart = fetched.map(\.pubDate).min(),
               let windowEnd = fetched.map(\.pubDate).max() else { return }
 
-        let key = category.filterKey
+        let markers = Self.membershipMarkers(for: category)
         let fetchedIds = Set(fetched.map(\.postId))
         let descriptor = FetchDescriptor<FeedDB>(
             predicate: #Predicate { $0.pubDate >= windowStart && $0.pubDate <= windowEnd }
         )
 
         guard let candidates = try? ctx.fetch(descriptor) else { return }
-        let stale = candidates.filter { $0.categories.contains(key) && !fetchedIds.contains($0.postId) }
+        let stale = candidates.filter { post in
+            !fetchedIds.contains(post.postId) && post.categories.contains { markers.contains($0) }
+        }
         guard !stale.isEmpty else { return }
 
         for post in stale {
-            post.categories.removeAll { $0 == key }
+            post.categories.removeAll { markers.contains($0) }
             post.modifiedAt = Date()
         }
+        try? ctx.save()
+    }
+
+    /// Category strings that mark a post as a member of `category`.
+    ///
+    /// `Destaques` is a real WordPress category, so its plain name arrives in every post's XML and
+    /// `[String].toNewsCategory` treats it exactly like the synthetic key when picking the card
+    /// layout. It has to be removed together with the key, and also when it is all that is left
+    /// from versions that only removed the key. Other categories' plain names come from tags or
+    /// categories that do not map one to one to their feeds, so only their keys are managed.
+    private static func membershipMarkers(for category: NewsCategory) -> Set<String> {
+        category == .highlights ? [category.filterKey, category.rawValue] : [category.filterKey]
+    }
+
+    /// Deletes locally stored posts that the server no longer publishes.
+    ///
+    /// The `.news` group is the unfiltered feed, so any stored post whose `pubDate` falls inside
+    /// its fetched date range but which no group returned was removed from the site. Posts outside
+    /// the range (older pages not loaded yet) and empty results are left untouched.
+    @MainActor
+    private func removeDeletedPosts(groups: [(category: NewsCategory, posts: [FeedDB])], in ctx: ModelContext) {
+        guard let news = groups.first(where: { $0.category == .news }),
+              let windowStart = news.posts.map(\.pubDate).min(),
+              let windowEnd = news.posts.map(\.pubDate).max() else { return }
+
+        let fetchedIds = Set(groups.flatMap { $0.posts.map(\.postId) })
+        let descriptor = FetchDescriptor<FeedDB>(
+            predicate: #Predicate { $0.pubDate >= windowStart && $0.pubDate <= windowEnd }
+        )
+
+        guard let candidates = try? ctx.fetch(descriptor) else { return }
+        let removed = candidates.filter { !fetchedIds.contains($0.postId) }
+        guard !removed.isEmpty else { return }
+
+        removed.forEach { ctx.delete($0) }
         try? ctx.save()
     }
 }
