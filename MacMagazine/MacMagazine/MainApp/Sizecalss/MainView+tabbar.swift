@@ -15,12 +15,7 @@ extension MainView {
 
         TabView(selection: $bindableViewModel.tab) {
             ForEach(viewModel.settingsViewModel.tabs, id: \.self) { tab in
-                Tab(
-                    tab.rawValue,
-                    systemImage: tab.icon,
-                    value: tab,
-                    role: tab == .search ? .search : .none
-                ) {
+                Tab(value: tab, role: .none) {
                     if tab == .search {
                         SearchView(api: viewModel.videosViewModel.youtube)
                     } else {
@@ -28,16 +23,37 @@ extension MainView {
                             contentView(for: tab)
                         }
                     }
+                } label: {
+                    tabLabel(for: tab)
                 }
             }
         }
-        .tabViewSearchActivation(.searchTabSelection)
         .podcastMiniPlayer()
         .onChange(of: viewModel.tab) { _, newTab in
+            if newTab == .search {
+                viewModel.searchViewModel.shouldFocusSearchField = true
+            }
             viewModel.analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.tabSelected(newTab.rawValue).id,
                 screen: AnalyticsConstants.Screen.news.name
             ))
+        }
+    }
+
+    @ViewBuilder
+    func tabLabel(for tab: AppTabs) -> some View {
+        if tab == .search,
+           let image = UIImage(
+               systemName: tab.icon,
+               withConfiguration: UIImage.SymbolConfiguration(weight: .heavy)
+           ) {
+            Label {
+                Text(tab.rawValue)
+            } icon: {
+                Image(uiImage: image)
+            }
+        } else {
+            Label(tab.rawValue, systemImage: tab.icon)
         }
     }
 

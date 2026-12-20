@@ -52,7 +52,7 @@ extension MainView {
             }
         }
         .navigationTitle("MacMagazine")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if viewModel.settingsViewModel.isLive {
                 ToolbarItem(placement: .bottomBar) {
