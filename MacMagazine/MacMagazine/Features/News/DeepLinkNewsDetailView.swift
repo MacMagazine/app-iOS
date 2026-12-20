@@ -72,7 +72,8 @@ struct DeepLinkNewsDetailView: View {
         ShareButton(
             title: post?.title ?? "",
             url: url
-        )
+        )?
+        .opticallyCentered()
         .minimumTouchTarget()
     }
 }

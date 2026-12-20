@@ -254,7 +254,8 @@ extension NewsView {
             ShareButton(
                 title: title,
                 url: url
-            )
+            )?
+            .opticallyCentered()
             .minimumTouchTarget()
         }
     }

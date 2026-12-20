@@ -10,7 +10,7 @@ struct AppDefinitionsMappingTests {
     func tabIcons() {
         #expect(AppTabs.live.icon == "antenna.radiowaves.left.and.right")
         #expect(AppTabs.news.icon == "newspaper")
-        #expect(AppTabs.social.icon == "point.3.filled.connected.trianglepath.dotted")
+        #expect(AppTabs.social.icon == "play.square.stack")
         #expect(AppTabs.settings.icon == "gearshape")
         #expect(AppTabs.search.icon == "magnifyingglass")
     }

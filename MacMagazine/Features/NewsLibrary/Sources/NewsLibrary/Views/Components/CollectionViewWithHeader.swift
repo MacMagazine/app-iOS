@@ -86,6 +86,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
                 }
             }
             .scrollPosition($scrollPosition)
+            .scrollEdgeEffectStyle(.soft, for: .top)
         }
         .contentWidth { value in
             cardWidth = value
