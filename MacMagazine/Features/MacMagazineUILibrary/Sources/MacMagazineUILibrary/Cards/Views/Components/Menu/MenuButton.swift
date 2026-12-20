@@ -39,8 +39,8 @@ public struct MenuContent: View {
         }
 
         if let url = URL(string: data.urlToShare) {
-            ShareLink(item: url, subject: Text(data.title)) {
-                Label("Compartilhar", systemImage: "square.and.arrow.up")
+            Button("Compartilhar", systemImage: "square.and.arrow.up") {
+                SharePresenter.present(url: url, title: data.title)
             }
         }
     }
