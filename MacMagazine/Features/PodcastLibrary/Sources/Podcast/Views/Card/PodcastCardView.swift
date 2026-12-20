@@ -30,7 +30,7 @@ public struct PodcastCardView: View {
     @ViewBuilder
     var thumbnail: some View {
         if let url = URL(string: podcast.artworkUrl) {
-            CachedAsyncImage(image: url)
+            RetryingAsyncImage(url: url)
                 .overlay {
                     VStack {
                         HStack {

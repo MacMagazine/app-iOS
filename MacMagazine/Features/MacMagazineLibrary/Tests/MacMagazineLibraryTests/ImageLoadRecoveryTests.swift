@@ -1,4 +1,4 @@
-@testable import MacMagazineUILibrary
+@testable import MacMagazineLibrary
 import Testing
 
 @Suite("ImageLoadRecovery Tests")

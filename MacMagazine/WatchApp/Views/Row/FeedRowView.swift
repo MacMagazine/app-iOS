@@ -1,6 +1,5 @@
 import FeedLibrary
 import SwiftUI
-import UIComponentsLibrary
 import UtilityLibrary
 
 struct FeedRowView: View {
@@ -23,7 +22,7 @@ struct FeedRowView: View {
             Color.black
 
             if let url = post.artworkRemoteURL {
-                CachedAsyncImage(image: url, contentMode: .fill)
+                RetryingAsyncImage(url: url, contentMode: .fill)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
             } else {

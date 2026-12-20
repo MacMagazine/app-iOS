@@ -1,8 +1,9 @@
 import Kingfisher
+import MacMagazineLibrary
 import SwiftUI
 
 /// Remote thumbnail with the same Kingfisher pipeline as `CachedAsyncImage`, plus recovery from failed downloads.
-struct RetryingAsyncImage: View {
+public struct RetryingAsyncImage: View {
     private enum Retry {
         static let maxCount = 3
         static let interval: TimeInterval = 2
@@ -13,12 +14,12 @@ struct RetryingAsyncImage: View {
 
     @State private var recovery = ImageLoadRecovery()
 
-    init(url: URL, contentMode: SwiftUI.ContentMode = .fit) {
+    public init(url: URL, contentMode: SwiftUI.ContentMode = .fit) {
         self.url = url
         self.contentMode = contentMode
     }
 
-    var body: some View {
+    public var body: some View {
         KFImage.url(url)
             .placeholder { ProgressView() }
             .cacheOriginalImage()
