@@ -16,6 +16,7 @@ struct NewsView: View {
     @State private var favorite = false
     @State private var showCategoryFilter = false
     @State private var scrollPosition = ScrollPosition()
+    @State private var highlightsScrollPosition = ScrollPosition()
     @State private var newsCategory = NewsCategory.all
 
     var body: some View {
@@ -42,6 +43,13 @@ struct NewsView: View {
             previous: nil,
             analytics: viewModel.analytics
         )
+        .onChange(of: viewModel.tabReselectedTrigger) { _, newValue in
+            guard newValue == .news else { return }
+            withAnimation {
+                highlightsScrollPosition.scrollTo(edge: .leading)
+            }
+            viewModel.tabReselectedTrigger = nil
+        }
         .onAppear {
             newsCategory = viewModel.news.toNewsCategory
         }
@@ -94,7 +102,8 @@ private extension NewsView {
             favorite: $favorite,
             category: $newsCategory,
             filters: categories,
-            scrollPosition: $scrollPosition
+            scrollPosition: $scrollPosition,
+            highlightsScrollPosition: $highlightsScrollPosition
         )
     }
 }

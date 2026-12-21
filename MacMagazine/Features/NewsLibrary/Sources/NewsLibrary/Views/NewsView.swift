@@ -32,7 +32,7 @@ public struct NewsView<Filter: View>: View {
     @Binding private var favorite: Bool
     @Binding private var category: NewsCategory
     @Binding var scrollPosition: ScrollPosition
-    @State private var highlightsScrollPosition = ScrollPosition()
+    @Binding var highlightsScrollPosition: ScrollPosition
     @State private var search: String = ""
     @State private var readingNews = false
 
@@ -48,13 +48,15 @@ public struct NewsView<Filter: View>: View {
         favorite: Binding<Bool>,
         category: Binding<NewsCategory>,
         filters: Filter,
-        scrollPosition: Binding<ScrollPosition>
+        scrollPosition: Binding<ScrollPosition>,
+        highlightsScrollPosition: Binding<ScrollPosition>
     ) {
         self.viewModel = NewsViewModel(storage: storage)
         self.filters = filters
         _favorite = favorite
         _category = category
         _scrollPosition = scrollPosition
+        _highlightsScrollPosition = highlightsScrollPosition
 
         let isFavorite = favorite.wrappedValue
 
