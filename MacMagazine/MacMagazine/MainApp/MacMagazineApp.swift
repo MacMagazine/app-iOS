@@ -1,6 +1,7 @@
 import AnalyticsLibrary
 import LoggerLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import OnboardingLibrary
 import PodcastLibrary
 import SearchLibrary
@@ -117,6 +118,7 @@ struct SceneView: View {
                     buttonId: AnalyticsConstants.ButtonID.appLaunched.id,
                     screen: AnalyticsConstants.Screen.news.name
                 ))
+                await CacheMaintenance.run()
                 await viewModel.initializeOnboarding()
             }
             .environment(\.theme, viewModel.theme)
