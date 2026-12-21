@@ -2,17 +2,20 @@ import Foundation
 
 struct ProblemReport: Equatable {
     static let minimumDescriptionLength = 10
+    private static let notInformed = "Não informado"
 
     enum Screen: String, CaseIterable, Identifiable {
         case news
         case post
-        case podcasts
         case videos
+        case podcasts
+        case instagram
         case search
         case live
         case settings
         case notifications
-        case widgetOrWatch
+        case widget
+        case watch
         case other
 
         var id: String { rawValue }
@@ -21,13 +24,15 @@ struct ProblemReport: Equatable {
             switch self {
             case .news: "Lista de notícias"
             case .post: "Leitura de um post"
-            case .podcasts: "Podcasts"
             case .videos: "Vídeos"
+            case .podcasts: "Podcasts"
+            case .instagram: "Instagram"
             case .search: "Busca"
             case .live: "MM Live"
             case .settings: "Ajustes"
             case .notifications: "Notificações"
-            case .widgetOrWatch: "Widget ou Apple Watch"
+            case .widget: "Widget"
+            case .watch: "Apple Watch"
             case .other: "Outra / não sei"
             }
         }
@@ -50,16 +55,19 @@ struct ProblemReport: Equatable {
     }
 
     var whatHappened = ""
-    var screen = Screen.other
-    var frequency = Frequency.sometimes
+    var screen: Screen?
+    var frequency: Frequency?
 
     var trimmedDescription: String {
         whatHappened.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var canSubmit: Bool {
-        trimmedDescription.count >= Self.minimumDescriptionLength
+        trimmedDescription.count >= Self.minimumDescriptionLength && screen != nil && frequency != nil
     }
+
+    var screenTitle: String { screen?.title ?? Self.notInformed }
+    var frequencyTitle: String { frequency?.title ?? Self.notInformed }
 
     var body: String {
         """
@@ -69,10 +77,10 @@ struct ProblemReport: Equatable {
         \(trimmedDescription)
 
         - Onde aconteceu:
-        \(screen.title)
+        \(screenTitle)
 
         - Com que frequência:
-        \(frequency.title)
+        \(frequencyTitle)
 
         As informações técnicas do app seguem no anexo \(ProblemDiagnostics.fileName).
         """

@@ -10,8 +10,40 @@ struct ProblemReportTests {
     func canSubmit(text: String, expected: Bool) {
         var sut = ProblemReport()
         sut.whatHappened = text
+        sut.screen = .news
+        sut.frequency = .once
 
         #expect(sut.canSubmit == expected)
+    }
+
+    @Test("Should start with nothing selected and require screen and frequency")
+    func requiresChoices() {
+        var sut = ProblemReport()
+        sut.whatHappened = "O app fecha sozinho"
+
+        #expect(sut.screen == nil)
+        #expect(sut.frequency == nil)
+        #expect(!sut.canSubmit)
+
+        sut.screen = .videos
+        #expect(!sut.canSubmit)
+
+        sut.frequency = .always
+        #expect(sut.canSubmit)
+    }
+
+    @Test("Should list screens in the agreed order, with widget and watch apart")
+    func screenOrder() throws {
+        let order = ProblemReport.Screen.allCases
+        let post = try #require(order.firstIndex(of: .post))
+        let videos = try #require(order.firstIndex(of: .videos))
+        let podcasts = try #require(order.firstIndex(of: .podcasts))
+        let instagram = try #require(order.firstIndex(of: .instagram))
+
+        #expect(videos == post + 1)
+        #expect(podcasts == videos + 1)
+        #expect(instagram == podcasts + 1)
+        #expect(Set(order).isSuperset(of: [.widget, .watch]))
     }
 
     @Test("Should build the subject with the app version")

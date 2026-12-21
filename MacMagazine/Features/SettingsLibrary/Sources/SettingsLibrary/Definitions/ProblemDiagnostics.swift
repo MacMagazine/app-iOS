@@ -28,8 +28,8 @@ enum ProblemDiagnostics {
 
         == Relato ==
         O que aconteceu: \(report.trimmedDescription)
-        Onde aconteceu: \(report.screen.title)
-        Com que frequência: \(report.frequency.title)
+        Onde aconteceu: \(report.screenTitle)
+        Com que frequência: \(report.frequencyTitle)
 
         == App e aparelho ==
         Versão: \(device.appVersion) (\(device.build))
