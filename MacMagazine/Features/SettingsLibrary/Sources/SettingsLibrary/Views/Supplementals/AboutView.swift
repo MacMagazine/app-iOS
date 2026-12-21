@@ -7,6 +7,8 @@ struct AboutView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.theme) private var theme: ThemeColor
     private let viewModel = AboutViewModel()
+    @State private var isPresentingReport = false
+    @State private var pendingReport: ProblemReport?
 
     @Binding var presentingContent: AboutViewModel.ButtonAction
 
@@ -33,6 +35,12 @@ private extension AboutView {
 }
 
 private extension AboutView {
+    func sendPendingReport() {
+        guard let report = pendingReport else { return }
+        pendingReport = nil
+        Task { await viewModel.send(report) }
+    }
+
     var headerView: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Sobre")
@@ -48,7 +56,7 @@ private extension AboutView {
     @ViewBuilder
     var optionsView: some View {
         Button(action: {
-            viewModel.composeMessage()
+            isPresentingReport = true
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.reportProblem.id,
                 screen: AnalyticsConstants.Screen.settings.name
@@ -58,6 +66,9 @@ private extension AboutView {
             Text("Relatar problema/bug no app")
                 .foregroundStyle(theme.main.tint.color ?? .blue)
         })
+        .sheet(isPresented: $isPresentingReport, onDismiss: sendPendingReport) {
+            ProblemReportSheet { pendingReport = $0 }
+        }
 
         Button(action: {
             presentingContent = .terms
