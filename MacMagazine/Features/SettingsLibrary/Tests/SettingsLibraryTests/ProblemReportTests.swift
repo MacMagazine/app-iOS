@@ -154,30 +154,6 @@ struct ProblemDiagnosticsTests {
         #expect(ProblemDiagnostics.logExcerpt(from: "") == ProblemDiagnostics.emptyLogMessage)
     }
 
-    @Test("Should read only the tail of a large log file and skip the partial first line")
-    func readsLogTail() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let lines = (1...200).map { "21/12/2026 14:30 ℹ️ [A.swift - f(): 1] evento \($0)" }
-        try lines.joined(separator: "\n").write(to: directory.appendingPathComponent("log.txt"),
-                                                atomically: true,
-                                                encoding: .utf8)
-
-        let result = ProblemDiagnostics.readLogTail(named: "log.txt", in: directory, maxBytes: 500)
-
-        #expect(result.contains("evento 200"))
-        #expect(!result.contains("evento 1\n"))
-        #expect(result.hasPrefix("21/12/2026"))
-    }
-
-    @Test("Should return an empty string when the log file does not exist")
-    func missingLogFile() {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-
-        #expect(ProblemDiagnostics.readLogTail(named: "log.txt", in: directory, maxBytes: 500).isEmpty)
-    }
-
     @Test("Should assemble the attachment with report, device and log")
     func attachment() {
         var report = ProblemReport()

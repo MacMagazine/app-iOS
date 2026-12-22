@@ -1,3 +1,4 @@
+import MacMagazineLibrary
 import MessageUI
 import UserNotifications
 
@@ -33,9 +34,8 @@ extension AboutViewModel {
     @MainActor
     func send(_ report: ProblemReport) async {
         let device = await Self.currentDevice()
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         let log = ProblemDiagnostics.logExcerpt(
-            from: documents.map { ProblemDiagnostics.readLogTail(in: $0) } ?? ""
+            from: LogFile.directory.map { LogFile.tail(in: $0) } ?? ""
         )
         let attachment = ProblemDiagnostics.attachment(for: report, device: device, log: log)
         let subject = ProblemReport.subject(version: device.appVersion)

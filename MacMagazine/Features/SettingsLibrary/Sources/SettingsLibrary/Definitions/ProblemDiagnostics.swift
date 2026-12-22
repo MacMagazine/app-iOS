@@ -1,8 +1,8 @@
 import Foundation
+import MacMagazineLibrary
 
 enum ProblemDiagnostics {
     static let fileName = "diagnostico-macmagazine.txt"
-    static let logFileName = "log.txt"
     static let emptyLogMessage = "(sem registros recentes)"
 
     struct Device: Equatable {
@@ -66,26 +66,6 @@ enum ProblemDiagnostics {
             .map { redact(String($0.prefix(maxEntryLength))) }
 
         return kept.isEmpty ? emptyLogMessage : kept.joined(separator: "\n")
-    }
-
-    static func readLogTail(named name: String = logFileName,
-                            in directory: URL,
-                            maxBytes: Int = 1_000_000) -> String {
-        let url = directory.appendingPathComponent(name)
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return "" }
-        defer { try? handle.close() }
-
-        guard let size = try? handle.seekToEnd() else { return "" }
-        let offset = size > UInt64(maxBytes) ? size - UInt64(maxBytes) : 0
-        guard (try? handle.seek(toOffset: offset)) != nil,
-              let data = try? handle.readToEnd() else { return "" }
-
-        var content = data
-        if offset > 0 {
-            guard let firstBreak = content.firstIndex(of: UInt8(ascii: "\n")) else { return "" }
-            content = content[content.index(after: firstBreak)...]
-        }
-        return String(bytes: content, encoding: .utf8) ?? ""
     }
 
     private static func isEntryStart(_ line: Substring) -> Bool {
