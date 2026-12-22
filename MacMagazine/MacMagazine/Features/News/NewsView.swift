@@ -88,12 +88,20 @@ private extension NewsView {
         }
     }
 
+    @ViewBuilder
+    var header: some View {
+        if viewModel.settingsViewModel.isLive {
+            MMLiveBanner().padding(.horizontal)
+        }
+        categories
+    }
+
     var content: some View {
         NewsLibrary.NewsView(
             storage: viewModel.storage,
             favorite: $favorite,
             category: $newsCategory,
-            filters: categories,
+            filters: header,
             scrollPosition: $scrollPosition
         )
     }

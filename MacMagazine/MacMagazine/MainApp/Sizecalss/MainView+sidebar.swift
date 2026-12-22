@@ -55,18 +55,6 @@ extension MainView {
         .navigationTitle("MacMagazine")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if viewModel.settingsViewModel.isLive {
-                ToolbarItem(placement: .bottomBar) {
-                    Button(action: { process(AppTabs.live) },
-                           label: {
-                        HStack {
-                            Image(systemName: AppTabs.live.icon)
-                            Text(AppTabs.live.rawValue)
-                        }
-                    })
-                }
-            }
-
             ToolbarItem(placement: .bottomBar) {
                 Button(action: { process(AppTabs.settings) },
                        label: {

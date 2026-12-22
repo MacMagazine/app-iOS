@@ -17,14 +17,7 @@ final public class SettingsViewModel {
     public var rememberFilter = false
     public var filter: News?
 
-    private var storedTabs: [AppTabs] = AppTabs.allCases
-
-    public var tabs: [AppTabs] {
-        if !isLive {
-            return storedTabs.filter { $0 != .live }
-        }
-        return storedTabs
-    }
+    public private(set) var tabs: [AppTabs] = AppTabs.defaultOrder
 
     let storage: Database
     let models: [any PersistentModel.Type]
@@ -43,7 +36,7 @@ final public class SettingsViewModel {
         self.mmLive = mmLive
         self.subscriptionViewModel = subscriptionViewModel
         self.subscriptionViewModel.storage = storage
-        self.storedTabs = AppTabs.restored(from: self.storage.customization?.tabs)
+        self.tabs = AppTabs.restored(from: self.storage.customization?.tabs)
         self.social = self.storage.customization?.social ?? Social.allCases
         self.news = self.storage.customization?.news ?? News.allCases
         self.removeAds = self.storage.settings?.subscription.removeAds ?? false
@@ -61,7 +54,7 @@ final public class SettingsViewModel {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.updateSchema()
-                self?.storedTabs = AppTabs.restored(from: self?.storage.customization?.tabs)
+                self?.tabs = AppTabs.restored(from: self?.storage.customization?.tabs)
                 self?.social = self?.storage.customization?.social ?? Social.allCases
                 self?.news = self?.storage.customization?.news ?? News.allCases
                 self?.removeAds = self?.storage.settings?.subscription.removeAds ?? false
@@ -81,7 +74,7 @@ final public class SettingsViewModel {
         Task { @MainActor in
             isLive = await mmLive.isLive()
 
-            // If .live tab is being removed and it's currently selected, switch to first available tab
+            // Leaves MM Live when the event ends while it is selected
             if !isLive, let binding = currentTab, binding.wrappedValue == .live {
                 binding.wrappedValue = tabs.first ?? .news
             }

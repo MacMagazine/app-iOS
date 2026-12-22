@@ -4,7 +4,7 @@ import StorageLibrary
 
 @Observable
 final class CustomizationViewModel {
-    var tabs = AppTabs.allCases
+    var tabs = AppTabs.defaultOrder
     var social = Social.allCases
     var news = News.allCases
 

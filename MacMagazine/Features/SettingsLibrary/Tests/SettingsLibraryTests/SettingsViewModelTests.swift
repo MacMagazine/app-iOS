@@ -67,77 +67,17 @@ struct SettingsViewModelTests {
 
     // MARK: - Tabs Filtering Tests
 
-    @Test("Should filter out live tab when not live")
-    func tabsFilterLiveWhenNotLive() {
+    @Test("MM Live never takes a tab", arguments: [true, false])
+    func tabsNeverIncludeLive(isLive: Bool) {
         let storage = Database(
             models: [SettingsDB.self, CustomizationDB.self],
             inMemory: true
         )
         let sut = SettingsViewModel(storage: storage, models: [SettingsDB.self, CustomizationDB.self])
 
-        sut.isLive = false
+        sut.isLive = isLive
 
-        #expect(!sut.tabs.contains(.live))
-    }
-
-    @Test("Should include live tab when live")
-    func tabsIncludeLiveWhenLive() {
-        let storage = Database(
-            models: [SettingsDB.self, CustomizationDB.self],
-            inMemory: true
-        )
-        let sut = SettingsViewModel(storage: storage, models: [SettingsDB.self, CustomizationDB.self])
-
-        sut.isLive = true
-
-        #expect(sut.tabs.contains(.live))
-    }
-
-    @Test("Should always include non-live tabs")
-    func tabsAlwaysIncludeNonLive() {
-        let storage = Database(
-            models: [SettingsDB.self, CustomizationDB.self],
-            inMemory: true
-        )
-        let sut = SettingsViewModel(storage: storage, models: [SettingsDB.self, CustomizationDB.self])
-
-        sut.isLive = false
-        #expect(sut.tabs.contains(.news))
-        #expect(sut.tabs.contains(.social))
-        #expect(sut.tabs.contains(.settings))
-        #expect(sut.tabs.contains(.search))
-
-        sut.isLive = true
-        #expect(sut.tabs.contains(.news))
-        #expect(sut.tabs.contains(.social))
-        #expect(sut.tabs.contains(.settings))
-        #expect(sut.tabs.contains(.search))
-    }
-
-    @Test("Tabs count should be 5 when not live")
-    func tabsCountNotLive() {
-        let storage = Database(
-            models: [SettingsDB.self, CustomizationDB.self],
-            inMemory: true
-        )
-        let sut = SettingsViewModel(storage: storage, models: [SettingsDB.self, CustomizationDB.self])
-
-        sut.isLive = false
-
-        #expect(sut.tabs.count == 5)
-    }
-
-    @Test("Tabs count should be 6 when live")
-    func tabsCountLive() {
-        let storage = Database(
-            models: [SettingsDB.self, CustomizationDB.self],
-            inMemory: true
-        )
-        let sut = SettingsViewModel(storage: storage, models: [SettingsDB.self, CustomizationDB.self])
-
-        sut.isLive = true
-
-        #expect(sut.tabs.count == 6)
+        #expect(sut.tabs == AppTabs.defaultOrder)
     }
 
     // MARK: - Color Schema Tests
@@ -267,25 +207,6 @@ struct SettingsViewModelTests {
         sut.isLive = true
 
         #expect(sut.isLive)
-    }
-
-    @Test("Live status should affect tabs")
-    func liveStatusAffectsTabs() {
-        let storage = Database(
-            models: [SettingsDB.self, CustomizationDB.self],
-            inMemory: true
-        )
-        let sut = SettingsViewModel(storage: storage, models: [SettingsDB.self, CustomizationDB.self])
-
-        sut.isLive = false
-        let tabsWithoutLive = sut.tabs
-
-        sut.isLive = true
-        let tabsWithLive = sut.tabs
-
-        #expect(tabsWithLive.count == tabsWithoutLive.count + 1)
-        #expect(tabsWithLive.contains(.live))
-        #expect(!tabsWithoutLive.contains(.live))
     }
 
     // MARK: - Subscription Entitlement Tests

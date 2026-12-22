@@ -17,7 +17,7 @@ struct CustomizationViewModelTests {
 
         sut.get()
 
-        #expect(sut.tabs == AppTabs.allCases)
+        #expect(sut.tabs == AppTabs.defaultOrder)
         #expect(sut.social == Social.allCases)
         #expect(sut.news == News.allCases)
     }
@@ -30,7 +30,7 @@ struct CustomizationViewModelTests {
 
         sut.get()
 
-        #expect(sut.tabs == AppTabs.allCases)
+        #expect(sut.tabs == AppTabs.defaultOrder)
     }
 
     @Test("Should persist and reload tabs")
@@ -88,6 +88,6 @@ struct CustomizationViewModelTests {
 
         await sut.change([AppTabs.news])
 
-        #expect(sut.tabs == AppTabs.allCases)
+        #expect(sut.tabs == AppTabs.defaultOrder)
     }
 }
