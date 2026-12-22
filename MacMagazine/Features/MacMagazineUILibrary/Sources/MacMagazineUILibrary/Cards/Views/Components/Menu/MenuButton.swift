@@ -43,6 +43,12 @@ public struct MenuContent: View {
                 Label("Compartilhar", systemImage: "square.and.arrow.up")
             }
         }
+
+        if let url = data.youTubeURL {
+            Link(destination: url) {
+                Label("Ver no YouTube", systemImage: "play.rectangle")
+            }
+        }
     }
 }
 

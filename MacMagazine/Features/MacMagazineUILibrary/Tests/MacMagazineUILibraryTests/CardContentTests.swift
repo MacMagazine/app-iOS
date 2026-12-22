@@ -110,3 +110,34 @@ struct CardContentInitTests {
         #expect(readCalls == 1)
     }
 }
+
+@Suite("CardContent YouTube Link")
+struct CardContentYouTubeLinkTests {
+    private func content(urlToShare: String) -> CardContent {
+        CardContent(
+            type: .video(views: "1", likes: "1", duration: "04:46"),
+            title: "Vídeo",
+            pubDate: Date(timeIntervalSince1970: 0),
+            artworkUrl: "",
+            urlToShare: urlToShare,
+            favorite: false,
+            favoriteAction: {}
+        )
+    }
+
+    @Test("Should offer the YouTube link for YouTube addresses", arguments: [
+        "https://www.youtube.com/watch?v=UGbZni4yguo",
+        "https://youtu.be/UGbZni4yguo"
+    ])
+    func youTubeAddress(address: String) {
+        #expect(content(urlToShare: address).youTubeURL?.absoluteString == address)
+    }
+
+    @Test("Should not offer the YouTube link for other or empty addresses", arguments: [
+        "https://macmagazine.com.br/post/2026/12/22/video/",
+        ""
+    ])
+    func otherAddress(address: String) {
+        #expect(content(urlToShare: address).youTubeURL == nil)
+    }
+}

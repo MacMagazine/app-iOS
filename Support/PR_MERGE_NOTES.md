@@ -1,0 +1,50 @@
+# Notas para os PRs (ler antes de abrir ou mesclar)
+
+## `feature/video-player-improvements` (legendas do player e "Ver no YouTube")
+
+Conferido em 22/12/2026, simulando o merge desta branch com cada branch local (sem alterar nada).
+
+| Branch | Arquivo em comum | Resultado do merge |
+|---|---|---|
+| `fix/search-title-and-back-flash` | `SearchView.swift` | sem conflito |
+| `fix/348-card-columns-by-min-width` | `SearchView.swift` | sem conflito |
+| `fix/349-share-sheet-position` | `MenuButton.swift` | sem conflito |
+| `feat/webview-offline-retry` | `MMWebView.swift` | sem conflito |
+| `feature/ui-visual-polish` | `MMWebView.swift` | sem conflito |
+| `fix/clear-cache-and-post-refresh` | `VideosView.swift`, `MMWebView.swift`, `MMWebViewUserScripts.swift` | **1 conflito**, em `VideosView.swift` |
+
+As demais branches não têm arquivos em comum. O projeto juntado não foi recompilado depois da versão
+atual das legendas: compilar e rodar os testes após cada merge.
+
+### Como resolver o conflito em `VideosView.swift`
+
+Manter as duas linhas, **nesta ordem**:
+
+```swift
+        )
+        .optionalCaptions()
+        .id(ObjectIdentifier(viewModel))
+```
+
+A ordem importa. O `.id` recria o player depois de "Limpar cache". Se `.optionalCaptions()` ficar
+abaixo dele, o player novo não recebe o script e a legenda volta a aparecer sem botão para desligar,
+sem nenhum erro de compilação.
+
+### Depois de qualquer merge que mexa em `VideosView`, `SearchView` ou `MMWebView`
+
+Testar num aparelho com iOS 27 um vídeo pela aba Vídeos, um pela Busca e um dentro de um post. Todos
+devem começar sem legenda (a não ser que o usuário já a tenha ativado) e ter **⋯ → Legendas** no
+player.
+
+### Como as legendas funcionam
+
+O WebKit do iOS 27 copia a legenda do YouTube para o player nativo como uma faixa `forced`, sem botão
+para desligar. `MMWebViewUserScripts.optionalYouTubeCaptions` troca essa faixa por uma legenda comum,
+que o player sabe ligar e desligar. O `MMWebView` instala o script nos posts. O player das abas é do
+pacote externo `Libraries`, então o app o instala pelo lado de fora
+(`VideosLibrary/Sources/Videos/Player/OptionalCaptions.swift`). Atualizações do pacote, do iOS ou do
+YouTube podem quebrar isso.
+
+**Problema conhecido:** ao desativar a legenda no meio do vídeo, a última frase às vezes continua
+parada na tela. Três tentativas de correção por script não resolveram (uma delas deixava a legenda
+correndo com o menu em "Desativadas"), por isso nenhuma ficou no código.

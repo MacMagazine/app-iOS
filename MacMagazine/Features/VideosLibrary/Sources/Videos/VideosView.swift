@@ -44,6 +44,7 @@ public struct VideosView: View {
             favorite: favorite,
             search: search
         )
+        .optionalCaptions()
         .onAppear {
             viewModel.youtube.update(hasFetchedVideos: Binding(
                 get: { sessionState.hasFetchedVideos },

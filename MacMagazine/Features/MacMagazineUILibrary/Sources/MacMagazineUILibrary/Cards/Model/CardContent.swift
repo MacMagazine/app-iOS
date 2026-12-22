@@ -110,3 +110,11 @@ public struct CardContent {
         self.readAction = readAction
     }
 }
+
+extension CardContent {
+    var youTubeURL: URL? {
+        guard let url = URL(string: urlToShare),
+              URLClassifier.classify(url) == .youTube else { return nil }
+        return url
+    }
+}

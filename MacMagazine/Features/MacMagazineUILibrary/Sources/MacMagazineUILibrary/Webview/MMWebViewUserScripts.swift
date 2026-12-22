@@ -114,6 +114,68 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// Since iOS 27, WebKit copies YouTube's captions into a `forced` text track, which the native player
+    /// shows without any option to turn it off. A `subtitles` track can be turned on and off there.
+    @MainActor
+    public static var optionalYouTubeCaptions: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+
+                  // The player only lists captions announced here, and YouTube's list can be empty.
+                  var session = navigator.mediaSession;
+                  var list = session && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(session), 'captionTracks');
+                  if (list && list.set) {
+                    Object.defineProperty(session, 'captionTracks', {
+                      get: function() { return list.get.call(session); },
+                      set: function() { list.set.call(session, [{ label: 'Automáticas', language: 'pt', enabled: false }]); }
+                    });
+                  }
+
+                  var addTextTrack = HTMLMediaElement.prototype.addTextTrack;
+                  var mode = Object.getOwnPropertyDescriptor(TextTrack.prototype, 'mode');
+                  HTMLMediaElement.prototype.addTextTrack = function(kind) {
+                    if (kind !== 'forced') return addTextTrack.apply(this, arguments);
+
+                    // Only a <track> element gets the viewer's saved caption choice applied by iOS.
+                    var video = this;
+                    if (video.mmCaptions) video.mmCaptions.remove();
+                    var element = video.mmCaptions = document.createElement('track');
+                    element.kind = 'subtitles';
+                    element.srclang = 'pt';
+                    element.label = 'Automáticas';
+                    element.src = 'data:text/vtt,WEBVTT';
+                    video.appendChild(element);
+                    var track = element.track;
+
+                    // Page scripts may turn it off, but only the viewer may turn it on.
+                    Object.defineProperty(track, 'mode', {
+                      get: function() { return mode.get.call(track); },
+                      set: function(value) { if (value === 'disabled') mode.set.call(track, value); }
+                    });
+
+                    // Cues added while disabled could never be removed, and would pile up.
+                    var addCue = track.addCue;
+                    track.addCue = function(cue) {
+                      if (mode.get.call(track) !== 'disabled') addCue.call(track, cue);
+                    };
+
+                    video.textTracks.addEventListener('change', function() {
+                      var player = video.parentElement && video.parentElement.parentElement;
+                      if (mode.get.call(track) !== 'showing' || !player || !player.loadModule) return;
+                      player.loadModule('captions');
+                      if (player.isSubtitlesOn && !player.isSubtitlesOn()) player.toggleSubtitles();
+                    });
+                    return track;
+                  };
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+
     @MainActor
     static var interceptNewWindows: WKUserScript {
         WKUserScript(

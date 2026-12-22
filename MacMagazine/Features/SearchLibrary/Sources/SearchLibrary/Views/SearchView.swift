@@ -7,6 +7,7 @@ import StorageLibrary
 import SwiftUI
 import UIComponentsLibrary
 import UIKit
+import VideosLibrary
 import YouTubeLibrary
 
 public struct SearchView: View {
@@ -60,6 +61,7 @@ public struct SearchView: View {
                     api.selectedVideo = value
                 }
                 .player(api: api, action: $action)
+                .optionalCaptions()
                 .if(!shouldUseSidebar) { view in
                     view.searchable(
                         text: $viewModel.searchText,
