@@ -7,6 +7,7 @@ struct ProblemReportSheet: View {
     @Environment(\.theme) private var theme: ThemeColor
     @State private var report = ProblemReport()
     @FocusState private var isEditing: Bool
+    @State private var editorFrame = CGRect.zero
 
     let onSubmit: (ProblemReport) -> Void
 
@@ -16,7 +17,6 @@ struct ProblemReportSheet: View {
                 descriptionSection
                 screenSection
                 frequencySection
-                privacySection
             }
             .scrollContentBackground(.hidden)
             .background((theme.main.background.color ?? Color.secondary).ignoresSafeArea())
@@ -35,15 +35,28 @@ struct ProblemReportSheet: View {
                 }
             }
         }
+        .simultaneousGesture(dismissKeyboardGesture, isEnabled: isEditing)
     }
 }
 
 private extension ProblemReportSheet {
+    // Form rows swallow plain taps, and taps inside the editor must keep the keyboard open.
+    // Enabled only while editing: an always-on gesture stops the menu pickers from opening.
+    var dismissKeyboardGesture: some Gesture {
+        SpatialTapGesture(coordinateSpace: .global)
+            .onEnded { tap in
+                if !editorFrame.contains(tap.location) {
+                    isEditing = false
+                }
+            }
+    }
+
     var descriptionSection: some View {
         Section {
             TextEditor(text: $report.whatHappened)
                 .focused($isEditing)
                 .frame(minHeight: 140)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { editorFrame = $0 }
                 .accessibilityLabel("O que aconteceu")
         } header: {
             Text("O que aconteceu?")
@@ -73,12 +86,6 @@ private extension ProblemReportSheet {
             .pickerStyle(.segmented)
         } header: {
             Text("Isso acontece…")
-        }
-    }
-
-    var privacySection: some View {
-        Section {
-            EmptyView()
         } footer: {
             Text("""
             O e-mail seguirá com um anexo técnico: versão do app, modelo do aparelho, versão do iOS e os \
