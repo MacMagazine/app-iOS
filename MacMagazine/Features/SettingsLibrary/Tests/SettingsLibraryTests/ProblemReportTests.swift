@@ -44,6 +44,7 @@ struct ProblemReportTests {
         #expect(podcasts == videos + 1)
         #expect(instagram == podcasts + 1)
         #expect(Set(order).isSuperset(of: [.widget, .watch]))
+        #expect(ProblemReport.Screen.other.title == "Outra/não sei")
     }
 
     @Test("Should build the subject with the app version")

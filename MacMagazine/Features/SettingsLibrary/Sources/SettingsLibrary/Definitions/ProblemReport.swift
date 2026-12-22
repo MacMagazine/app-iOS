@@ -33,7 +33,7 @@ struct ProblemReport: Equatable {
             case .notifications: "Notificações"
             case .widget: "Widget"
             case .watch: "Apple Watch"
-            case .other: "Outra / não sei"
+            case .other: "Outra/não sei"
             }
         }
     }

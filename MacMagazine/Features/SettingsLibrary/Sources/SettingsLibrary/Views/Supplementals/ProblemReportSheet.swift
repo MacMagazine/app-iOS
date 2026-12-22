@@ -14,7 +14,8 @@ struct ProblemReportSheet: View {
         NavigationStack {
             Form {
                 descriptionSection
-                choicesSection
+                screenSection
+                frequencySection
                 privacySection
             }
             .scrollContentBackground(.hidden)
@@ -51,7 +52,7 @@ private extension ProblemReportSheet {
         }
     }
 
-    var choicesSection: some View {
+    var screenSection: some View {
         Section {
             Picker("Em qual tela?", selection: $report.screen) {
                 Text("Selecione").tag(ProblemReport.Screen?.none)
@@ -59,13 +60,19 @@ private extension ProblemReportSheet {
                     Text(screen.title).tag(Optional(screen))
                 }
             }
+        }
+    }
 
-            Picker("Com que frequência?", selection: $report.frequency) {
-                Text("Selecione").tag(ProblemReport.Frequency?.none)
+    var frequencySection: some View {
+        Section {
+            Picker("Isso acontece", selection: $report.frequency) {
                 ForEach(ProblemReport.Frequency.allCases) { frequency in
                     Text(frequency.title).tag(Optional(frequency))
                 }
             }
+            .pickerStyle(.segmented)
+        } header: {
+            Text("Isso acontece…")
         }
     }
 
