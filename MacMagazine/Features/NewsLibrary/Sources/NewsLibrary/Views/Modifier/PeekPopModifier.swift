@@ -1,4 +1,5 @@
 import FeedLibrary
+import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
 
@@ -63,9 +64,8 @@ private extension PeekPopModifier {
     @ViewBuilder
     var sharePost: some View {
         if let url = URL(string: item.link) {
-            ShareLink(item: url, subject: Text(item.title)) {
-                Label("Compartilhar", systemImage: "square.and.arrow.up")
-            }
+            Button { SharePresenter.present(url: url, title: item.title) }
+            label: { Label("Compartilhar", systemImage: "square.and.arrow.up") }
         }
     }
 
