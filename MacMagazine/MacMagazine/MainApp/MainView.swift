@@ -50,6 +50,8 @@ struct MainView: View {
                         navigationState.selectedItem = viewModel.social
                     case .news:
                         navigationState.selectedItem = viewModel.news
+                    case .offers:
+                        navigationState.selectedItem = viewModel.offers
                     default:
                         navigationState.selectedItem = viewModel.tab
                     }

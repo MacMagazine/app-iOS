@@ -270,19 +270,15 @@ extension NewsView {
 
     /// Filtered highlights from allNews
     private var highlights: [FeedDB] {
-        let highlights = allNews.filter { $0.categories.contains(NewsCategory.highlights.filterKey) }
-        return Array(highlights.prefix(highlightsLimit))
+        Array(allNews.listed(in: .highlights).prefix(highlightsLimit))
     }
 
     /// Filtered news based on category
     private var news: [FeedDB] {
-        if category != .all {
-            return allNews.filter { $0.categories.contains(category.filterKey) }
-        } else if shouldShowHighlights {
-            let highlightIDs = Set(highlights.map(\.postId))
-            return allNews.filter { !highlightIDs.contains($0.postId) }
-        }
-        return allNews
+        let posts = allNews.listed(in: category)
+        guard shouldShowHighlights else { return posts }
+        let highlightIDs = Set(highlights.map(\.postId))
+        return posts.filter { !highlightIDs.contains($0.postId) }
     }
 
     /// Show highlights only when not filtering and category is "all"

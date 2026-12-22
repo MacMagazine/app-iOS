@@ -73,6 +73,28 @@ extension FeedDB {
     }
 }
 
+// MARK: - Offers
+
+extension FeedDB {
+    /// Name of the site's `mm-ofertas` tag as it comes in every feed item.
+    static let offersTag = "MM Ofertas"
+
+    public var isOffer: Bool {
+        categories.contains(NewsCategory.offers.filterKey) || categories.contains(Self.offersTag)
+    }
+}
+
+extension Array where Element == FeedDB {
+    /// Posts shown for a category. Offers have their own tab, so no other list includes them.
+    public func listed(in category: NewsCategory) -> [FeedDB] {
+        switch category {
+        case .offers: filter(\.isOffer)
+        case .all: filter { !$0.isOffer }
+        default: filter { !$0.isOffer && $0.categories.contains(category.filterKey) }
+        }
+    }
+}
+
 extension FeedDB: ModelFavoritable {
     public static func deleteNonFavorites(using context: ModelContext?) {
         let descriptor = FetchDescriptor(predicate: #Predicate<FeedDB> { !$0.favorite })

@@ -28,6 +28,7 @@ class MainViewModel {
 
     var social: Social
     var news: News
+    var offers = OffersSection.posts
     var scrollToTopTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
     var deepLinkPostURL: String?

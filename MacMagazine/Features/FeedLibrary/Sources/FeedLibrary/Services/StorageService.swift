@@ -88,7 +88,7 @@ extension Database {
         guard !stale.isEmpty else { return }
 
         for post in stale {
-            post.categories.removeAll { $0 == key }
+            post.categories.removeAll { $0 == key || (category == .offers && $0 == FeedDB.offersTag) }
             post.modifiedAt = Date()
         }
         try? ctx.save()

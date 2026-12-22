@@ -55,17 +55,15 @@ extension MainView {
         .navigationTitle("MacMagazine")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+
             ToolbarItem(placement: .bottomBar) {
                 Button(action: { process(AppTabs.settings) },
                        label: {
-                    HStack {
-                        Image(systemName: AppTabs.settings.icon)
-                        Text(AppTabs.settings.rawValue)
-                    }
+                    Image(systemName: AppTabs.settings.icon)
                 })
+                .accessibilityLabel(AppTabs.settings.rawValue)
             }
-
-            ToolbarSpacer(.flexible, placement: .bottomBar)
         }
     }
 }
@@ -99,8 +97,12 @@ private extension MainView {
 private extension MainView {
     func offers(tab: AppTabs) -> some View {
         Section {
-            show(destination: tab, title: tab.rawValue, icon: tab.icon)
-                .padding(.leading)
+            ForEach(OffersSection.allCases, id: \.self) { option in
+                show(destination: option, title: option.rawValue, icon: option.icon)
+                    .padding(.leading)
+            }
+        } header: {
+            Text(tab.rawValue)
         }
     }
 }
@@ -142,7 +144,7 @@ private extension MainView {
     func contentView(for item: any CaseIterable & Equatable) -> some View {
         switch item {
         case AppTabs.news: NewsView()
-        case AppTabs.offers: OffersView()
+        case AppTabs.offers, is OffersSection: OffersView()
         case AppTabs.social: SocialView()
         case AppTabs.settings: SettingsView()
         case AppTabs.search: SearchView(api: viewModel.videosViewModel.youtube)
@@ -197,6 +199,8 @@ private extension MainView {
         case News.reviews: viewModel.news = .reviews
         case News.rumors: viewModel.news = .rumors
         case News.tutoriais: viewModel.news = .tutoriais
+        case OffersSection.posts: viewModel.offers = .posts
+        case OffersSection.feed: viewModel.offers = .feed
         default: break
         }
         navigationState.navigate(to: destination)
@@ -206,6 +210,7 @@ private extension MainView {
         switch destination {
         case is Social: (destination as? Social)?.rawValue ?? UUID().uuidString
         case is News: (destination as? News)?.rawValue ?? UUID().uuidString
+        case is OffersSection: (destination as? OffersSection)?.rawValue ?? UUID().uuidString
         case is AppTabs: (destination as? AppTabs)?.rawValue ?? UUID().uuidString
         default: UUID().uuidString
         }

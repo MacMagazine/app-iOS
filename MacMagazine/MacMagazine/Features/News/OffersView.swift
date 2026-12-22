@@ -5,6 +5,18 @@ import NewsLibrary
 import SwiftUI
 import UIComponentsLibrary
 
+enum OffersSection: String, CaseIterable {
+    case posts = "Posts"
+    case feed = "Feed"
+
+    var icon: String {
+        switch self {
+        case .posts: "tag"
+        case .feed: "dot.radiowaves.up.forward"
+        }
+    }
+}
+
 struct OffersView: View {
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.theme) private var theme: ThemeColor
@@ -12,23 +24,27 @@ struct OffersView: View {
 
     @State private var favorite = false
     @State private var scrollPosition = ScrollPosition()
+    @State private var feedScrollPosition = ScrollPosition()
+    @State private var feedViewModel = OfferFeedViewModel()
 
     var body: some View {
         ZStack(alignment: .top) {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
-            NewsLibrary.NewsView(
-                storage: viewModel.storage,
-                favorite: $favorite,
-                category: .constant(.offers),
-                filters: EmptyView(),
-                scrollPosition: $scrollPosition
-            )
-            .contentMargins(.top, 20, for: .scrollContent)
+            content
+                .contentMargins(.top, 20, for: .scrollContent)
         }
-        .toolbar(type: shouldUseSidebar ? .compact : .normal,
-                 title: AppTabs.offers.rawValue,
-                 menu: favoriteButton,
-                 options: EmptyView())
+        .navigation(shouldUseSidebar: shouldUseSidebar,
+                    title: viewModel.offers.rawValue)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                if !shouldUseSidebar {
+                    sectionPicker
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                favoriteButton
+            }
+        }
         .trackScreen(
             AnalyticsConstants.Screen.offers.name,
             previous: nil,
@@ -38,6 +54,37 @@ struct OffersView: View {
 }
 
 private extension OffersView {
+    @ViewBuilder
+    var content: some View {
+        switch viewModel.offers {
+        case .posts:
+            NewsLibrary.NewsView(
+                storage: viewModel.storage,
+                favorite: $favorite,
+                category: .constant(.offers),
+                filters: EmptyView(),
+                scrollPosition: $scrollPosition
+            )
+        case .feed:
+            OfferFeedView(
+                viewModel: feedViewModel,
+                scrollPosition: $feedScrollPosition
+            )
+        }
+    }
+
+    @ViewBuilder
+    var sectionPicker: some View {
+        @Bindable var bindableViewModel = viewModel
+
+        Picker("Seção de ofertas", selection: $bindableViewModel.offers) {
+            ForEach(OffersSection.allCases, id: \.self) { option in
+                Text(option.rawValue).tag(option)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+
     var favoriteButton: some View {
         Button(action: {
             withAnimation {
@@ -47,6 +94,6 @@ private extension OffersView {
             Image(systemName: "star\(favorite ? ".fill" : "")")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")
-        .minimumTouchTarget()
+        .disabled(viewModel.offers == .feed)
     }
 }
