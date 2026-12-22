@@ -6,6 +6,7 @@ import UIComponentsLibrary
 struct AboutView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.theme) private var theme: ThemeColor
+    @Environment(\.openURL) private var openURL
     private let viewModel = AboutViewModel()
     @State private var isPresentingReport = false
     @State private var pendingReport: ProblemReport?
@@ -69,6 +70,20 @@ private extension AboutView {
         .sheet(isPresented: $isPresentingReport, onDismiss: sendPendingReport) {
             ProblemReportSheet { pendingReport = $0 }
         }
+
+        Button(action: {
+            if let url = URL(string: URLs.writeReview) {
+                openURL(url)
+            }
+            analytics.track(.buttonTap(
+                buttonId: AnalyticsConstants.ButtonID.rateApp.id,
+                screen: AnalyticsConstants.Screen.settings.name
+            ))
+        },
+               label: {
+            Text("Classificar na App Store")
+                .foregroundStyle(theme.main.tint.color ?? .blue)
+        })
 
         Button(action: {
             presentingContent = .terms

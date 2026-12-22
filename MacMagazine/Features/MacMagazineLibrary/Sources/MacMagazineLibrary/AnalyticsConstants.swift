@@ -185,6 +185,7 @@ public enum AnalyticsConstants {
 
         // MARK: Settings - About
         case reportProblem
+        case rateApp
         case termsConditions
         case privacyPolicy
 
@@ -286,6 +287,7 @@ public enum AnalyticsConstants {
 
             // Settings - About
             case .reportProblem: "report_problem"
+            case .rateApp: "rate_app"
             case .termsConditions: "terms_conditions"
             case .privacyPolicy: "privacy_policy"
 

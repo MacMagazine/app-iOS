@@ -17,6 +17,20 @@ struct AboutButtonActionTests {
     }
 }
 
+@Suite("App Store review link Tests")
+struct WriteReviewURLTests {
+
+    @Test("Should open the MacMagazine review page on the App Store")
+    func writeReviewURL() throws {
+        let components = try #require(URLComponents(string: URLs.writeReview))
+
+        #expect(components.scheme == "https")
+        #expect(components.host == "apps.apple.com")
+        #expect(components.path == "/app/id1119015915")
+        #expect(components.queryItems == [URLQueryItem(name: "action", value: "write-review")])
+    }
+}
+
 @Suite("IconsViewModel Tests")
 @MainActor
 struct IconsViewModelTests {

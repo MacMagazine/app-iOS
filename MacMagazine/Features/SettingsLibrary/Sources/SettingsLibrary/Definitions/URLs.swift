@@ -10,5 +10,7 @@ enum URLs {
     static let privacy = "\(main)politica-privacidade/"
     static let terms = "\(main)termos-de-uso/"
 
+    static let writeReview = "https://apps.apple.com/app/id1119015915?action=write-review"
+
     static let subscriptions = "itms-apps://apps.apple.com/account/subscriptions"
 }
