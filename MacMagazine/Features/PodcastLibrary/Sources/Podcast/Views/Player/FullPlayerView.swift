@@ -10,6 +10,7 @@ import UIComponentsLibrary
 
 enum Constants {
     static let coverURL = "https://macmagazine.com.br/wp-content/uploads/powerpress/capa.png"
+    static let podcastName = "MacMagazine no Ar"
 }
 
 // MARK: - Gradient background styles -
@@ -54,6 +55,7 @@ struct FullPlayerView: View {
     @State private var isDarkBackground = false
     @State private var hasAppeared = false
     @State private var scrubbingTime: TimeInterval = 0
+    @State private var portraitHeight: CGFloat = 0
 
     private var speedOptions: [Double] {
         [0.75, 1.0, 1.25, 1.5, 2.0]
@@ -130,7 +132,7 @@ struct FullPlayerView: View {
 
                         Spacer()
 
-                        podcastTitle(podcast.title)
+                        episodeHeader(podcast)
 
                         Spacer()
 
@@ -153,18 +155,20 @@ struct FullPlayerView: View {
 
                     artworkView
                         .layoutPriority(-1)
-                    podcastTitle(podcast.title)
 
                     Spacer(minLength: 8)
 
+                    episodeHeader(podcast)
                     progressSlider
                         .padding(.bottom, 16)
                     playbackControls
                         .padding(.bottom, 16)
                     volumeSlider
-                        .padding(.bottom, 16)
+                        .padding(.bottom, PlayerLayout.bottomSpacing(forHeight: portraitHeight))
                 }
                 .padding(.horizontal)
+                .frame(maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { portraitHeight = $0 }
             }
         }
     }
@@ -188,7 +192,8 @@ private extension FullPlayerView {
             let shareButton = ShareButton(
                 title: podcast.title,
                 url: podcast.urlToShare
-            )
+            )?
+            .opticallyCentered()
             .accessibilitySortPriority(PlayerAccessibilityPriority.shareButton)
 
             FavoriteShareGlassContainer(
@@ -229,13 +234,29 @@ private extension FullPlayerView {
     }
 
     @ViewBuilder
-    func podcastTitle(_ title: String) -> some View {
-        Ticker(text: title, speed: 30)
-            .bold()
-            .frame(height: 40)
-            .accessibilityLabel(title)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilitySortPriority(PlayerAccessibilityPriority.podcastTitle)
+    func episodeHeader(_ podcast: PodcastDB) -> some View {
+        let date = PlayerFormatting.episodeDate(podcast.pubDate)
+        let fade: CGFloat = 8
+
+        VStack(alignment: .leading, spacing: 2) {
+            Text(date)
+                .font(.footnote)
+                .foregroundStyle(.primary.opacity(0.6))
+
+            Ticker(text: podcast.title, speed: 30, fadeWidth: fade, startPause: 2)
+                .bold()
+                .frame(height: 28)
+                .padding(.horizontal, -fade)
+
+            Text(Constants.podcastName)
+                .foregroundStyle(.primary.opacity(0.6))
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(podcast.title), \(Constants.podcastName), \(date)")
+        .accessibilityAddTraits(.isHeader)
+        .accessibilitySortPriority(PlayerAccessibilityPriority.podcastTitle)
     }
 
     @ViewBuilder

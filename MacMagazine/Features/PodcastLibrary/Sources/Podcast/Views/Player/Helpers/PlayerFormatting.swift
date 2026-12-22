@@ -15,6 +15,21 @@ enum PlayerFormatting {
         }
     }
 
+    /// "31 de julho", with the year only when the episode is not from the current one.
+    static func episodeDate(
+        _ date: Date,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> String {
+        let isCurrentYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "pt_BR")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = isCurrentYear ? "d 'de' MMMM" : "d 'de' MMMM 'de' yyyy"
+        return formatter.string(from: date)
+    }
+
     static func accessibleSpeedValue(_ speed: Double) -> String {
         if abs(speed - 1.0) < 0.001 {
             return "normal"

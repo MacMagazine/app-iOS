@@ -44,6 +44,12 @@ struct MiniPlayerView: View {
             .contentShape(Rectangle())
             .gesture(tapToOpen)
             .gesture(tapToDismiss)
+            .contentShape(.contextMenuPreview, Capsule())
+            .contextMenu {
+                Button("Fechar player", systemImage: "xmark", role: .destructive) {
+                    closeMiniPlayer()
+                }
+            }
             .matchedTransitionSource(id: "MINIPLAYER", in: animation)
     }
 

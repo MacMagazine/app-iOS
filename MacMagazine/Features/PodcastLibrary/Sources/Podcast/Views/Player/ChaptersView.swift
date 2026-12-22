@@ -32,6 +32,12 @@ struct ChaptersView: View {
             )
             .ignoresSafeArea()
 
+            // Sets the sheet apart from the full player, which shares the same artwork background.
+            Color.black
+                .opacity(isDarkBackground ? 0.4 : 0.2)
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+
             content
         }
         .trackScreen(
@@ -60,7 +66,7 @@ private extension ChaptersView {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.top, 32)
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
@@ -102,7 +108,7 @@ private extension ChaptersView {
                         }
                     }
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.primary.opacity(0.7))
 
                     if isActive(for: chapter) {
                         TimelineView(.animation) { _ in

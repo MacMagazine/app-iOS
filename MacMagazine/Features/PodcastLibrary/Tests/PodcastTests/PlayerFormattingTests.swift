@@ -90,4 +90,34 @@ struct PlayerFormattingTests {
         #expect(PlayerFormatting.displayTime(.nan, safeDuration: 100) == 0)
         #expect(PlayerFormatting.displayTime(.infinity, safeDuration: 100) == 0)
     }
+
+    // MARK: - episodeDate
+
+    @Test("Should omit the year for episodes from the current year")
+    func episodeDateInCurrentYear() throws {
+        let calendar = try utcCalendar()
+        let date = try day(2026, 7, 31, calendar: calendar)
+        let now = try day(2026, 12, 22, calendar: calendar)
+
+        #expect(PlayerFormatting.episodeDate(date, now: now, calendar: calendar) == "31 de julho")
+    }
+
+    @Test("Should include the year for episodes from other years")
+    func episodeDateFromAnotherYear() throws {
+        let calendar = try utcCalendar()
+        let date = try day(2025, 12, 31, calendar: calendar)
+        let now = try day(2026, 1, 1, calendar: calendar)
+
+        #expect(PlayerFormatting.episodeDate(date, now: now, calendar: calendar) == "31 de dezembro de 2025")
+    }
+
+    private func utcCalendar() throws -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "UTC"))
+        return calendar
+    }
+
+    private func day(_ year: Int, _ month: Int, _ day: Int, calendar: Calendar) throws -> Date {
+        try #require(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12)))
+    }
 }
