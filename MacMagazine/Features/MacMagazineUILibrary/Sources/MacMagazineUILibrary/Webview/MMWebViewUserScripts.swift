@@ -87,7 +87,7 @@ public enum MMWebViewUserScripts {
                 (function() {
                   var style = document.createElement('style');
                   style.innerHTML = `
-                    header, .pk-navbar, .pk-header {
+                    header, .pk-navbar, .pk-header, .cs-offcanvas {
                       display: none !important;
                     }
                     body {

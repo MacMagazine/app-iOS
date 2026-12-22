@@ -43,8 +43,7 @@ private extension IconsView {
                 .font(.caption)
         }
         .foregroundColor(theme.text.terciary.color)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Personalize o ícone do aplicativo")
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -54,6 +53,7 @@ private extension IconsView {
 
             ForEach(IconType.allCases, id: \.self) { type in
                 Button(action: {
+                    guard viewModel.icon != type else { return }
                     analytics.track(.buttonTap(
                         buttonId: AnalyticsConstants.ButtonID.icon(type.rawValue).id,
                         screen: AnalyticsConstants.Screen.settingsAppearance.name
@@ -79,11 +79,11 @@ private extension IconsView {
                         }
                     }
                 })
-                .disabled(viewModel.icon == type)
                 .opacity(viewModel.icon == type ? 1 : 0.7)
                 .scaleEffect(viewModel.icon == type ? 1.05 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.icon)
-                .accessibilityLabel(type.accessibilityText(selected: viewModel.icon == type))
+                .accessibilityLabel(type.accessibilityText)
+                .accessibilityAddTraits(viewModel.icon == type ? .isSelected : [])
             }
 
             Spacer()

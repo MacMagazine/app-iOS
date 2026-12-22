@@ -16,7 +16,9 @@ struct CustomProductViewStyle: ProductViewStyle {
                 title: product.displayName,
                 description: product.description,
                 price: product.displayPrice,
-                duration: product.subscription?.subscriptionPeriod.debugDescription,
+                duration: product.subscription.map {
+                    SubscriptionPeriodText.describe(value: $0.subscriptionPeriod.value, unit: $0.subscriptionPeriod.unit)
+                },
                 action: action
             )
 
@@ -64,5 +66,7 @@ extension CustomProductViewStyle {
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Assine \(duration != nil ? "por \(duration ?? "")" : "") para remover propagandas por \(price)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { action?() }
     }
 }

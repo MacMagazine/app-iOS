@@ -183,10 +183,10 @@ private extension FullPlayerView {
             screen: "Podcast Full-player"
         ) {
             let favoriteButton = FavoriteButton(
-                name: podcast.title,
                 favorite: podcast.favorite,
                 action: podcast.favoriteAction
             )
+            .labelStyle(.iconOnly)
             .accessibilitySortPriority(PlayerAccessibilityPriority.favoriteButton)
 
             let shareButton = ShareButton(
@@ -253,10 +253,15 @@ private extension FullPlayerView {
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(podcast.title), \(Constants.podcastName), \(date)")
-        .accessibilityAddTraits(.isHeader)
-        .accessibilitySortPriority(PlayerAccessibilityPriority.podcastTitle)
+        .accessibilityHidden(true)
+        // VoiceOver never reads the continuously animating ticker, so a still layer speaks for it.
+        .overlay {
+            Color.clear
+                .accessibilityElement()
+                .accessibilityLabel("\(podcast.title), \(Constants.podcastName), \(date)")
+                .accessibilityAddTraits(.isHeader)
+                .accessibilitySortPriority(PlayerAccessibilityPriority.podcastTitle)
+        }
     }
 
     @ViewBuilder
@@ -318,7 +323,7 @@ private extension FullPlayerView {
         let remainingTime: TimeInterval = max(0, safeDuration - displayTime)
 
         VStack(spacing: 0) {
-            HStack(spacing: 20) {
+            HStack(spacing: 4) {
                 Button(action: {
                     playerManager.toPreviousChapter()
                     analytics.track(.buttonTap(
@@ -328,6 +333,8 @@ private extension FullPlayerView {
                 },
                        label: {
                     Image(systemName: "backward.end")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Capítulo anterior")
@@ -366,6 +373,8 @@ private extension FullPlayerView {
                 },
                        label: {
                     Image(systemName: "forward.end")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Próximo capítulo")
@@ -379,7 +388,7 @@ private extension FullPlayerView {
             }
             .font(.caption)
             .foregroundColor(.primary.opacity(0.6))
-            .padding(.horizontal, 40)
+            .padding(.horizontal, 48)
             .accessibilityHidden(true)
         }
     }
@@ -450,6 +459,8 @@ private extension FullPlayerView {
                 Image(systemName: "music.note.list")
                     .opacity(0.6)
                     .font(.system(size: 15))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             })
             .font(.system(size: 24))
             .accessibilityLabel("Lista de capítulos")
@@ -485,10 +496,11 @@ private extension FullPlayerView {
                     x: 0,
                     y: 0
                 )
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Velocidade de reprodução")
         .accessibilityValue(PlayerFormatting.accessibleSpeedValue(currentSpeed))
-        .accessibilityAddTraits(.allowsDirectInteraction)
         .accessibilityAdjustableAction { direction in
             let currentSpeed = Double(playerManager.playbackRate)
             switch direction {
@@ -581,6 +593,7 @@ private extension FullPlayerView {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(abs(speed - Double(playerManager.playbackRate)) < 0.001 ? .isSelected : [])
             }
         }
         .frame(width: 200)

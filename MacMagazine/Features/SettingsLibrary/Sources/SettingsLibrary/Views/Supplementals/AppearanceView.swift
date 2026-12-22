@@ -39,20 +39,19 @@ private extension AppearanceView {
                 .font(.caption)
         }
         .foregroundColor(theme.text.terciary.color)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Mude a aparência, escolhendo o tema do aplicativo")
+        .accessibilityElement(children: .combine)
     }
 
     var optionsView: some View {
         Picker("", selection: $viewModel.mode) {
             Text("Clara").tag(ColorScheme.light)
-                .accessibilityLabel(ColorScheme.light.accessibilityText(selected: viewModel.mode == ColorScheme.light))
+                .accessibilityLabel(ColorScheme.light.accessibilityText)
 
             Text("Escura").tag(ColorScheme.dark)
-                .accessibilityLabel(ColorScheme.dark.accessibilityText(selected: viewModel.mode == ColorScheme.dark))
+                .accessibilityLabel(ColorScheme.dark.accessibilityText)
 
             Text("Sistema").tag(ColorScheme.system)
-                .accessibilityLabel(ColorScheme.system.accessibilityText(selected: viewModel.mode == ColorScheme.system))
+                .accessibilityLabel(ColorScheme.system.accessibilityText)
         }
         .pickerStyle(.segmented)
     }

@@ -14,11 +14,11 @@ public enum ColorScheme: Int, Codable {
 		}
 	}
 
-	func accessibilityText(selected: Bool) -> String {
+	var accessibilityText: String {
 		switch self {
-		case .light: "Forçar modo claro para o aplicativo.\(selected ? " Selecionado." : "")"
-		case .dark: "Forçar modo escuro para o aplicativo.\(selected ? " Selecionado." : "")"
-		case .system: "Usar o modo definido pelo sistema para o aplicativo.\(selected ? " Selecionado." : "")"
+		case .light: "Forçar modo claro para o aplicativo."
+		case .dark: "Forçar modo escuro para o aplicativo."
+		case .system: "Usar o modo definido pelo sistema para o aplicativo."
 		}
 	}
 }

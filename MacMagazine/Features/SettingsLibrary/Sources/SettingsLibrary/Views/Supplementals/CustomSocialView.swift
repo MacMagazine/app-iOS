@@ -31,8 +31,7 @@ private extension CustomSocialView {
                 .font(.caption)
         }
         .foregroundColor(theme.text.terciary.color)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Customize o app, escolhendo a ordem das opções na aba \(AppTabs.social.rawValue.lowercased()).")
+        .accessibilityElement(children: .combine)
     }
 
     var optionsView: some View {

@@ -40,7 +40,11 @@ struct LeadingImageCard: View {
 private extension LeadingImageCard {
     @ViewBuilder
     var content: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let layout = typeSize.usesPrimaryCardLayout
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+
+        layout {
             thumbnail
             metadataContent
         }
@@ -55,7 +59,8 @@ private extension LeadingImageCard {
     var thumbnail: some View {
         if let artworkUrl = URL(string: data.artworkUrl) {
             CachedAsyncImage(image: artworkUrl, contentMode: .fill)
-                .frame(width: 100, height: 100)
+                .frame(width: typeSize.usesPrimaryCardLayout ? 100 : nil, height: typeSize.usesPrimaryCardLayout ? 100 : 180)
+                .frame(maxWidth: typeSize.usesPrimaryCardLayout ? nil : .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
                 .accessibilityHidden(true)
         }
@@ -68,7 +73,11 @@ private extension LeadingImageCard {
     var metadataContent: some View {
         VStack(alignment: .leading, spacing: 6) {
             titleRow
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            let detailsLayout = typeSize.usesPrimaryCardLayout
+                ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+
+            detailsLayout {
                 dateRow
                 authorRow
             }
@@ -82,7 +91,7 @@ private extension LeadingImageCard {
             Text(data.title)
                 .font(density.titleFont)
                 .multilineTextAlignment(.leading)
-                .if(data.titleLines > 0) { view in
+                .if(data.titleLines > 0 && typeSize.usesPrimaryCardLayout) { view in
                     view.lineLimit(data.titleLines, reservesSpace: true)
                 }
                 .foregroundStyle(.primary)

@@ -23,7 +23,7 @@ private extension Array where Element == CardLabel {
                 if let author = data.author {
                     text.append("por \(author)")
                 }
-            case .duration: text.append("com duração de \(data.type.duration.accessibilityTime)")
+            case .duration: text.append("com duração de \(data.type.duration.spokenDuration)")
             case .read:
                 if data.read {
                     text.append("lido")
@@ -54,7 +54,10 @@ private extension Array where Element == CardButton {
             case .favorite:
                 FavoriteButton(favorite: data.favorite, action: data.favoriteAction)
             case .share:
-                ShareButton(title: data.title, url: data.urlToShare)
+                Button("Compartilhar") {
+                    guard let url = URL(string: data.urlToShare) else { return }
+                    SharePresenter.present(url: url, title: data.title)
+                }
             }
         }
     }
