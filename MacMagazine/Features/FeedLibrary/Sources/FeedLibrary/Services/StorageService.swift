@@ -68,7 +68,7 @@ extension Database {
     /// `.news` is excluded: it represents the unfiltered feed, so removal has no meaning there
     /// and its date window is the widest, making false-positive removals most likely.
     private static let reconcilableCategories: Set<NewsCategory> = [
-        .highlights, .appletv, .reviews, .tutorials, .rumors
+        .highlights, .appletv, .reviews, .tutorials, .rumors, .offers
     ]
 
     @MainActor

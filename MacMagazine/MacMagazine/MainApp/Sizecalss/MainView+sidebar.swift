@@ -46,6 +46,7 @@ extension MainView {
             ForEach(viewModel.settingsViewModel.tabs, id: \.self) { tab in
                 switch tab {
                 case .news: news(tab: tab).id(id(for: tab))
+                case .offers: offers(tab: tab).id(id(for: tab))
                 case .social: social(tab: tab).id(id(for: tab))
                 default: EmptyView()
                 }
@@ -108,6 +109,15 @@ private extension MainView {
 }
 
 private extension MainView {
+    func offers(tab: AppTabs) -> some View {
+        Section {
+            show(destination: tab, title: tab.rawValue, icon: tab.icon)
+                .padding(.leading)
+        }
+    }
+}
+
+private extension MainView {
     func show(
         destination: any CaseIterable & Equatable,
         title: String,
@@ -144,6 +154,7 @@ private extension MainView {
     func contentView(for item: any CaseIterable & Equatable) -> some View {
         switch item {
         case AppTabs.news: NewsView()
+        case AppTabs.offers: OffersView()
         case AppTabs.social: SocialView()
         case AppTabs.settings: SettingsView()
         case AppTabs.search: SearchView(api: viewModel.videosViewModel.youtube)

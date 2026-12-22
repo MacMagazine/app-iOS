@@ -114,7 +114,7 @@ struct SettingsViewModelTests {
         #expect(sut.tabs.contains(.search))
     }
 
-    @Test("Tabs count should be 4 when not live")
+    @Test("Tabs count should be 5 when not live")
     func tabsCountNotLive() {
         let storage = Database(
             models: [SettingsDB.self, CustomizationDB.self],
@@ -124,10 +124,10 @@ struct SettingsViewModelTests {
 
         sut.isLive = false
 
-        #expect(sut.tabs.count == 4)
+        #expect(sut.tabs.count == 5)
     }
 
-    @Test("Tabs count should be 5 when live")
+    @Test("Tabs count should be 6 when live")
     func tabsCountLive() {
         let storage = Database(
             models: [SettingsDB.self, CustomizationDB.self],
@@ -137,7 +137,7 @@ struct SettingsViewModelTests {
 
         sut.isLive = true
 
-        #expect(sut.tabs.count == 5)
+        #expect(sut.tabs.count == 6)
     }
 
     // MARK: - Color Schema Tests

@@ -47,6 +47,7 @@ public class FeedViewModel {
                 async let reviews = self.fetch(category: .reviews, page: page)
                 async let tutoriais = self.fetch(category: .tutorials, page: page)
                 async let rumors = self.fetch(category: .rumors, page: page)
+                async let offers = self.fetch(category: .offers, page: page)
                 async let news = self.fetch(category: .news, page: page)
 
                 let groups: [(category: NewsCategory, posts: [FeedDB])] = [
@@ -55,6 +56,7 @@ public class FeedViewModel {
                     (.reviews, try await reviews.toFeedDB),
                     (.tutorials, try await tutoriais.toFeedDB),
                     (.rumors, try await rumors.toFeedDB),
+                    (.offers, try await offers.toFeedDB),
                     (.news, try await news.toFeedDB)
                 ]
                 self.storage.save(feed: groups)

@@ -5,6 +5,25 @@ import Testing
 @Suite("AppTabs Tests")
 struct AppTabsTests {
 
+    @Test("Offers comes right after news by default")
+    func offersFollowsNews() {
+        #expect(AppTabs.allCases == [.live, .news, .offers, .social, .settings, .search])
+    }
+
+    @Test("Saved order from before the offers tab is reset")
+    func outdatedOrderIsReset() {
+        #expect(AppTabs.restored(from: nil) == AppTabs.allCases)
+        #expect(AppTabs.restored(from: []) == AppTabs.allCases)
+        #expect(AppTabs.restored(from: [.settings, .news]) == AppTabs.allCases)
+    }
+
+    @Test("Saved order that includes offers is kept")
+    func currentOrderIsKept() {
+        let saved: [AppTabs] = [.live, .social, .offers, .news, .settings, .search]
+
+        #expect(AppTabs.restored(from: saved) == saved)
+    }
+
     @Test("Should be Codable - encode and decode round trip")
     func codableRoundTrip() throws {
         for tab in AppTabs.allCases {

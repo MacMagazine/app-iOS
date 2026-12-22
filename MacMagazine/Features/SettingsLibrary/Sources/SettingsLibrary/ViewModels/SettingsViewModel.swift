@@ -43,7 +43,7 @@ final public class SettingsViewModel {
         self.mmLive = mmLive
         self.subscriptionViewModel = subscriptionViewModel
         self.subscriptionViewModel.storage = storage
-        self.storedTabs = self.storage.customization?.tabs ?? AppTabs.allCases
+        self.storedTabs = AppTabs.restored(from: self.storage.customization?.tabs)
         self.social = self.storage.customization?.social ?? Social.allCases
         self.news = self.storage.customization?.news ?? News.allCases
         self.removeAds = self.storage.settings?.subscription.removeAds ?? false
@@ -61,7 +61,7 @@ final public class SettingsViewModel {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.updateSchema()
-                self?.storedTabs = self?.storage.customization?.tabs ?? AppTabs.allCases
+                self?.storedTabs = AppTabs.restored(from: self?.storage.customization?.tabs)
                 self?.social = self?.storage.customization?.social ?? Social.allCases
                 self?.news = self?.storage.customization?.news ?? News.allCases
                 self?.removeAds = self?.storage.settings?.subscription.removeAds ?? false

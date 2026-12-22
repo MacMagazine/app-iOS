@@ -139,7 +139,7 @@ extension NewsView {
         }
 
         CollectionViewWithHeader(
-            title: "Notícias",
+            title: category == .offers ? NewsCategory.offers.rawValue : "Notícias",
             status: viewModel.status,
             usesDensity: true,
             scrollPosition: $scrollPosition,

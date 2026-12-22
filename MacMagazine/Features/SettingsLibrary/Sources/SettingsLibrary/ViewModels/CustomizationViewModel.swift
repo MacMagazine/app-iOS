@@ -14,7 +14,7 @@ final class CustomizationViewModel {
 extension CustomizationViewModel {
     @MainActor
     func get() {
-        tabs = storage?.customization?.tabs ?? AppTabs.allCases
+        tabs = AppTabs.restored(from: storage?.customization?.tabs)
         social = storage?.customization?.social ?? Social.allCases
         news = storage?.customization?.news ?? News.allCases
     }

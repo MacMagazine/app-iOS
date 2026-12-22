@@ -8,6 +8,25 @@ import Testing
 @MainActor
 struct StorageServiceTests {
 
+    // MARK: - Offers
+
+    @Test("A post that lost the offers tag leaves the offers category")
+    func groupedSaveReconcilesOffers() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let key = NewsCategory.offers.filterKey
+        let now = Date()
+        func post(_ id: String, age: TimeInterval) -> FeedDB {
+            FeedDB(postId: id, title: id, subtitle: "", pubDate: now.addingTimeInterval(-age),
+                   artworkURL: "", link: "", categories: [key])
+        }
+        storage.save(feed: [(.offers, [post("1", age: 0), post("2", age: 10), post("3", age: 20)])])
+
+        storage.save(feed: [(.offers, [post("1", age: 0), post("3", age: 20)])])
+
+        let offers = storage.fetch(FeedDB.self).filter { $0.categories.contains(key) }
+        #expect(Set(offers.map(\.postId)) == ["1", "3"])
+    }
+
     // MARK: - Feed Save Tests
 
     @Test("save should insert new feed item")

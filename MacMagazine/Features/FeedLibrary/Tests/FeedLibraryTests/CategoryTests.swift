@@ -21,6 +21,14 @@ struct CategoryTests {
         #expect(query?.1 == "674")
     }
 
+    @Test("Offers category queries the mm-ofertas tag")
+    func offersCategoryQuery() {
+        let query = NewsCategory.offers.query
+
+        #expect(query?.0 == "tag")
+        #expect(query?.1 == "mm-ofertas")
+    }
+
     @Test("News category has nil query")
     func newsCategoryQuery() {
         // Given
@@ -149,7 +157,7 @@ struct CategoryTests {
     @Test("All category cases are present")
     func categoryAllCases() {
         let allCases = NewsCategory.allCases
-        #expect(allCases.count == 9)
+        #expect(allCases.count == 10)
         #expect(allCases.contains(.all))
         #expect(allCases.contains(.news))
         #expect(allCases.contains(.highlights))

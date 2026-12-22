@@ -38,11 +38,11 @@ struct CustomizationViewModelTests {
         let sut = CustomizationViewModel()
         sut.storage = Database(models: [CustomizationDB.self], inMemory: true)
 
-        await sut.change([.settings, .news])
+        await sut.change([.settings, .offers, .news])
         sut.tabs = []
         sut.get()
 
-        #expect(sut.tabs == [.settings, .news])
+        #expect(sut.tabs == [.settings, .offers, .news])
     }
 
     @Test("Should persist and reload social")

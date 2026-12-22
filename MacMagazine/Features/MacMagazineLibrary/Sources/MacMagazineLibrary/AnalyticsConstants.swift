@@ -56,6 +56,9 @@ public enum AnalyticsConstants {
         // Search
         case search
 
+        // Offers
+        case offers
+
         // Deep Link
         case deepLinkDetail
 
@@ -96,6 +99,9 @@ public enum AnalyticsConstants {
 
             // Live
             case .live: "Live"
+
+            // Offers
+            case .offers: "Ofertas"
 
             // Search
             case .search: "Busca"

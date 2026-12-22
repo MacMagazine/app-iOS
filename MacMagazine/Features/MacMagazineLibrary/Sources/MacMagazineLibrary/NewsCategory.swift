@@ -10,6 +10,7 @@ public enum NewsCategory: String, CaseIterable, Sendable {
     case tutorials = "Tutoriais"
     case youtube = "Vídeos"
     case podcast = "MacMagazine no Ar"
+    case offers = "Ofertas"
 
     public var filterKey: String {
         switch self {
@@ -22,6 +23,7 @@ public enum NewsCategory: String, CaseIterable, Sendable {
         case .tutorials: "NewsCategoryTutorials"
         case .youtube: "NewsCategoryMMTV"
         case .podcast: "NewsCategoryPodcast"
+        case .offers: "NewsCategoryOffers"
         }
     }
 
