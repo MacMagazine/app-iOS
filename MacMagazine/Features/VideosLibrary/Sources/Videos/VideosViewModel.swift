@@ -3,6 +3,7 @@ import NetworkLibrary
 import StorageLibrary
 import SwiftData
 import UIComponentsLibrary
+import UtilityLibrary
 import YouTubeLibrary
 
 @Observable
@@ -17,13 +18,17 @@ public class VideosViewModel {
 
     private let storage: Database
     private let mock: [NetworkMockData]?
+    private var hasRemovedUnavailableVideos = false
 
     public let youtube: YouTubeAPI
 
-    let credentials = YouTubeCredentials(salt: "AppDelegateNSObject",
-                                         keys: [
-                                            [0, 57, 10, 37, 54, 21, 36, 2, 13, 46, 93, 125, 43, 45, 86, 5, 55, 5, 57, 59, 9, 58, 118, 32, 5, 12, 4, 51, 36, 52, 36, 60, 62, 9, 91, 36, 54, 30, 50]
-                                         ],
+    private static let salt = "AppDelegateNSObject"
+    private static let apiKey: [UInt8] = [
+        0, 57, 10, 37, 54, 21, 39, 23, 83, 36, 14, 127, 11, 12, 32, 88, 43, 20, 37, 57, 40, 59, 49, 9, 1, 86, 49, 34, 68, 92, 44, 50, 37, 58, 3, 47, 8, 38, 8
+    ]
+
+    let credentials = YouTubeCredentials(salt: salt,
+                                         keys: [apiKey],
                                          playlistId: [20, 37, 70, 30, 44, 1, 41, 16, 8, 61, 4, 24, 1, 22, 43, 45, 28, 0, 5, 41, 69, 25, 8, 36],
                                          channelId: [20, 51, 70, 30, 44, 1, 41, 16, 8, 61, 4, 24, 1, 22, 43, 45, 28, 0, 5, 41, 69, 25, 8, 36])
 
@@ -44,5 +49,39 @@ public class VideosViewModel {
                                     title: ["corte", "macmagazine", "no ar"],
                                     duration: "03:00"
                                   ))
+    }
+}
+
+// MARK: - Unavailable Videos -
+
+extension VideosViewModel {
+    /// Runs until it succeeds once per app launch. A failure leaves the saved videos as they are.
+    @MainActor
+    func removeUnavailableVideos() async {
+        guard !hasRemovedUnavailableVideos, mock == nil else { return }
+        let remover = UnavailableVideosRemover(apiKey: Obfuscator(with: Self.salt).reveal(key: Self.apiKey))
+        do {
+            try await remover.remove(from: context, keeping: youtube.selectedVideo?.videoId)
+            hasRemovedUnavailableVideos = true
+        } catch {
+            return
+        }
+    }
+}
+
+// MARK: - Loading -
+
+extension VideosViewModel {
+    static func isAwaitingVideos(status: APIStatus,
+                                 hasFetched: Bool,
+                                 visibleCount: Int,
+                                 storedCount: Int) -> Bool {
+        guard visibleCount == 0 else { return false }
+        switch status {
+        case .idle: return !hasFetched || storedCount > 0
+        case .loading: return true
+        case .done: return storedCount > 0
+        case .error: return storedCount > 0
+        }
     }
 }

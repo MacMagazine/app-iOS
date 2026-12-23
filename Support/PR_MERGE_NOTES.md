@@ -18,13 +18,22 @@ atual das legendas: compilar e rodar os testes após cada merge.
 
 ### Como resolver o conflito em `VideosView.swift`
 
-Manter as duas linhas, **nesta ordem**:
+Manter as linhas das duas branches, **nesta ordem**:
 
 ```swift
         )
         .optionalCaptions()
         .id(ObjectIdentifier(viewModel))
+        .overlay {
+            if isAwaitingVideos {
+                loadingCover
+            }
+        }
 ```
+
+O `.overlay` é o spinner do primeiro carregamento (sem ele, a mensagem de erro de rede pisca antes de
+os vídeos aparecerem). Depois do merge, testar também "Limpar cache": deve aparecer o spinner e então
+a lista.
 
 A ordem importa. O `.id` recria o player depois de "Limpar cache". Se `.optionalCaptions()` ficar
 abaixo dele, o player novo não recebe o script e a legenda volta a aparecer sem botão para desligar,
@@ -48,3 +57,7 @@ YouTube podem quebrar isso.
 **Problema conhecido:** ao desativar a legenda no meio do vídeo, a última frase às vezes continua
 parada na tela. Três tentativas de correção por script não resolveram (uma delas deixava a legenda
 correndo com o menu em "Desativadas"), por isso nenhuma ficou no código.
+
+**Outro comportamento intermitente (visto uma vez no simulador, 23/12/2026):** um vídeo abriu com a
+legenda correndo apesar de o menu marcar "Desativadas". Fechar e reabrir o vídeo resolveu.
+

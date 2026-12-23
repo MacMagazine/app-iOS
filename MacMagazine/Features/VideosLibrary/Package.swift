@@ -21,6 +21,7 @@ let package = Package(
                                .product(name: "Network", package: "Libraries"),
 							   .product(name: "YouTube", package: "Libraries"),
                                .product(name: "Analytics", package: "Libraries"),
+                               .product(name: "Utilities", package: "Libraries"),
 							   .product(name: "UIComponents", package: "Libraries")]),
         .testTarget(name: "VideosLibraryTests",
                     dependencies: ["VideosLibrary"])
