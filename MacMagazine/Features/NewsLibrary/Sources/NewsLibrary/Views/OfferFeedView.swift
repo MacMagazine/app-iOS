@@ -33,7 +33,11 @@ public struct OfferFeedView: View {
                     .buttonStyle(.plain)
                     .accessibilityHint("Duplo toque para abrir a oferta na loja.")
                     .contextMenu {
-                        ShareLink(item: item.link, subject: Text(item.title))
+                        ShareLink(item: item.shareText, subject: Text(item.title))
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        CardShareButton(title: item.title, text: item.shareText)
+                            .padding(OfferFeedCard.CardMetrics.padding)
                     }
                     .task {
                         await viewModel.loadMore(after: item)
@@ -48,9 +52,7 @@ public struct OfferFeedView: View {
             await viewModel.load()
         }
         .task {
-            if viewModel.status == .idle {
-                await viewModel.load()
-            }
+            await viewModel.load()
         }
     }
 }

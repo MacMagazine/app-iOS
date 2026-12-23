@@ -11,25 +11,47 @@ public final class OfferFeedViewModel {
     private var nextMaxID: String?
     private var isLoadingMore = false
     private let service: OfferFeedService
+    private let cache: OfferFeedCache
 
-    public init(service: OfferFeedService = OfferFeedService()) {
+    public init(service: OfferFeedService = OfferFeedService(), cache: OfferFeedCache = OfferFeedCache()) {
         self.service = service
+        self.cache = cache
     }
 
+    /// Refreshes the newest offers. A failure keeps whatever is already on screen, without any warning.
     func load() async {
         if items.isEmpty {
-            status = .loading
+            items = cache.load()
+            status = items.isEmpty ? .loading : .done
         }
         do {
-            let page = try await service.fetch()
-            items = page.items
-            nextMaxID = page.nextMaxID
+            merge(try await service.fetch())
             status = .done
-        } catch is CancellationError {
-            status = items.isEmpty ? .idle : .done
+            try? cache.save(items)
         } catch {
-            status = items.isEmpty ? .error(reason: error.localizedDescription) : .done
+            if !items.isEmpty {
+                status = .done
+            } else if Task.isCancelled {
+                status = .idle
+            } else {
+                status = .error(reason: error.localizedDescription)
+            }
         }
+    }
+
+    /// Older pages already loaded stay on screen only when they continue right after the new first page.
+    private func merge(_ page: OfferFeedPage) {
+        if nextMaxID != nil,
+           let last = page.items.last,
+           let index = items.firstIndex(where: { $0.id == last.id }) {
+            let older = items.suffix(from: index + 1)
+            if !older.isEmpty {
+                items = page.items + older
+                return
+            }
+        }
+        items = page.items
+        nextMaxID = page.nextMaxID
     }
 
     /// Loads the next page when `item` is the last one on screen.

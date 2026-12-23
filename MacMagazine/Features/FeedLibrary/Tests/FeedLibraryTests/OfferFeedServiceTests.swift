@@ -26,6 +26,13 @@ struct OfferFeedServiceTests {
         #expect(item.imageURL == nil)
     }
 
+    @Test("Shares the product name together with the link")
+    func shareText() throws {
+        let item = try #require(try parse([status(content: offer)]).items.first)
+
+        #expect(item.shareText == "iPhone Duo & capa\nhttps://mcmgz.in/abc")
+    }
+
     @Test("Uses the link preview image when there is one")
     func parsesImage() throws {
         let page = try parse([status(content: offer, card: #"{"image":"https://files.example/a.png"}"#)])

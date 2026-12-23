@@ -61,12 +61,13 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
 
     public var body: some View {
         VStack {
-            LoadingAndErrorView(
-                title: title,
-                status: status,
-                favorite: favorite,
-                isSearching: isSearching,
-                quantity: quantity,
+            ListStatusView(
+                status: ListStatus(
+                    status: status,
+                    favorite: favorite,
+                    isSearching: isSearching,
+                    quantity: quantity
+                ),
                 retryAction: retryAction
             )
 

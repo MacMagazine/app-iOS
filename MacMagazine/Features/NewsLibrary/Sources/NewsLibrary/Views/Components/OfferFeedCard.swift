@@ -5,7 +5,10 @@ import UIComponentsLibrary
 import UtilityLibrary
 
 struct OfferFeedCard: View {
-    private enum CardMetrics {
+    enum CardMetrics {
+        static let shareSize: CGFloat = 44
+        /// Room under the title so the share button doesn't cover the details.
+        static let titleMinHeight: CGFloat = 40
         static let padding: CGFloat = 12
         static let innerRadius: CGFloat = 8
         static let outerRadius: CGFloat = innerRadius + padding
@@ -50,8 +53,15 @@ struct OfferFeedCard: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(item.title)
-                .font(.headline)
+            HStack(alignment: .top, spacing: 4) {
+                Text(item.title)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Color.clear
+                    .frame(width: CardMetrics.shareSize, height: CardMetrics.titleMinHeight)
+                    .accessibilityHidden(true)
+            }
             if !item.details.isEmpty {
                 Text(item.details)
                     .font(.subheadline)
