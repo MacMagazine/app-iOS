@@ -36,6 +36,7 @@ class MainViewModel {
     let analytics = AnalyticsManager()
     let pushNotification: PushNotification
     let sessionState = SessionState()
+    let offersBadge = OffersBadge()
     let storage: Database
     let theme = ThemeColor()
     let logger: LoggerProtocol?

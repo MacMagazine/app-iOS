@@ -70,6 +70,7 @@ private extension SettingsView {
             List {
                 PushOptionsView()
                 ReadingPreferencesView()
+                OffersPreferencesView()
                 PostsVisibilityView()
             }
             .navigationTitle("Posts")
@@ -225,5 +226,6 @@ import StorageLibrary
     }
         .environment(\.theme, ThemeColor())
         .environment(SettingsViewModel(storage: storage, models: []))
+        .environment(OffersBadge())
 }
 #endif

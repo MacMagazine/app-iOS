@@ -132,6 +132,7 @@ private extension SceneView {
             .environment(\.removeAds, viewModel.settingsViewModel.removeAds)
             .environment(\.highlightPostRead, viewModel.settingsViewModel.highlightPostRead)
             .environment(viewModel.sessionState)
+            .environment(viewModel.offersBadge)
             .environmentObject(viewModel.analytics)
             .preferredColorScheme(viewModel.settingsViewModel.colorSchema)
     }

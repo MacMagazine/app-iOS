@@ -98,7 +98,12 @@ private extension MainView {
     func offers(tab: AppTabs) -> some View {
         Section {
             ForEach(OffersSection.allCases, id: \.self) { option in
-                show(destination: option, title: option.rawValue, icon: option.icon)
+                show(
+                    destination: option,
+                    title: option.rawValue,
+                    icon: option.icon,
+                    badge: option == .posts ? viewModel.offersBadge.newPosts : 0
+                )
                     .padding(.leading)
             }
         } header: {
@@ -111,11 +116,13 @@ private extension MainView {
     func show(
         destination: any CaseIterable & Equatable,
         title: String,
-        icon: String
+        icon: String,
+        badge: Int = 0
     ) -> some View {
         Button(title, systemImage: icon) {
             process(destination)
         }
+        .badge(badge)
         .listRowBackground(
             RoundedRectangle(cornerRadius: 18)
                 .fill(

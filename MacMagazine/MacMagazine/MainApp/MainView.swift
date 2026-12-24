@@ -27,6 +27,9 @@ struct MainView: View {
         content
             .tint(theme.tertiary.background.color)
             .id(currentlayout.rawValue)
+            .background {
+                OffersBadgeObserver(isShowingOffers: isShowingOffers)
+            }
 
             .onChange(of: horizontalSizeClass) { old, new in
                 if iPad && viewModel.sessionState.notPlaying {
@@ -59,6 +62,13 @@ struct MainView: View {
             }
     }
 
+    private var isShowingOffers: Bool {
+        switch currentlayout {
+        case .sidebar: navigationState.selectedItem as? OffersSection == .posts
+        case .tabbar: viewModel.tab == .offers
+        }
+    }
+
     // MARK: - Layout root
 
     @ViewBuilder
@@ -81,5 +91,6 @@ struct MainView: View {
     MainView()
         .environment(\.theme, ThemeColor())
         .environment(viewModel)
+        .environment(viewModel.offersBadge)
 }
 #endif

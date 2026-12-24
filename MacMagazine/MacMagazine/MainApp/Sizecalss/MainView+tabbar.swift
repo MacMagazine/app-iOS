@@ -26,6 +26,7 @@ extension MainView {
                 } label: {
                     tabLabel(for: tab)
                 }
+                .badge(tab == .offers ? viewModel.offersBadge.newPosts : 0)
             }
         }
         .podcastMiniPlayer()
