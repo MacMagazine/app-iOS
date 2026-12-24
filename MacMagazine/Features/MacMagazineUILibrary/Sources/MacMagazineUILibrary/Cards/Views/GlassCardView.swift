@@ -15,6 +15,7 @@ public struct GlassCardView: View {
     @State private var cardWidth: CGFloat = .zero
 
     private var density: CardDensity { .from(width: cardWidth) }
+    private let statisticsSpacing: CGFloat = 14
 
     public init(data: CardContent) {
         self.data = data
@@ -160,7 +161,7 @@ private extension GlassCardView {
         case .xLarge...:
             AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
         default:
-            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: statisticsSpacing))
         }
 
         layout {
@@ -172,6 +173,7 @@ private extension GlassCardView {
             duration
         }
         .font(.caption2)
+        .labelIconToTitleSpacing(4)
     }
 
     var dateRow: some View {
@@ -212,7 +214,7 @@ private extension GlassCardView {
     var statistics: some View {
         if let views = data.type.views,
            let likes = data.type.likes {
-            HStack(spacing: 8) {
+            HStack(spacing: statisticsSpacing) {
                 MetadataContent(image: "chart.bar", text: views)
                 MetadataContent(image: "hand.thumbsup", text: likes)
             }
