@@ -30,12 +30,31 @@ public struct AdaptiveVideoCard: VideoCard {
     private struct AdaptiveBody: View {
         @Environment(\.theme) private var theme: ThemeColor
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+        @State private var activations = 0
 
         let data: VideoDB
         let context: ModelContext?
         let analytics: AnalyticsManager?
 
+        private var refresher: VideoThumbnailRefresher { .shared }
+
         var body: some View {
+            card
+                .id(refresher.version(of: data.url))
+                .task(id: ThumbnailCheck(url: data.url,
+                                         generation: refresher.generation,
+                                         activations: activations)) {
+                    guard let url = data.url else { return }
+                    await refresher.refresh(url)
+                }
+                // `scenePhase` reads as background here even with the app open.
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                    activations += 1
+                }
+        }
+
+        @ViewBuilder
+        private var card: some View {
             if dynamicTypeSize.usesPrimaryCardLayout {
                 GlassCardView(data: data.toCardContent(
                     using: context,
@@ -45,6 +64,12 @@ public struct AdaptiveVideoCard: VideoCard {
                 ClassicCard(buttonColor: theme.text.primary.color).makeBody(data: data)
             }
         }
+    }
+
+    private struct ThumbnailCheck: Equatable {
+        let url: URL?
+        let generation: Int
+        let activations: Int
     }
 }
 

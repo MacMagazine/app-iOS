@@ -56,7 +56,10 @@ public struct VideosView: View {
         .onAppear {
             viewModel.youtube.update(hasFetchedVideos: Binding(
                 get: { sessionState.hasFetchedVideos },
-                set: { value in sessionState.hasFetchedVideos = value }
+                set: { value in
+                    sessionState.hasFetchedVideos = value
+                    VideoThumbnailRefresher.shared.recheck()
+                }
             ))
 
             if sessionState.isPlayingPodcasts {
