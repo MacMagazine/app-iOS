@@ -81,7 +81,7 @@ enum Social { case videos, podcast, instagram }
 
 ### Deep linking
 
-`MacMagazineApp.onOpenURL` sets `viewModel.deepLinkPostURL` which presents a `fullScreenCover` with article detail.
+Notifications, site links, widgets and the icon shortcut all call `MainViewModel.openDeepLink(_:source:)`, which sets `openedPost`. The app's `NewsView` pushes it as a `LinkedPostView` in the News tab.
 
 ## MVVM roles
 
