@@ -55,6 +55,21 @@ extension Array where Element == XMLPost {
         }
     }
 
+    var toTrendingPosts: [TrendingPost] {
+        self.map {
+            TrendingPost(
+                postId: $0.postId,
+                title: $0.title,
+                pubDate: $0.pubDate,
+                author: $0.creator,
+                artworkURL: $0.artworkURL,
+                link: $0.link,
+                categories: $0.categories,
+                excerpt: $0.excerpt
+            )
+        }
+    }
+
     var toWidgetData: [WidgetData] {
         self.map {
             WidgetData(

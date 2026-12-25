@@ -16,6 +16,8 @@ enum APIDefinitions {
     static let cat = "cat"
     static let tag = "tag"
     static let search = "s"
+    static let orderBy = "orderby"
+    static let order = "order"
 }
 
 extension Endpoint {
@@ -30,5 +32,18 @@ extension Endpoint {
         return Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
                         api: APIDefinitions.feed,
                         queryItems: queryItems)
+    }
+
+    /// Posts sorted by views, the same order as "Tendências da semana" on the website.
+    /// `post_views` is provided by the site's MM Post Views plugin, and `paged` goes last
+    /// because WordPress redirects any other order.
+    static func mostViewed(paged: Int = 0) -> Self {
+        Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
+                 api: APIDefinitions.feed,
+                 queryItems: [
+                    URLQueryItem(name: APIDefinitions.orderBy, value: "post_views"),
+                    URLQueryItem(name: APIDefinitions.order, value: "desc"),
+                    URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")
+                 ])
     }
 }

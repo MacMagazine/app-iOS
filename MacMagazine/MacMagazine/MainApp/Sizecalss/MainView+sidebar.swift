@@ -18,17 +18,14 @@ extension MainView {
             sidebar
                 .searchable(
                     text: $searchViewModel.searchText,
-                    prompt: "Buscar notícias, podcasts e vídeos"
+                    prompt: "Buscar notícias, vídeos e podcasts"
                 )
+                .searchFocused($isSidebarSearchFocused)
                 .onSubmit(of: .search) {
                     viewModel.searchViewModel.performSearch()
                 }
-                .onChange(of: viewModel.searchViewModel.searchText) { _, newValue in
-                    if newValue.isEmpty {
-                        navigateBackFromSearch()
-                    } else {
-                        navigateToSearch()
-                    }
+                .onChange(of: isSidebarSearchFocused) { _, isFocused in
+                    if isFocused { navigateToSearch() }
                 }
         } detail: {
             animateContentStackView(for: navigationState.selectedItem)
@@ -171,15 +168,7 @@ private extension MainView {
 private extension MainView {
     func navigateToSearch() {
         guard !areEqual(navigationState.selectedItem, AppTabs.search) else { return }
-        navigationState.previousItemBeforeSearch = navigationState.selectedItem
         navigationState.navigate(to: AppTabs.search)
-    }
-
-    func navigateBackFromSearch() {
-        guard areEqual(navigationState.selectedItem, AppTabs.search),
-              let previous = navigationState.previousItemBeforeSearch else { return }
-        navigationState.navigate(to: previous)
-        navigationState.previousItemBeforeSearch = nil
     }
 
     func process(_ destination: any CaseIterable & Equatable) {
@@ -200,6 +189,7 @@ private extension MainView {
         case News.tutoriais: viewModel.news = .tutoriais
         default: break
         }
+        isSidebarSearchFocused = false
         navigationState.navigate(to: destination)
     }
 

@@ -123,6 +123,41 @@ extension FeedViewModel {
     }
 }
 
+// MARK: - Trending (returns transient results without saving to SwiftData)
+
+extension FeedViewModel {
+    private static let trendingPeriod: TimeInterval = 7 * 24 * 60 * 60
+    private static let trendingPages = [0, 2, 3]
+
+    /// Most viewed posts among those published in the last 7 days, best first.
+    ///
+    /// The feed ranks posts of any age, so older ones are skipped and further pages are
+    /// only fetched while there are fewer than `limit` recent posts.
+    public func trending(limit: Int = 5, now: Date = Date()) async throws -> [TrendingPost] {
+        let oldestDate = now.addingTimeInterval(-Self.trendingPeriod)
+        var trending: [TrendingPost] = []
+
+        for page in Self.trendingPages where trending.count < limit {
+            let data = try await networkService.fetchMostViewed(page: page)
+            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
+                Self.parse(
+                    data,
+                    category: NewsCategory.news.filterKey,
+                    numberOfPosts: -1,
+                    parseFullContent: false,
+                    continuation: continuation
+                )
+            }
+            for post in posts.toTrendingPosts
+            where post.pubDate >= oldestDate && !trending.contains(where: { $0.id == post.id }) {
+                trending.append(post)
+            }
+        }
+
+        return Array(trending.prefix(limit))
+    }
+}
+
 extension FeedViewModel {
     private func fetch(
         category: NewsCategory,
