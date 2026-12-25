@@ -34,6 +34,7 @@ struct SocialView: View {
             content
         }
         .contentMargins(.top, 20, for: .scrollContent)
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .navigation(shouldUseSidebar: shouldUseSidebar,
                     title: viewModel.social.rawValue)
         .toolbar {
