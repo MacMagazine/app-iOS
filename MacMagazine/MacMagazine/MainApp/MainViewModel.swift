@@ -2,6 +2,7 @@ import AnalyticsLibrary
 import FeedLibrary
 import LoggerLibrary
 import MacMagazineLibrary
+import NewsLibrary
 import OnboardingLibrary
 import SearchLibrary
 import SettingsLibrary
@@ -42,6 +43,10 @@ class MainViewModel {
     @ObservationIgnored
     private lazy var _searchViewModel = SearchViewModel(storage: storage)
     var searchViewModel: SearchViewModel { _searchViewModel }
+
+    @ObservationIgnored
+    private lazy var _linkedPostFavorites = LinkedPostFavoritesManager(storage: storage, analytics: analytics)
+    var linkedPostFavorites: LinkedPostFavoritesManager { _linkedPostFavorites }
 
     let models: [any PersistentModel.Type]
 

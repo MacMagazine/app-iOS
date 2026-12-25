@@ -71,6 +71,14 @@ extension FeedDB {
               let data = try? context.fetch(descriptor) else { return nil }
         return data.first
     }
+
+    public static func post(at permalink: PostPermalink, using context: ModelContext?) -> FeedDB? {
+        let path = permalink.path
+        let descriptor = FetchDescriptor<FeedDB>(predicate: #Predicate<FeedDB> { $0.link.contains(path) })
+        guard let context,
+              let data = try? context.fetch(descriptor) else { return nil }
+        return data.first
+    }
 }
 
 extension FeedDB: ModelFavoritable {

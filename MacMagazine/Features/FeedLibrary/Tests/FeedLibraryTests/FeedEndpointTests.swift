@@ -170,6 +170,18 @@ struct FeedEndpointTests {
         #expect(endpoint.api == APIDefinitions.feed)
     }
 
+    @Test("posts by permalink should query the publishing day with an empty search term")
+    func postsPublishedWithPermalink() throws {
+        let url = try #require(URL(string: "https://macmagazine.com.br/post/2020/10/30/apple-one/"))
+        let permalink = try #require(PostPermalink(url: url))
+
+        let endpoint = Endpoint.posts(publishedWith: permalink, paged: 2)
+
+        let query = Dictionary(uniqueKeysWithValues: (endpoint.queryItems ?? []).map { ($0.name, $0.value) })
+        #expect(endpoint.api == "/feed/")
+        #expect(query == ["paged": "2", "s": "", "year": "2020", "monthnum": "10", "day": "30"])
+    }
+
     // MARK: - Integration Tests
 
     @Test("posts should create valid endpoint for highlights category")

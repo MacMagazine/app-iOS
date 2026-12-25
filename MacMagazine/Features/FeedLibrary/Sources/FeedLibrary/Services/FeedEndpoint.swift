@@ -12,6 +12,9 @@ enum APIDefinitions {
     static let termsUrl = "\(mainURL)termos-de-uso/"
 
     static let feed = "/feed/"
+    static let year = "year"
+    static let month = "monthnum"
+    static let day = "day"
     static let paged = "paged"
     static let cat = "cat"
     static let tag = "tag"
@@ -19,6 +22,25 @@ enum APIDefinitions {
 }
 
 extension Endpoint {
+    /// Posts published on the same day as the given one.
+    ///
+    /// The empty search term is required: without it the site redirects date queries to the main
+    /// feed, and queries by slug to an address that only browsers can open.
+    static func posts(
+        publishedWith permalink: PostPermalink,
+        paged: Int
+    ) -> Self {
+        Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
+                 api: APIDefinitions.feed,
+                 queryItems: [
+                    URLQueryItem(name: APIDefinitions.search, value: ""),
+                    URLQueryItem(name: APIDefinitions.year, value: permalink.year),
+                    URLQueryItem(name: APIDefinitions.month, value: permalink.month),
+                    URLQueryItem(name: APIDefinitions.day, value: permalink.day),
+                    URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")
+                 ])
+    }
+
     static func posts(
         paged: Int = 0,
         query: (String, String)? = nil

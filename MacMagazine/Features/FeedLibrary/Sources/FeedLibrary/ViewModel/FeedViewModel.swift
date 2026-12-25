@@ -103,6 +103,35 @@ public class FeedViewModel {
     }
 }
 
+// MARK: - Single post
+
+extension FeedViewModel {
+    private static let maximumPagesPerDay = 3
+
+    /// Downloads a post by its address and saves it, returning `nil` when the site doesn't list it.
+    public func storePost(at permalink: PostPermalink) async throws -> FeedDB? {
+        for page in 1...Self.maximumPagesPerDay {
+            let data = try await networkService.fetch(publishedWith: permalink, page: page)
+            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
+                Self.parse(
+                    data,
+                    category: NewsCategory.news.filterKey,
+                    numberOfPosts: -1,
+                    parseFullContent: false,
+                    continuation: continuation
+                )
+            }
+            guard !posts.isEmpty else { return nil }
+
+            if let post = posts.first(where: { permalink.matches($0.link) }) {
+                storage.save(feed: [post].toFeedDB)
+                return FeedDB.post(at: permalink, using: storage.sharedModelContainer.mainContext)
+            }
+        }
+        return nil
+    }
+}
+
 // MARK: - Search (returns transient results without saving to SwiftData)
 
 extension FeedViewModel {

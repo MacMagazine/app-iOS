@@ -48,18 +48,7 @@ public struct MMWebView: View {
         )
         .interactivePopGesture(enabled: !isGalleryOpen)
         .navigationDestination(item: $internalLinkURL) { url in
-            MMWebView(url: url.absoluteString, dismissAction: dismissAction)
-                .toolbar {
-                    if let dismissAction {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(action: dismissAction) {
-                                Image(systemName: "xmark")
-                            }
-                            .tint(.primary)
-                            .accessibilityLabel("Fechar")
-                        }
-                    }
-                }
+            LinkedPostView(url: url, dismissAction: dismissAction)
         }
         .sheet(isPresented: Binding(get: { !commentsURL.isEmpty },
                                     set: { _ in commentsURL = "" })) {
