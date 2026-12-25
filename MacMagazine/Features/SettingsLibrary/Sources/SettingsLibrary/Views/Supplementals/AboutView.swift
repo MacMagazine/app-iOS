@@ -24,11 +24,15 @@ struct AboutView: View {
 private extension AboutView {
     @ViewBuilder
     var footerView: some View {
-        Text("MacMagazine é um [projeto de código aberto no GitHub](https://github.com/MacMagazine/app-iOS) liderado por Cassio Rossi.")
-            .font(.caption)
-            .foregroundColor(theme.text.terciary.color)
-            .tint(theme.button.primary.color)
-            .padding(.bottom)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("MacMagazine é um [projeto de código aberto no GitHub](https://github.com/MacMagazine/app-iOS) liderado por Cassio Rossi.")
+                .font(.caption)
+                .foregroundColor(theme.text.terciary.color)
+                .tint(theme.button.primary.color)
+
+            SocialNetworksView()
+        }
+        .padding(.bottom)
     }
 }
 

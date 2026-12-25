@@ -187,6 +187,7 @@ public enum AnalyticsConstants {
         case reportProblem
         case termsConditions
         case privacyPolicy
+        case socialNetwork(String)
 
         // MARK: Navigation
         case tabSelected(String)
@@ -288,6 +289,7 @@ public enum AnalyticsConstants {
             case .reportProblem: "report_problem"
             case .termsConditions: "terms_conditions"
             case .privacyPolicy: "privacy_policy"
+            case let .socialNetwork(network): "social_network_\(network)"
 
             // Navigation
             case let .tabSelected(tab): "tab_\(tab)"
