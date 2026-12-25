@@ -31,7 +31,11 @@ class MainViewModel {
     var news: News
     var scrollToTopTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
-    var deepLinkPostURL: String?
+    var openedPost: OpenedPost?
+
+    /// Identity of the news navigation stack. Changing it closes everything opened in the stack.
+    private(set) var newsStackID = UUID()
+    @ObservationIgnored var dismissPresentedScreens: (() -> Void)?
 
     let analytics = AnalyticsManager()
     let pushNotification: PushNotification
@@ -95,7 +99,17 @@ class MainViewModel {
 
 extension MainViewModel {
     func openDeepLink(_ url: URL, source: String = "widget") {
-        deepLinkPostURL = url.absoluteString
+        if tab != .news {
+            tab = .news
+        }
+        if !showOnboarding {
+            dismissPresentedScreens?()
+        }
+        if openedPost != nil {
+            // Replacing the post in place would keep the posts opened from its links on top of the new one.
+            newsStackID = UUID()
+        }
+        openedPost = OpenedPost(url: url)
         analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.deepLinkOpened(source).id,
             screen: AnalyticsConstants.Screen.deepLinkDetail.name

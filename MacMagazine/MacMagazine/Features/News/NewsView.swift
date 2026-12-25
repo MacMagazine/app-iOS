@@ -9,6 +9,7 @@ import UIComponentsLibrary
 
 struct NewsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.newsStackID) private var newsStackID
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(MainViewModel.self) private var viewModel
@@ -45,10 +46,30 @@ struct NewsView: View {
         .onAppear {
             newsCategory = viewModel.news.toNewsCategory
         }
+        .navigationDestination(item: openedPost) { post in
+            LinkedPostView(url: post.url)
+                .id(post.id)
+                .trackScreen(
+                    AnalyticsConstants.Screen.deepLinkDetail.name,
+                    previous: nil,
+                    analytics: viewModel.analytics
+                )
+        }
     }
 }
 
 private extension NewsView {
+    /// A stack being replaced still reports that its post was closed, which must not close the new one.
+    var openedPost: Binding<OpenedPost?> {
+        Binding(
+            get: { viewModel.openedPost },
+            set: { post in
+                guard newsStackID == viewModel.newsStackID else { return }
+                viewModel.openedPost = post
+            }
+        )
+    }
+
     var categoriesButton: some View {
         Button(action: {
             withAnimation(.easeInOut(duration: 0.4)) {

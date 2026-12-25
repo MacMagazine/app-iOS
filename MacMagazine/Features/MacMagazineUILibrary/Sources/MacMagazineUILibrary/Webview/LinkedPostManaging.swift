@@ -13,8 +13,9 @@ public protocol LinkedPostManaging: AnyObject {
 
     func toggleFavorite(_ url: URL) async throws
 
-    /// Marks the post as read when it is stored on the device.
-    func markAsRead(_ url: URL)
+    /// Marks the post as read, returning `false` when it isn't stored on the device.
+    @discardableResult
+    func markAsRead(_ url: URL) -> Bool
 }
 
 public extension EnvironmentValues {

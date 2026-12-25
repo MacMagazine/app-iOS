@@ -64,9 +64,12 @@ public final class LinkedPostManager: LinkedPostManaging {
         }
     }
 
-    public func markAsRead(_ url: URL) {
-        PostPermalink(url: url).flatMap(storedPost)?.markAsRead()
+    @discardableResult
+    public func markAsRead(_ url: URL) -> Bool {
+        guard let post = PostPermalink(url: url).flatMap(storedPost) else { return false }
+        post.markAsRead()
         try? storage.sharedModelContainer.mainContext.save()
+        return true
     }
 }
 

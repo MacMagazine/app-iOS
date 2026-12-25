@@ -46,25 +46,7 @@ struct SceneView: View {
     var body: some View {
         content
             .onOpenURL { url in
-                viewModel.deepLinkPostURL = url.absoluteString
-                viewModel.analytics.track(.buttonTap(
-                    buttonId: AnalyticsConstants.ButtonID.deepLinkOpened("widget").id,
-                    screen: AnalyticsConstants.Screen.deepLinkDetail.name
-                ))
-            }
-            .fullScreenCover(isPresented: Binding(
-                get: { viewModel.deepLinkPostURL != nil },
-                set: { if !$0 { viewModel.deepLinkPostURL = nil } }
-            )) {
-                if let url = viewModel.deepLinkPostURL {
-                    DeepLinkNewsDetailView(url: url) {
-                        viewModel.deepLinkPostURL = nil
-                    }
-                    .modelContainer(viewModel.storage.sharedModelContainer)
-                    .environment(\.removeAds, viewModel.settingsViewModel.removeAds)
-                    .environment(\.linkedPosts, viewModel.linkedPosts)
-                    .environmentObject(viewModel.analytics)
-                }
+                viewModel.openDeepLink(url)
             }
             .sheet(
                 item: $viewModel.onboardingCoordinator,
@@ -76,21 +58,13 @@ struct SceneView: View {
                 }
             )
             .onChange(of: pushNotification.pendingNotificationURL) {
-                guard let url = pushNotification.pendingNotificationURL else { return }
-                pushNotification.pendingNotificationURL = nil
-                viewModel.deepLinkPostURL = url
-                viewModel.analytics.track(.buttonTap(
-                    buttonId: AnalyticsConstants.ButtonID.deepLinkOpened("push").id,
-                    screen: AnalyticsConstants.Screen.deepLinkDetail.name
-                ))
+                openPendingNotification()
             }
             .onChange(of: shortcutManager.url) { _, value in
-                if let value {
-                    viewModel.deepLinkPostURL = value
-                    viewModel.analytics.track(.buttonTap(
-                        buttonId: AnalyticsConstants.ButtonID.deepLinkOpened("shortcut").id,
-                        screen: AnalyticsConstants.Screen.deepLinkDetail.name
-                    ))
+                guard let value else { return }
+                shortcutManager.url = nil
+                if let url = URL(string: value) {
+                    viewModel.openDeepLink(url, source: "shortcut")
                 }
             }
             .onChange(of: shortcutManager.tab) { _, value in
@@ -99,16 +73,7 @@ struct SceneView: View {
                 }
             }
             .task {
-                if let url = pushNotification.pendingNotificationURL {
-                    viewModel.logger?.debug("pendingNotificationURL: \(url)")
-
-                    pushNotification.pendingNotificationURL = nil
-                    viewModel.deepLinkPostURL = url
-                    viewModel.analytics.track(.buttonTap(
-                        buttonId: AnalyticsConstants.ButtonID.deepLinkOpened("push").id,
-                        screen: AnalyticsConstants.Screen.deepLinkDetail.name
-                    ))
-                }
+                openPendingNotification()
                 shortcutManager.context = viewModel.storage.sharedModelContainer.mainContext
                 podcastPlayerManager.observeSessionState(viewModel.sessionState)
                 viewModel.analytics.track(.app(.open))
@@ -137,5 +102,14 @@ private extension SceneView {
             .environment(viewModel.sessionState)
             .environmentObject(viewModel.analytics)
             .preferredColorScheme(viewModel.settingsViewModel.colorSchema)
+    }
+
+    func openPendingNotification() {
+        guard let value = pushNotification.pendingNotificationURL else { return }
+        pushNotification.pendingNotificationURL = nil
+        viewModel.logger?.debug("pendingNotificationURL: \(value)")
+        if let url = URL(string: value) {
+            viewModel.openDeepLink(url, source: "push")
+        }
     }
 }

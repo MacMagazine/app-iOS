@@ -42,7 +42,7 @@ private struct ToolbarModifier<Menu: View, Options: View>: ViewModifier {
                 .navigationTitle("Notícias")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .navigation) {
+                    ToolbarItem(placement: .topBarLeading) {
                         options
                     }
                     .sharedBackgroundVisibility(.hidden)

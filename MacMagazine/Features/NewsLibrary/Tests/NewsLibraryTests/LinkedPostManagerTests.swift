@@ -57,8 +57,7 @@ struct LinkedPostManagerTests {
         storage.sharedModelContainer.mainContext.insert(post)
         let sut = LinkedPostManager(storage: storage, network: NetworkFailed())
 
-        sut.markAsRead(try url())
-
+        #expect(sut.markAsRead(try url()))
         #expect(post.read)
         #expect(!post.favorite)
     }
@@ -69,8 +68,7 @@ struct LinkedPostManagerTests {
     func readingDoesNotStoreMissingPost() throws {
         let sut = LinkedPostManager(storage: storage, network: feedNetwork)
 
-        sut.markAsRead(try url())
-
+        #expect(!sut.markAsRead(try url()))
         #expect(try storedPosts().isEmpty)
     }
 
