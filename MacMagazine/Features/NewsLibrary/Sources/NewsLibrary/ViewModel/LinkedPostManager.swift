@@ -8,7 +8,7 @@ import StorageLibrary
 
 @MainActor
 @Observable
-public final class LinkedPostFavoritesManager: LinkedPostFavoriting {
+public final class LinkedPostManager: LinkedPostManaging {
     enum FavoriteError: Error {
         case postNotFound
     }
@@ -58,13 +58,19 @@ public final class LinkedPostFavoritesManager: LinkedPostFavoriting {
         guard let post = try await feedService.storePost(at: permalink) else {
             throw FavoriteError.postNotFound
         }
+        post.markAsRead()
         if pendingFavorites[permalink.path] != post.favorite {
             toggleFavorite(of: post)
         }
     }
+
+    public func markAsRead(_ url: URL) {
+        PostPermalink(url: url).flatMap(storedPost)?.markAsRead()
+        try? storage.sharedModelContainer.mainContext.save()
+    }
 }
 
-private extension LinkedPostFavoritesManager {
+private extension LinkedPostManager {
     func storedPost(at permalink: PostPermalink) -> FeedDB? {
         FeedDB.post(at: permalink, using: storage.sharedModelContainer.mainContext)
     }

@@ -45,8 +45,8 @@ class MainViewModel {
     var searchViewModel: SearchViewModel { _searchViewModel }
 
     @ObservationIgnored
-    private lazy var _linkedPostFavorites = LinkedPostFavoritesManager(storage: storage, analytics: analytics)
-    var linkedPostFavorites: LinkedPostFavoritesManager { _linkedPostFavorites }
+    private lazy var _linkedPosts = LinkedPostManager(storage: storage, analytics: analytics)
+    var linkedPosts: LinkedPostManager { _linkedPosts }
 
     let models: [any PersistentModel.Type]
 

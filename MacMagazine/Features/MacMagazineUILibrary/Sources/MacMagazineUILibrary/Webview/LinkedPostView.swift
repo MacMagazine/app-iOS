@@ -1,26 +1,24 @@
 import SwiftUI
 
-struct LinkedPostView: View {
-    @Environment(\.linkedPostFavorites) private var favorites
+/// Article page with favorite and share buttons for a post known only by its link.
+public struct LinkedPostView: View {
+    @Environment(\.linkedPosts) private var linkedPosts
 
     @State private var isShowingFavoriteError = false
 
-    let url: URL
-    let dismissAction: (() -> Void)?
+    private let url: URL
+    private let title: String?
 
-    var body: some View {
-        MMWebView(url: url.absoluteString, dismissAction: dismissAction)
+    public init(url: URL, title: String? = nil) {
+        self.url = url
+        self.title = title
+    }
+
+    public var body: some View {
+        MMWebView(url: url.absoluteString)
             .toolbar(favourite: favoriteView, share: shareView)
-            .toolbar {
-                if let dismissAction {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button(action: dismissAction) {
-                            Image(systemName: "xmark")
-                        }
-                        .tint(.primary)
-                        .accessibilityLabel("Fechar")
-                    }
-                }
+            .task {
+                linkedPosts?.markAsRead(url)
             }
             .alert("Não foi possível favoritar o post.", isPresented: $isShowingFavoriteError) {
                 Button("OK", role: .cancel) {}
@@ -35,11 +33,11 @@ struct LinkedPostView: View {
 private extension LinkedPostView {
     @ViewBuilder
     var favoriteView: some View {
-        if let favorites, let isFavorite = favorites.isFavorite(url) {
+        if let linkedPosts, let isFavorite = linkedPosts.isFavorite(url) {
             FavoriteButton(favorite: isFavorite) {
                 Task {
                     do {
-                        try await favorites.toggleFavorite(url)
+                        try await linkedPosts.toggleFavorite(url)
                     } catch {
                         isShowingFavoriteError = true
                     }
@@ -52,7 +50,7 @@ private extension LinkedPostView {
     @ViewBuilder
     var shareView: some View {
         ShareButton(
-            title: favorites?.title(for: url) ?? "",
+            title: title ?? linkedPosts?.title(for: url) ?? "",
             url: url.absoluteString
         )?
         .opticallyCentered()

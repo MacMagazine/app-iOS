@@ -20,16 +20,13 @@ public struct MMWebView: View {
 
     private let url: String?
     private let cacheKey: String?
-    private let dismissAction: (() -> Void)?
 
     public init(
         url: String?,
-        cacheKey: String? = nil,
-        dismissAction: (() -> Void)? = nil
+        cacheKey: String? = nil
     ) {
         self.url = url
         self.cacheKey = cacheKey
-        self.dismissAction = dismissAction
     }
 
     public var body: some View {
@@ -48,7 +45,7 @@ public struct MMWebView: View {
         )
         .interactivePopGesture(enabled: !isGalleryOpen)
         .navigationDestination(item: $internalLinkURL) { url in
-            LinkedPostView(url: url, dismissAction: dismissAction)
+            LinkedPostView(url: url)
         }
         .sheet(isPresented: Binding(get: { !commentsURL.isEmpty },
                                     set: { _ in commentsURL = "" })) {

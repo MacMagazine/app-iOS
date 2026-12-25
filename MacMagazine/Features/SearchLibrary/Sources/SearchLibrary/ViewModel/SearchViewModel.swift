@@ -1,3 +1,4 @@
+import FeedLibrary
 import Foundation
 import StorageLibrary
 import SwiftData
@@ -134,6 +135,19 @@ private extension SearchViewModel {
         } catch {
             status = .error(reason: error.localizedDescription)
         }
+    }
+}
+
+// MARK: - Opened Results
+
+extension SearchViewModel {
+    /// Results that came from the website aren't stored, so their favorite and read marks would be
+    /// lost. Stores the opened one and points its result to the stored post.
+    func storeOpenedResult(_ feed: FeedDB) {
+        let post = feed.stored(in: storage.sharedModelContainer.mainContext)
+        guard post !== feed,
+              let index = results.firstIndex(where: { $0.feedDB === feed }) else { return }
+        results[index] = post.toSearchResult(relevanceScore: results[index].relevanceScore)
     }
 }
 

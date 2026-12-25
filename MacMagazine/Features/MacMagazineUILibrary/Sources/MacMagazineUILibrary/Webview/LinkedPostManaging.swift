@@ -1,9 +1,10 @@
 import Foundation
 import SwiftUI
 
-/// Favorites posts opened from a link inside another post, which may not be stored on the device yet.
+/// Keeps the favorite and read marks of posts known only by their link, which may not be stored on the
+/// device yet.
 @MainActor
-public protocol LinkedPostFavoriting: AnyObject {
+public protocol LinkedPostManaging: AnyObject {
     /// Title of the post, or `nil` when it is not stored on the device.
     func title(for url: URL) -> String?
 
@@ -11,9 +12,12 @@ public protocol LinkedPostFavoriting: AnyObject {
     func isFavorite(_ url: URL) -> Bool?
 
     func toggleFavorite(_ url: URL) async throws
+
+    /// Marks the post as read when it is stored on the device.
+    func markAsRead(_ url: URL)
 }
 
 public extension EnvironmentValues {
     @MainActor @Entry
-    var linkedPostFavorites: (any LinkedPostFavoriting)?
+    var linkedPosts: (any LinkedPostManaging)?
 }

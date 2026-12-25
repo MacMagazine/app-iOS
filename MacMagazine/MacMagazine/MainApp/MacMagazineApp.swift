@@ -62,7 +62,7 @@ struct SceneView: View {
                     }
                     .modelContainer(viewModel.storage.sharedModelContainer)
                     .environment(\.removeAds, viewModel.settingsViewModel.removeAds)
-                    .environment(\.linkedPostFavorites, viewModel.linkedPostFavorites)
+                    .environment(\.linkedPosts, viewModel.linkedPosts)
                     .environmentObject(viewModel.analytics)
                 }
             }
@@ -133,7 +133,7 @@ private extension SceneView {
             .environment(podcastPlayerManager)
             .environment(\.removeAds, viewModel.settingsViewModel.removeAds)
             .environment(\.highlightPostRead, viewModel.settingsViewModel.highlightPostRead)
-            .environment(\.linkedPostFavorites, viewModel.linkedPostFavorites)
+            .environment(\.linkedPosts, viewModel.linkedPosts)
             .environment(viewModel.sessionState)
             .environmentObject(viewModel.analytics)
             .preferredColorScheme(viewModel.settingsViewModel.colorSchema)

@@ -79,6 +79,19 @@ extension FeedDB {
               let data = try? context.fetch(descriptor) else { return nil }
         return data.first
     }
+
+    /// Returns the stored post with the same `postId`, inserting this one when there is none, so
+    /// favorite and read marks always have a row to live in.
+    public func stored(in context: ModelContext) -> FeedDB {
+        let postId = postId
+        let descriptor = FetchDescriptor<FeedDB>(predicate: #Predicate<FeedDB> { $0.postId == postId })
+        if let existing = (try? context.fetch(descriptor))?.first {
+            return existing
+        }
+        context.insert(self)
+        try? context.save()
+        return self
+    }
 }
 
 extension FeedDB: ModelFavoritable {

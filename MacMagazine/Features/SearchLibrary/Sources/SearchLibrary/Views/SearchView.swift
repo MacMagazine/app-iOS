@@ -212,6 +212,7 @@ private extension SearchView {
             itemType: "news",
             position: viewModel.results.firstIndex(where: { $0.id == feed.postId }) ?? 0
         ))
+        viewModel.storeOpenedResult(feed)
         selectedTitle = feed.title
         selectedLink = feed.link
         showingWebView = true
@@ -232,6 +233,7 @@ private extension SearchView {
             buttonId: AnalyticsConstants.ButtonID.searchResultSelected(type: "link", id: link).id,
             screen: AnalyticsConstants.Screen.search.name
         ))
+        selectedTitle = nil
         selectedLink = link
         showingWebView = true
     }
@@ -277,24 +279,8 @@ private extension SearchView {
 private extension SearchView {
     @ViewBuilder
     var details: some View {
-        if let selectedLink {
-            MMWebView(url: selectedLink, dismissAction: { showingWebView = false })
-                .toolbar {
-                    ToolbarItem(placement: .automatic) {
-                        shareView
-                    }
-                }
-        }
-    }
-
-    @ViewBuilder
-    var shareView: some View {
-        if let selectedTitle,
-           let selectedLink {
-            ShareButton(
-                title: selectedTitle,
-                url: selectedLink
-            )
+        if let selectedLink, let url = URL(string: selectedLink) {
+            LinkedPostView(url: url, title: selectedTitle)
         }
     }
 }
