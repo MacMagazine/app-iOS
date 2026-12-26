@@ -22,9 +22,8 @@ public struct SearchView: View {
     @State private var selectedLink: String?
     @State private var showingWebView = false
     @State private var action: YouTubePlayerAction = .idle
-    @State private var selectedVideo: VideoDB?
 
-    private let api: YouTubeAPI
+    @Bindable private var api: YouTubeAPI
 
     public init(
         api: YouTubeAPI
@@ -57,11 +56,9 @@ public struct SearchView: View {
                 .navigationDestination(isPresented: $showingWebView) {
                     details
                 }
-                .onChange(of: selectedVideo) { _, value in
-                    api.selectedVideo = value
-                }
                 .player(api: api, action: $action)
                 .optionalCaptions()
+                .reliableVideoOpening(api: api)
                 .if(!shouldUseSidebar) { view in
                     view.searchable(
                         text: $viewModel.searchText,
@@ -172,7 +169,7 @@ private extension SearchView {
                         results: viewModel.results,
                         onSelectNews: { handleNewsSelection($0) },
                         onSelectPodcast: { handlePodcastSelection($0) },
-                        selectedVideo: $selectedVideo,
+                        selectedVideo: $api.selectedVideo,
                         onSelectLink: { handleLinkSelection($0) }
                     )
                 }

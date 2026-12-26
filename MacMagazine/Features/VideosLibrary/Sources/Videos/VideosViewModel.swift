@@ -22,6 +22,8 @@ public class VideosViewModel {
 
     public let youtube: YouTubeAPI
 
+    static let language = "pt-BR"
+
     private static let salt = "AppDelegateNSObject"
     private static let apiKey: [UInt8] = [
         0, 57, 10, 37, 54, 21, 39, 23, 83, 36, 14, 127, 11, 12, 32, 88, 43, 20, 37, 57, 40, 59, 49, 9, 1, 86, 49, 34, 68, 92, 44, 50, 37, 58, 3, 47, 8, 38, 8
@@ -44,7 +46,7 @@ public class VideosViewModel {
         self.youtube = YouTubeAPI(credentials: credentials,
                                   mock: mock,
                                   storage: storage,
-                                  language: "pt-BR",
+                                  language: Self.language,
                                   filter: Filter(
                                     title: ["corte", "macmagazine", "no ar"],
                                     duration: "03:00"

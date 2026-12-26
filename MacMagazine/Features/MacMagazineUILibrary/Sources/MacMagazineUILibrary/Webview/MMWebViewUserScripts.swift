@@ -176,6 +176,47 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    #if targetEnvironment(simulator)
+    /// The simulator claims to play AV1 and VP9, but has no decoder for AV1 and freezes when a VP9 video
+    /// starts from the middle. Without them, YouTube sends H.264, which plays.
+    @MainActor
+    public static var hideUnplayableCodecs: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  function isUnplayable(type) { return /av01|vp0?9/i.test(type || ''); }
+
+                  ['MediaSource', 'ManagedMediaSource'].forEach(function(name) {
+                    var source = window[name];
+                    if (!source) return;
+                    var isTypeSupported = source.isTypeSupported;
+                    source.isTypeSupported = function(type) {
+                      return !isUnplayable(type) && isTypeSupported.call(source, type);
+                    };
+                  });
+
+                  var canPlayType = HTMLMediaElement.prototype.canPlayType;
+                  HTMLMediaElement.prototype.canPlayType = function(type) {
+                    return isUnplayable(type) ? '' : canPlayType.call(this, type);
+                  };
+
+                  var capabilities = navigator.mediaCapabilities;
+                  if (!capabilities) return;
+                  var decodingInfo = capabilities.decodingInfo;
+                  capabilities.decodingInfo = function(configuration) {
+                    if (configuration && configuration.video && isUnplayable(configuration.video.contentType)) {
+                      return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+                    }
+                    return decodingInfo.call(capabilities, configuration);
+                  };
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+    #endif
+
     @MainActor
     static var interceptNewWindows: WKUserScript {
         WKUserScript(

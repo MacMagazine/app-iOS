@@ -48,6 +48,7 @@ public struct VideosView: View {
             search: search
         )
         .optionalCaptions()
+        .reliableVideoOpening(api: viewModel.youtube)
         .overlay {
             if isAwaitingVideos {
                 loadingCover

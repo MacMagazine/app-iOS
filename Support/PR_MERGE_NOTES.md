@@ -2,7 +2,7 @@
 
 ## `feature/video-player-improvements` (legendas do player e "Ver no YouTube")
 
-Conferido em 22/12/2026, simulando o merge desta branch com cada branch local (sem alterar nada).
+Conferido em 22/12/2026 e de novo em 26/12/2026, simulando o merge desta branch com cada branch local (sem alterar nada).
 
 | Branch | Arquivo em comum | Resultado do merge |
 |---|---|---|
@@ -23,6 +23,7 @@ Manter as linhas das duas branches, **nesta ordem**:
 ```swift
         )
         .optionalCaptions()
+        .reliableVideoOpening(api: viewModel.youtube)
         .id(ObjectIdentifier(viewModel))
         .overlay {
             if isAwaitingVideos {
@@ -35,15 +36,30 @@ O `.overlay` é o spinner do primeiro carregamento (sem ele, a mensagem de erro 
 os vídeos aparecerem). Depois do merge, testar também "Limpar cache": deve aparecer o spinner e então
 a lista.
 
-A ordem importa. O `.id` recria o player depois de "Limpar cache". Se `.optionalCaptions()` ficar
-abaixo dele, o player novo não recebe o script e a legenda volta a aparecer sem botão para desligar,
-sem nenhum erro de compilação.
+A ordem importa. O `.id` recria o player depois de "Limpar cache". Se `.optionalCaptions()` ou
+`.reliableVideoOpening(api:)` ficar abaixo dele, o player novo não é encontrado: a legenda volta a
+aparecer sem botão para desligar e toques em vídeos voltam a se perder, sem nenhum erro de compilação.
 
 ### Depois de qualquer merge que mexa em `VideosView`, `SearchView` ou `MMWebView`
 
 Testar num aparelho com iOS 27 um vídeo pela aba Vídeos, um pela Busca e um dentro de um post. Todos
 devem começar sem legenda (a não ser que o usuário já a tenha ativado) e ter **⋯ → Legendas** no
 player.
+
+Testar também: abrir o app, ir direto para Mídias e tocar num vídeo na hora (ele deve abrir assim que
+o player carregar); e, na Busca, fechar um vídeo e tocar nele de novo.
+
+### Como a abertura dos vídeos funciona
+
+O pacote `Libraries` manda cada vídeo ao player uma única vez e ignora erros. Por isso, um toque feito
+antes de o player carregar se perdia, e tocar de novo no mesmo vídeo não fazia nada. O `VideoOpener`
+(`VideosLibrary/Sources/Videos/Player/`) acompanha cada toque até o vídeo começar, por até 10 segundos,
+e o reenvia quando a tentativa do pacote não tinha como funcionar. A Busca deve usar
+`$api.selectedVideo` direto: uma cópia local da seleção impede reabrir o mesmo vídeo.
+
+Só no simulador, `MMWebViewUserScripts.hideUnplayableCodecs` esconde AV1 e VP9 do YouTube: o simulador
+diz que toca os dois, mas não abre AV1 e congela em VP9 ao retomar do meio. O script não entra no app
+dos aparelhos.
 
 ### Como as legendas funcionam
 
