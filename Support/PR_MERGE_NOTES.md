@@ -47,7 +47,8 @@ devem começar sem legenda (a não ser que o usuário já a tenha ativado) e ter
 player.
 
 Testar também: abrir o app, ir direto para Mídias e tocar num vídeo na hora (ele deve abrir assim que
-o player carregar); e, na Busca, fechar um vídeo e tocar nele de novo.
+o player carregar); na Busca, **depois de já ter passado por Mídias**, abrir um vídeo com um só toque,
+fechar e tocar nele de novo; e abrir um vídeo pela Busca com um podcast tocando (o podcast deve pausar).
 
 ### Como a abertura dos vídeos funciona
 
@@ -56,6 +57,11 @@ antes de o player carregar se perdia, e tocar de novo no mesmo vídeo não fazia
 (`VideosLibrary/Sources/Videos/Player/`) acompanha cada toque até o vídeo começar, por até 10 segundos,
 e o reenvia quando a tentativa do pacote não tinha como funcionar. A Busca deve usar
 `$api.selectedVideo` direto: uma cópia local da seleção impede reabrir o mesmo vídeo.
+
+A aba Vídeos e a Busca têm players separados e **não podem dividir a seleção**. A Busca deve receber
+`videosViewModel.searchYouTube` (4 lugares, em `MainView+tabbar.swift` e `MainView+sidebar.swift`). Com
+`videosViewModel.youtube` compila igual, mas o player escondido da outra aba abre o mesmo vídeo junto, e
+no iPhone pode ser preciso tocar várias vezes. O simulador não mostra essa falha.
 
 Só no simulador, `MMWebViewUserScripts.hideUnplayableCodecs` esconde AV1 e VP9 do YouTube: o simulador
 diz que toca os dois, mas não abre AV1 e congela em VP9 ao retomar do meio. O script não entra no app

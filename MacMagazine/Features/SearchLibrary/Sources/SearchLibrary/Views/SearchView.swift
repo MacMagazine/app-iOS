@@ -14,6 +14,7 @@ public struct SearchView: View {
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(PodcastPlayerManager.self) private var podcastPlayerManager
     @Environment(SearchViewModel.self) private var viewModel
+    @Environment(SessionState.self) private var sessionState
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @EnvironmentObject private var analytics: AnalyticsManager
 
@@ -59,6 +60,15 @@ public struct SearchView: View {
                 .player(api: api, action: $action)
                 .optionalCaptions()
                 .reliableVideoOpening(api: api)
+                .onChange(of: api.selectedVideo) { _, value in
+                    sessionState.isPlayingVideos = (value != nil)
+                    trackVideo(value)
+                }
+                .onChange(of: sessionState.isPlayingPodcasts) { _, value in
+                    if value {
+                        api.selectedVideo = nil
+                    }
+                }
                 .if(!shouldUseSidebar) { view in
                     view.searchable(
                         text: $viewModel.searchText,
@@ -249,6 +259,18 @@ private extension SearchView {
         case .idle, .searching, .error:
             break
         }
+    }
+
+    func trackVideo(_ video: VideoDB?) {
+        let button: AnalyticsConstants.ButtonID = if let video {
+            .videoStarted(id: video.videoId)
+        } else {
+            .videoStopped
+        }
+        analytics.track(.buttonTap(
+            buttonId: button.id,
+            screen: AnalyticsConstants.Screen.search.name
+        ))
     }
 
     func announceSearchStatus(_ status: SearchStatus) {

@@ -21,6 +21,8 @@ public class VideosViewModel {
     private var hasRemovedUnavailableVideos = false
 
     public let youtube: YouTubeAPI
+    /// Search has its own player. Sharing the selection would open each video in both players at once.
+    public let searchYouTube: YouTubeAPI
 
     static let language = "pt-BR"
 
@@ -51,6 +53,7 @@ public class VideosViewModel {
                                     title: ["corte", "macmagazine", "no ar"],
                                     duration: "03:00"
                                   ))
+        self.searchYouTube = YouTubeAPI(storage: storage, language: Self.language)
     }
 }
 

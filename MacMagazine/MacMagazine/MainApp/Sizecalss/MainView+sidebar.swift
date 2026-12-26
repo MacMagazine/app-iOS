@@ -129,7 +129,7 @@ private extension MainView {
     @ViewBuilder
     func animateContentStackView(for item: any CaseIterable & Equatable) -> some View {
         if areEqual(item, AppTabs.search) {
-            SearchView(api: viewModel.videosViewModel.youtube)
+            SearchView(api: viewModel.videosViewModel.searchYouTube)
         } else {
             NavigationStack(path: Binding(
                 get: { navigationState.navigationPath },
@@ -146,7 +146,7 @@ private extension MainView {
         case AppTabs.news: NewsView()
         case AppTabs.social: SocialView()
         case AppTabs.settings: SettingsView()
-        case AppTabs.search: SearchView(api: viewModel.videosViewModel.youtube)
+        case AppTabs.search: SearchView(api: viewModel.videosViewModel.searchYouTube)
         case AppTabs.live: MMWebView(url: "https://macmagazine.com.br/live", cacheKey: "macmagazine_live")
         case Social.videos: SocialView()
         case Social.podcast: SocialView()
