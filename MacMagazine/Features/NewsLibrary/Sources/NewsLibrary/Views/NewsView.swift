@@ -163,7 +163,11 @@ extension NewsView {
                 }
             },
             content: {
-                newsCards
+                Section {
+                    newsCards
+                } footer: {
+                    clearFavoritesButton
+                }
             },
             retryAction: favorite ? nil : retryAction
         )
@@ -201,6 +205,25 @@ extension NewsView {
             .onAppear {
                 if !favorite && search.isEmpty {
                     viewModel.loadMoreIfNeeded(index: index)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Clear Favorites
+
+extension NewsView {
+    @ViewBuilder
+    private var clearFavoritesButton: some View {
+        if favorite && !news.isEmpty {
+            ClearFavoritesButton(kind: .posts, count: news.count) {
+                analytics.track(.buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
+                    screen: AnalyticsConstants.Screen.news.name
+                ))
+                withAnimation {
+                    FeedDB.clearFavorites(in: news, using: modelContext)
                 }
             }
         }

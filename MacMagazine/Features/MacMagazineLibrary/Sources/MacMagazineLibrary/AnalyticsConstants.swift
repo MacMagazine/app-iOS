@@ -160,6 +160,7 @@ public enum AnalyticsConstants {
         // MARK: Share & Favorite (Common)
         case share
         case favoriteButton
+        case clearFavorites
 
         // MARK: Settings - Appearance
         case theme(String)
@@ -262,6 +263,7 @@ public enum AnalyticsConstants {
             // Share & Favorite
             case .share: "share"
             case .favoriteButton: "favorite_button"
+            case .clearFavorites: "clear_favorites"
 
             // Settings - Appearance
             case let .theme(scheme): "tema \(scheme)"

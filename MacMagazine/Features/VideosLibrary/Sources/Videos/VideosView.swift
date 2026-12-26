@@ -34,7 +34,7 @@ public struct VideosView: View {
     }
 
     public var body: some View {
-        Videos(
+        VideosList(
             card: AdaptiveVideoCard(
                 context: viewModel.context,
                 analytics: analytics

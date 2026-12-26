@@ -84,28 +84,49 @@ extension PodcastView {
             isSearching: !search.isEmpty,
             quantity: search.isEmpty ? podcasts.count : 0,
             content: {
-                PaginatedForEach(podcasts) { index, item in
-                    AdaptivePodcastCardView(podcast: item.toCardContent(
-                        using: modelContext,
-                        analytics: analytics,
-                        screen: nil
-                    )) {
-                        analytics.track(.buttonTap(
-                            buttonId: AnalyticsConstants.ButtonID.podcastStarted(postId: Int(item.postId) ?? 0).id,
-                            screen: AnalyticsConstants.Screen.podcast.name
-                        ))
-
-                        podcastPlayerManager.loadPodcast(item)
-                        podcastPlayerManager.seek(to: item.current)
-                    }
-                    .onAppear {
-                        if !favorite && search.isEmpty {
-                            viewModel.loadMoreIfNeeded(index: index)
-                        }
-                    }
+                Section {
+                    podcastCards
+                } footer: {
+                    clearFavoritesButton
                 }
             },
             retryAction: favorite ? nil : retryAction
         )
+    }
+
+    private var podcastCards: some View {
+        PaginatedForEach(podcasts) { index, item in
+            AdaptivePodcastCardView(podcast: item.toCardContent(
+                using: modelContext,
+                analytics: analytics,
+                screen: nil
+            )) {
+                analytics.track(.buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.podcastStarted(postId: Int(item.postId) ?? 0).id,
+                    screen: AnalyticsConstants.Screen.podcast.name
+                ))
+
+                podcastPlayerManager.loadPodcast(item)
+                podcastPlayerManager.seek(to: item.current)
+            }
+            .onAppear {
+                if !favorite && search.isEmpty {
+                    viewModel.loadMoreIfNeeded(index: index)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var clearFavoritesButton: some View {
+        if favorite && !podcasts.isEmpty {
+            ClearFavoritesButton(kind: .podcasts, count: podcasts.count) {
+                analytics.track(.buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
+                    screen: AnalyticsConstants.Screen.podcast.name
+                ))
+                PodcastDB.clearFavorites(in: podcasts, using: modelContext)
+            }
+        }
     }
 }

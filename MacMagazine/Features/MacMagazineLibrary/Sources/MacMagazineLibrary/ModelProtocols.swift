@@ -2,7 +2,20 @@ import Foundation
 import SwiftData
 
 public protocol ModelFavoritable: AnyObject, PersistentModel {
+    var favorite: Bool { get }
+
     static func deleteNonFavorites(using context: ModelContext?)
+    func toggleFavorite()
+}
+
+public extension ModelFavoritable {
+    /// Unfavorites the given items without deleting them. Going through `toggleFavorite()` stamps
+    /// each change, so iCloud sync does not bring the favorites back.
+    static func clearFavorites(in items: [Self], using context: ModelContext?) {
+        guard let context else { return }
+        items.filter(\.favorite).forEach { $0.toggleFavorite() }
+        try? context.save()
+    }
 }
 
 public protocol ModelReadable: AnyObject, PersistentModel {

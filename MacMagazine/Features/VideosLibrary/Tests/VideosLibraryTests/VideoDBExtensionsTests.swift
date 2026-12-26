@@ -88,6 +88,25 @@ struct VideoDBExtensionsTests {
         VideoDB.deleteNonFavorites(using: nil)
     }
 
+    // MARK: - clearFavorites
+
+    @Test("Should unfavorite only the given videos and keep them stored")
+    func clearFavoritesKeepsVideos() throws {
+        let storage = Database(models: [VideoDB.self], inMemory: true)
+        let past = Date(timeIntervalSince1970: 1_000)
+        let listed = makeVideo(videoId: "listed", favorite: true, modifiedAt: past)
+        let other = makeVideo(videoId: "other", favorite: true, modifiedAt: past)
+        [listed, other].forEach { storage.context.insert($0) }
+
+        VideoDB.clearFavorites(in: [listed], using: storage.context)
+
+        #expect(try storage.context.fetch(FetchDescriptor<VideoDB>()).count == 2)
+        #expect(listed.favorite == false)
+        #expect(listed.modifiedAt > past)
+        #expect(other.favorite == true)
+        #expect(other.modifiedAt == past)
+    }
+
     // MARK: - deduplicate
 
     @Test("Should keep only the most recently modified record per videoId")

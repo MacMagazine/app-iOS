@@ -673,4 +673,36 @@ struct PodcastDBTests {
         #expect(favoritesAndPlayable.count == 1)
         #expect(favoritesAndPlayable.first?.postId == "1")
     }
+
+    // MARK: - Clear Favorites Tests
+
+    @Test("clearFavorites should unfavorite the given items, stamp the change and keep every record")
+    func clearFavoritesKeepsRecords() throws {
+        let storage = Database(models: [PodcastDB.self], inMemory: true)
+        let listed = PodcastDB(postId: "1", favorite: true)
+        let notListed = PodcastDB(postId: "2", favorite: true)
+        let neverFavorited = PodcastDB(postId: "3")
+        [listed, notListed, neverFavorited].forEach { storage.context.insert($0) }
+
+        PodcastDB.clearFavorites(in: [listed, neverFavorited], using: storage.context)
+
+        #expect(try storage.context.fetch(FetchDescriptor<PodcastDB>()).count == 3)
+        #expect(listed.favorite == false)
+        #expect(listed.favoriteModifiedAt > .distantPast)
+        #expect(notListed.favorite == true)
+        #expect(neverFavorited.favorite == false)
+        #expect(neverFavorited.favoriteModifiedAt == .distantPast)
+    }
+
+    @Test("clearFavorites should change nothing for an empty list or without a context")
+    func clearFavoritesEdgeCases() {
+        let storage = Database(models: [PodcastDB.self], inMemory: true)
+        let item = PodcastDB(postId: "1", favorite: true)
+        storage.context.insert(item)
+
+        PodcastDB.clearFavorites(in: [], using: storage.context)
+        PodcastDB.clearFavorites(in: [item], using: nil)
+
+        #expect(item.favorite == true)
+    }
 }

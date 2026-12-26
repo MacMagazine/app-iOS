@@ -32,11 +32,14 @@ struct SocialView: View {
         ZStack {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
+                .safeAreaBar(edge: .top) {
+                    favoritesTitle
+                }
         }
         .contentMargins(.top, 20, for: .scrollContent)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .navigation(shouldUseSidebar: shouldUseSidebar,
-                    title: viewModel.social.rawValue)
+                    title: isShowingFavorites ? "Favoritos" : viewModel.social.rawValue)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 menuView
@@ -51,6 +54,23 @@ struct SocialView: View {
 }
 
 private extension SocialView {
+    var isShowingFavorites: Bool {
+        favorite && viewModel.social != .instagram
+    }
+
+    @ViewBuilder
+    var favoritesTitle: some View {
+        if isShowingFavorites && !shouldUseSidebar {
+            Text("Favoritos")
+                .font(.headline)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 6)
+                .glassEffect()
+                .padding(.top, 8)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
     @ViewBuilder
     var optionsView: some View {
         @Bindable var bindableViewModel = viewModel

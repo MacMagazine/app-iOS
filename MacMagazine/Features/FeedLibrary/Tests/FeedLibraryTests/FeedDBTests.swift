@@ -662,4 +662,36 @@ struct FeedDBTests {
         // Then
         #expect(techPosts.count == 2)
     }
+
+    // MARK: - Clear Favorites Tests
+
+    @Test("clearFavorites should unfavorite the given items, stamp the change and keep every record")
+    func clearFavoritesKeepsRecords() throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let listed = FeedDB(postId: "1", favorite: true)
+        let notListed = FeedDB(postId: "2", favorite: true)
+        let neverFavorited = FeedDB(postId: "3")
+        [listed, notListed, neverFavorited].forEach { storage.context.insert($0) }
+
+        FeedDB.clearFavorites(in: [listed, neverFavorited], using: storage.context)
+
+        #expect(try storage.context.fetch(FetchDescriptor<FeedDB>()).count == 3)
+        #expect(listed.favorite == false)
+        #expect(listed.favoriteModifiedAt > .distantPast)
+        #expect(notListed.favorite == true)
+        #expect(neverFavorited.favorite == false)
+        #expect(neverFavorited.favoriteModifiedAt == .distantPast)
+    }
+
+    @Test("clearFavorites should change nothing for an empty list or without a context")
+    func clearFavoritesEdgeCases() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let item = FeedDB(postId: "1", favorite: true)
+        storage.context.insert(item)
+
+        FeedDB.clearFavorites(in: [], using: storage.context)
+        FeedDB.clearFavorites(in: [item], using: nil)
+
+        #expect(item.favorite == true)
+    }
 }

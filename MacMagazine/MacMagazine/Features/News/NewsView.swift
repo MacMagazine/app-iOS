@@ -25,6 +25,7 @@ struct NewsView: View {
                 .contentMargins(.top, 20, for: .scrollContent)
         }
         .toolbar(type: toolbarType,
+                 title: favorite ? "Favoritos" : "Notícias",
                  menu: favoriteButton,
                  options: categoriesButton)
         .onChange(of: viewModel.news) { _, newValue in
