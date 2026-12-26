@@ -145,7 +145,8 @@ extension NewsView {
             scrollPosition: $scrollPosition,
             favorite: favorite,
             isSearching: !search.isEmpty,
-            quantity: search.isEmpty ? news.count : 0,
+            // `FavoritesFooter` has its own empty message, below the filters, so the list must not add one above them.
+            quantity: favorite ? max(news.count, 1) : (search.isEmpty ? news.count : 0),
             header: {
                 filters
                 if shouldShowHighlights {
@@ -166,7 +167,7 @@ extension NewsView {
                 Section {
                     newsCards
                 } footer: {
-                    clearFavoritesButton
+                    favoritesFooter
                 }
             },
             retryAction: favorite ? nil : retryAction
@@ -211,13 +212,13 @@ extension NewsView {
     }
 }
 
-// MARK: - Clear Favorites
+// MARK: - Favorites
 
 extension NewsView {
     @ViewBuilder
-    private var clearFavoritesButton: some View {
-        if favorite && !news.isEmpty {
-            ClearFavoritesButton(kind: .posts, count: news.count) {
+    private var favoritesFooter: some View {
+        if favorite {
+            FavoritesFooter(kind: category == .all ? .posts : .categoryPosts, quantity: news.count) {
                 analytics.track(.buttonTap(
                     buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
                     screen: AnalyticsConstants.Screen.news.name

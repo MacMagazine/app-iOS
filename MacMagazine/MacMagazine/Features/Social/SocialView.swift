@@ -32,9 +32,7 @@ struct SocialView: View {
         ZStack {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
-                .safeAreaBar(edge: .top) {
-                    favoritesTitle
-                }
+                .favoritesTitle(isVisible: isShowingFavorites && !shouldUseSidebar)
         }
         .contentMargins(.top, 20, for: .scrollContent)
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -56,19 +54,6 @@ struct SocialView: View {
 private extension SocialView {
     var isShowingFavorites: Bool {
         favorite && viewModel.social != .instagram
-    }
-
-    @ViewBuilder
-    var favoritesTitle: some View {
-        if isShowingFavorites && !shouldUseSidebar {
-            Text("Favoritos")
-                .font(.headline)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 6)
-                .glassEffect()
-                .padding(.top, 8)
-                .accessibilityAddTraits(.isHeader)
-        }
     }
 
     @ViewBuilder

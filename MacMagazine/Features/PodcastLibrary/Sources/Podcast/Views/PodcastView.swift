@@ -82,12 +82,13 @@ extension PodcastView {
             scrollPosition: $scrollPosition,
             favorite: favorite,
             isSearching: !search.isEmpty,
-            quantity: search.isEmpty ? podcasts.count : 0,
+            // `FavoritesFooter` has its own empty message, so the list must not add another.
+            quantity: favorite ? max(podcasts.count, 1) : (search.isEmpty ? podcasts.count : 0),
             content: {
                 Section {
                     podcastCards
                 } footer: {
-                    clearFavoritesButton
+                    favoritesFooter
                 }
             },
             retryAction: favorite ? nil : retryAction
@@ -118,9 +119,9 @@ extension PodcastView {
     }
 
     @ViewBuilder
-    private var clearFavoritesButton: some View {
-        if favorite && !podcasts.isEmpty {
-            ClearFavoritesButton(kind: .podcasts, count: podcasts.count) {
+    private var favoritesFooter: some View {
+        if favorite {
+            FavoritesFooter(kind: .podcasts, quantity: podcasts.count) {
                 analytics.track(.buttonTap(
                     buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
                     screen: AnalyticsConstants.Screen.podcast.name

@@ -40,12 +40,13 @@ struct FavoriteVideosView: View {
             status: .done,
             scrollPosition: $scrollPosition,
             favorite: true,
-            quantity: videos.count,
+            // `FavoritesFooter` has its own empty message, so the list must not add another.
+            quantity: max(videos.count, 1),
             content: {
                 Section {
                     videoCards
                 } footer: {
-                    clearFavoritesButton
+                    favoritesFooter
                 }
             }
         )
@@ -72,16 +73,13 @@ private extension FavoriteVideosView {
         }
     }
 
-    @ViewBuilder
-    var clearFavoritesButton: some View {
-        if !videos.isEmpty {
-            ClearFavoritesButton(kind: .videos, count: videos.count) {
-                analytics.track(.buttonTap(
-                    buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
-                    screen: AnalyticsConstants.Screen.videos.name
-                ))
-                VideoDB.clearFavorites(in: videos, using: modelContext)
-            }
+    var favoritesFooter: some View {
+        FavoritesFooter(kind: .videos, quantity: videos.count) {
+            analytics.track(.buttonTap(
+                buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
+                screen: AnalyticsConstants.Screen.videos.name
+            ))
+            VideoDB.clearFavorites(in: videos, using: modelContext)
         }
     }
 }
