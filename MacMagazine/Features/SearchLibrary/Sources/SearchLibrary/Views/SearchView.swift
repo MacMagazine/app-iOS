@@ -7,12 +7,14 @@ import StorageLibrary
 import SwiftUI
 import UIComponentsLibrary
 import UIKit
+import VideosLibrary
 import YouTubeLibrary
 
 public struct SearchView: View {
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(PodcastPlayerManager.self) private var podcastPlayerManager
     @Environment(SearchViewModel.self) private var viewModel
+    @Environment(SessionState.self) private var sessionState
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @EnvironmentObject private var analytics: AnalyticsManager
 
@@ -21,9 +23,8 @@ public struct SearchView: View {
     @State private var selectedLink: String?
     @State private var showingWebView = false
     @State private var action: YouTubePlayerAction = .idle
-    @State private var selectedVideo: VideoDB?
 
-    private let api: YouTubeAPI
+    @Bindable private var api: YouTubeAPI
 
     public init(
         api: YouTubeAPI
@@ -56,10 +57,18 @@ public struct SearchView: View {
                 .navigationDestination(isPresented: $showingWebView) {
                     details
                 }
-                .onChange(of: selectedVideo) { _, value in
-                    api.selectedVideo = value
-                }
                 .player(api: api, action: $action)
+                .optionalCaptions()
+                .reliableVideoOpening(api: api)
+                .onChange(of: api.selectedVideo) { _, value in
+                    sessionState.isPlayingVideos = (value != nil)
+                    trackVideo(value)
+                }
+                .onChange(of: sessionState.isPlayingPodcasts) { _, value in
+                    if value {
+                        api.selectedVideo = nil
+                    }
+                }
                 .if(!shouldUseSidebar) { view in
                     view.searchable(
                         text: $viewModel.searchText,
@@ -170,7 +179,7 @@ private extension SearchView {
                         results: viewModel.results,
                         onSelectNews: { handleNewsSelection($0) },
                         onSelectPodcast: { handlePodcastSelection($0) },
-                        selectedVideo: $selectedVideo,
+                        selectedVideo: $api.selectedVideo,
                         onSelectLink: { handleLinkSelection($0) }
                     )
                 }
@@ -250,6 +259,18 @@ private extension SearchView {
         case .idle, .searching, .error:
             break
         }
+    }
+
+    func trackVideo(_ video: VideoDB?) {
+        let button: AnalyticsConstants.ButtonID = if let video {
+            .videoStarted(id: video.videoId)
+        } else {
+            .videoStopped
+        }
+        analytics.track(.buttonTap(
+            buttonId: button.id,
+            screen: AnalyticsConstants.Screen.search.name
+        ))
     }
 
     func announceSearchStatus(_ status: SearchStatus) {

@@ -174,6 +174,10 @@ private extension MMWebView {
         contentController.addUserScript(MMWebViewUserScripts.disableNewGallery)
         contentController.addUserScript(MMWebViewUserScripts.removeBackToBlog)
         contentController.addUserScript(MMWebViewUserScripts.galleryStateObserver)
+        contentController.addUserScript(MMWebViewUserScripts.optionalYouTubeCaptions)
+        #if targetEnvironment(simulator)
+        contentController.addUserScript(MMWebViewUserScripts.hideUnplayableCodecs)
+        #endif
         contentController.add(galleryStateHandler, name: GalleryStateMessageHandler.handlerName)
 
         return configuration

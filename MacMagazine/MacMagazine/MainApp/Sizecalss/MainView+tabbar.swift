@@ -22,7 +22,7 @@ extension MainView {
                     role: tab == .search ? .search : .none
                 ) {
                     if tab == .search {
-                        SearchView(api: viewModel.videosViewModel.youtube)
+                        SearchView(api: viewModel.videosViewModel.searchYouTube)
                     } else {
                         NavigationStack {
                             contentView(for: tab)
@@ -47,7 +47,7 @@ extension MainView {
         case .news: NewsView()
         case .social: SocialView()
         case .settings: SettingsView()
-        case .search: SearchView(api: viewModel.videosViewModel.youtube)
+        case .search: SearchView(api: viewModel.videosViewModel.searchYouTube)
         case .live:
             MMWebView(
                 url: "https://macmagazine.com.br/live",
