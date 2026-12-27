@@ -26,6 +26,7 @@ public struct GlassCardView: View {
             content
             MenuButton(data: data).padding([.top, .trailing], 10)
         }
+        .overlay(alignment: .bottom) { progressBar }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentWidth { value in
             cardWidth = value
@@ -89,6 +90,17 @@ private extension GlassCardView {
                 CachedAsyncImage(image: imageUrl, contentMode: .fill)
                     .frame(width: geo.size.width, height: geo.size.height)
             }
+        }
+    }
+}
+
+// MARK: - Playback progress -
+
+private extension GlassCardView {
+    @ViewBuilder
+    var progressBar: some View {
+        if let progress = data.playbackProgress {
+            PlaybackProgressBar(progress: progress)
         }
     }
 }

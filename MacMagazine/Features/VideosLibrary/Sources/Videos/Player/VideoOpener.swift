@@ -6,6 +6,8 @@ protocol VideoPlayerPage: AnyObject {
     /// YouTube's player state, or `nil` while the page cannot receive videos.
     func playerState() async -> Int?
     func cue(_ videoId: String, time: Double)
+    /// Makes the next video sent to the player ignore its position, if it is this one.
+    func startNextCueFromBeginning(of videoId: String)
     func reloadPage()
 }
 
@@ -16,7 +18,11 @@ protocol VideoPlayerPage: AnyObject {
 final class VideoOpener {
     struct Request: Equatable {
         let videoId: String
+        /// Position the package sends to the player.
         let time: Double
+        var isFinished = false
+
+        var startTime: Double { isFinished ? 0 : time }
     }
 
     private enum Limit {
@@ -72,6 +78,9 @@ final class VideoOpener {
 
         task?.cancel()
         opening = request
+        if request.isFinished {
+            page?.startNextCueFromBeginning(of: request.videoId)
+        }
         // Checks the player before the package sends the video: if it is ready here, it is ready there.
         let task = Task.immediate {
             let didStart = await follow(request, needsCue: isIgnoredByPackage, onCue: onCue)
@@ -106,7 +115,7 @@ private extension VideoOpener {
                 guard let page, page.isOnScreen else { return false }
                 needsCue = false
                 onCue()
-                page.cue(request.videoId, time: request.time)
+                page.cue(request.videoId, time: request.startTime)
             } else if state == Self.playing {
                 return true
             }

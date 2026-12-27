@@ -73,6 +73,7 @@ public struct CardContent {
     public let urlToShare: String
     public let favorite: Bool
     public let read: Bool
+    public let playbackProgress: PlaybackProgress?
     public let favoriteAction: () -> Void
     public let readAction: (() -> Void)?
 
@@ -91,6 +92,7 @@ public struct CardContent {
         urlToShare: String,
         favorite: Bool,
         read: Bool = false,
+        playbackProgress: PlaybackProgress? = nil,
         aspectRatio: CGFloat? = 16 / 9,
         favoriteAction: @escaping () -> Void,
         readAction: (() -> Void)? = nil
@@ -105,6 +107,7 @@ public struct CardContent {
         self.artworkUrl = artworkUrl
         self.favorite = favorite
         self.read = read
+        self.playbackProgress = playbackProgress
         self.aspectRatio = aspectRatio
         self.favoriteAction = favoriteAction
         self.readAction = readAction

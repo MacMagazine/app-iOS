@@ -2,15 +2,19 @@
 
 ## `feature/video-player-improvements` (legendas do player e "Ver no YouTube")
 
-Conferido em 22/12/2026 e de novo em 26/12/2026, simulando o merge desta branch com cada branch local (sem alterar nada).
+Conferido em 22/12/2026, em 26/12/2026 e em 27/12/2026, simulando o merge desta branch com cada branch local (sem alterar nada).
 
 | Branch | Arquivo em comum | Resultado do merge |
 |---|---|---|
 | `fix/search-title-and-back-flash` | `SearchView.swift` | sem conflito |
 | `fix/348-card-columns-by-min-width` | `SearchView.swift` | sem conflito |
 | `fix/349-share-sheet-position` | `MenuButton.swift` | sem conflito |
+| `fix/272-accessibility` | `GlassCardView.swift`, `MenuButton.swift`, `MMWebViewUserScripts.swift` | sem conflito |
+| `fix/news-image-load-retry` | `GlassCardView.swift` | sem conflito |
+| `feature/post-reader-improvements` | `MMWebView.swift`, `SearchView.swift`, `MainView+*.swift` | sem conflito |
+| `feature/search-weekly-trending`, `feature/offers-tab` | `SearchView.swift`, `MainView+*.swift` | sem conflito |
 | `feat/webview-offline-retry` | `MMWebView.swift` | sem conflito |
-| `feature/ui-visual-polish` | `MMWebView.swift` | sem conflito |
+| `feature/ui-visual-polish` | `MMWebView.swift`, `SearchView.swift`, `VideosView.swift`, `VideoDBExtensions.swift` | sem conflito |
 | `fix/clear-cache-and-post-refresh` | `VideosView.swift`, `MMWebView.swift`, `MMWebViewUserScripts.swift` | **1 conflito**, em `VideosView.swift` |
 
 As demais branches não têm arquivos em comum. O projeto juntado não foi recompilado depois da versão
@@ -72,6 +76,24 @@ destrava. Quem o instala nas abas Vídeos e Busca é o `.optionalCaptions()`.
 Só no simulador, `MMWebViewUserScripts.hideUnplayableCodecs` esconde AV1 e VP9 do YouTube: o simulador
 diz que toca os dois, mas não abre AV1 e congela em VP9 ao retomar do meio. O script não entra no app
 dos aparelhos.
+
+### Barra de progresso nos thumbnails
+
+A barra vermelha usa o ponto que o pacote já salva (`VideoDB.current`) ao pausar, fechar ou terminar o
+vídeo. O cálculo está em `PlaybackProgress` e o desenho em `PlaybackProgressBar`
+(`MacMagazineUILibrary/Cards/`). Faltando até 10 segundos (ou 10% de um vídeo curto), o vídeo conta como
+assistido: barra cheia, e o próximo toque o abre do início.
+
+Para abrir do início, o ponto salvo **não** é apagado: o `VideoOpener` avisa a página do player
+(`startNextCueFromBeginning(of:)`) logo antes de o pacote enviar o vídeo. Zerar `current` no
+`onChange` da seleção não funciona, porque o pacote já leu o valor. Testar: deixar um vídeo terminar,
+tocar nele de novo (deve começar do zero) e abrir um vídeo pela metade (deve continuar de onde parou).
+
+**Podcasts:** o `GlassCardView` já desenha a barra; basta passar `playbackProgress` ao `CardContent` em
+`PodcastDB.toCardContent`. **Antes disso**, corrigir o salvamento do ponto em `PodcastLibrary`, que hoje
+não acontece quando o episódio termina, na pausa pela tela bloqueada, ao trocar de episódio nem ao
+encerrar o app. Esse trabalho fica na `feature/podcast-player-improvements`, que precisa receber esta
+branch antes; por isso, o PR de vídeos deve entrar primeiro.
 
 ### Como as legendas funcionam
 

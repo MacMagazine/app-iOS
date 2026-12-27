@@ -62,6 +62,18 @@ public struct AdaptiveVideoCard: VideoCard {
                 ))
             } else {
                 ClassicCard(buttonColor: theme.text.primary.color).makeBody(data: data)
+                    .overlay(alignment: .top) { thumbnailProgress }
+            }
+        }
+
+        // The package draws the thumbnail, always 16:9, at the top of the card.
+        @ViewBuilder
+        private var thumbnailProgress: some View {
+            if data.url != nil, let progress = data.playbackProgress {
+                Color.clear
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .overlay(alignment: .bottom) { PlaybackProgressBar(progress: progress) }
+                    .allowsHitTesting(false)
             }
         }
     }

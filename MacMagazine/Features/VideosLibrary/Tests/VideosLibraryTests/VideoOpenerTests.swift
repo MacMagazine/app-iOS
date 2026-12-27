@@ -80,6 +80,34 @@ struct VideoOpenerTests {
         #expect(page.cued == [video])
     }
 
+    @Test("Should ask the player to start a finished video over, before the package sends it")
+    func finishedVideo() async {
+        let page = FakePage(states: [5, 3, 1])
+        let finished = VideoOpener.Request(videoId: "a", time: 59, isFinished: true)
+        let result = await open(finished, using: makeOpener(page))
+
+        #expect(result == Result(cues: 0, failures: 0))
+        #expect(page.startedOver == ["a"])
+    }
+
+    @Test("Should start a finished video over when sending it itself")
+    func finishedVideoTappedTooEarly() async {
+        let page = FakePage(states: [nil, -1, 1])
+        let finished = VideoOpener.Request(videoId: "a", time: 59, isFinished: true)
+        let result = await open(finished, using: makeOpener(page))
+
+        #expect(result == Result(cues: 1, failures: 0))
+        #expect(page.cued == [video])
+    }
+
+    @Test("Should not start over a video that was not finished")
+    func unfinishedVideo() async {
+        let page = FakePage(states: [5, 3, 1])
+        _ = await open(VideoOpener.Request(videoId: "a", time: 42), using: makeOpener(page))
+
+        #expect(page.startedOver.isEmpty)
+    }
+
     @Test("Should reload a page that never became ready")
     func reloadsStuckPage() async {
         let page = FakePage(states: [nil])
@@ -154,6 +182,7 @@ private final class FakePage: VideoPlayerPage {
     var statesAfterReload: [Int?] = []
     var leavesScreenAfter = Int.max
     private(set) var cued: [VideoOpener.Request] = []
+    private(set) var startedOver: [String] = []
     private(set) var reloads = 0
     private var checks = 0
 
@@ -170,6 +199,10 @@ private final class FakePage: VideoPlayerPage {
 
     func cue(_ videoId: String, time: Double) {
         cued.append(VideoOpener.Request(videoId: videoId, time: time))
+    }
+
+    func startNextCueFromBeginning(of videoId: String) {
+        startedOver.append(videoId)
     }
 
     func reloadPage() {

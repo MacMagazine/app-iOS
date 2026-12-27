@@ -29,7 +29,11 @@ private struct VideoOpeningModifier: ViewModifier {
     private func open(_ video: VideoDB) {
         let videoId = video.videoId
         opener.open(
-            VideoOpener.Request(videoId: videoId, time: video.current),
+            VideoOpener.Request(
+                videoId: videoId,
+                time: video.current,
+                isFinished: video.playbackProgress?.isFinished == true
+            ),
             onCue: {
                 // The package clears the selection whenever it finishes fetching the list.
                 if api.selectedVideo == nil {
@@ -59,6 +63,19 @@ extension YouTubePlayer: VideoPlayerPage {
                 continuation.resume(returning: result as? Int)
             }
         }
+    }
+
+    /// The page gets this before the package's own call, which is only made when the player view updates.
+    func startNextCueFromBeginning(of videoId: String) {
+        evaluateJavaScript("""
+            if (typeof player === 'object' && player && typeof player.cueVideoById === 'function') {
+              const cue = player.cueVideoById;
+              player.cueVideoById = (id, time) => {
+                player.cueVideoById = cue;
+                return cue.call(player, id, id === '\(videoId)' ? 0 : time);
+              };
+            }
+            """) { _, _ in }
     }
 
     func reloadPage() {
