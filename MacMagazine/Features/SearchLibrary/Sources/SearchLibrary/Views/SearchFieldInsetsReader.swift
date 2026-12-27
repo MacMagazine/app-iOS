@@ -7,7 +7,7 @@ struct SearchFieldInsets: Equatable {
     var trailing: CGFloat = 16
 }
 
-/// Measures where the system search field sits relative to the view it backs.
+/// Measures where the system search field sits relative to the safe area of its screen.
 ///
 /// The field is positioned by UIKit (layout margins differ by device and the
 /// toolbar can be wider than the content), so fixed SwiftUI padding cannot
@@ -61,7 +61,9 @@ struct SearchFieldInsetsReader: UIViewRepresentable {
                     ?? controller.navigationItem.searchController)?.searchBar,
                   searchBar.window != nil else { return nil }
             let field = searchBar.convert(searchBar.bounds, to: nil)
-            let content = convert(bounds, to: nil)
+            // Not this view's own bounds: they can grow by a fraction of a point with the insets it
+            // reports, and the two would keep changing each other forever, freezing the app.
+            let content = controller.view.convert(controller.view.safeAreaLayoutGuide.layoutFrame, to: nil)
             guard content.width > 0, field.width > content.width * 0.5 else { return nil }
             return SearchFieldInsets(
                 leading: field.minX - content.minX,
