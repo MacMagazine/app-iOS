@@ -50,4 +50,11 @@ struct PlaybackProgressTests {
     func positionBeyondTheEnd() {
         #expect(PlaybackProgress(current: 600, duration: "01:30") == nil)
     }
+
+    @Test("Should give the length of a formatted duration only when it is known")
+    func length() {
+        #expect(PlaybackProgress.length(of: "1:00:37") == 3_637)
+        #expect(PlaybackProgress.length(of: "") == nil)
+        #expect(PlaybackProgress.length(of: "ao vivo") == nil)
+    }
 }

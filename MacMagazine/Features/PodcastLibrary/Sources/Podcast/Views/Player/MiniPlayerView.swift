@@ -1,13 +1,11 @@
 import AnalyticsLibrary
 import FeedLibrary
 import MacMagazineLibrary
-import SwiftData
 import SwiftUI
 import UIComponentsLibrary
 
 struct MiniPlayerView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.theme) private var theme
     @Namespace private var animation
 
@@ -72,11 +70,7 @@ struct MiniPlayerView: View {
     }
 
     private func closeMiniPlayer() {
-        if playerManager.isPlaying {
-            playerManager.pause()
-            currentPodcast.save(current: playerManager.currentTime, using: modelContext)
-        }
-        playerManager.currentPodcast = nil
+        playerManager.close()
         analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.podcastCloseMiniPlayer.id,
             screen: AnalyticsConstants.Screen.podcastMiniPlayer.name
@@ -113,7 +107,6 @@ private extension MiniPlayerView {
 
                     Button {
                         playerManager.togglePlayPause()
-                        currentPodcast.save(current: playerManager.currentTime, using: modelContext)
                         analytics.track(.buttonTap(
                             buttonId: AnalyticsConstants.ButtonID.podcastTogglePlayPause.id,
                             screen: AnalyticsConstants.Screen.podcastMiniPlayer.name

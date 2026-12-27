@@ -100,7 +100,7 @@ struct FullPlayerView: View {
             hasAppeared = true
         }
         .onDisappear {
-            playerManager.currentPodcast?.save(current: playerManager.currentTime, using: modelContext)
+            playerManager.saveProgress()
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.podcastCloseFullPlayer.id,
                 screen: AnalyticsConstants.Screen.podcastFullPlayer.name
@@ -410,7 +410,6 @@ private extension FullPlayerView {
     var playPauseButton: some View {
         Button {
             playerManager.togglePlayPause()
-            playerManager.currentPodcast?.save(current: playerManager.currentTime, using: modelContext)
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.podcastTogglePlayPause.id,
                 screen: AnalyticsConstants.Screen.podcastFullPlayer.name

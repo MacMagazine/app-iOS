@@ -26,8 +26,20 @@ public struct PlaybackProgress: Equatable, Sendable {
         // beyond the end means a wrong duration, not a finished video.
         guard current <= total + Limit.roundingSeconds else { return nil }
 
-        let ending = min(Limit.finishedSeconds, total * Limit.finishedShare)
-        fraction = current >= total - ending ? 1 : current / total
+        fraction = Self.isEnding(at: current, of: total) ? 1 : current / total
+    }
+}
+
+public extension PlaybackProgress {
+    /// Whether only the last few seconds are left. Both values are in seconds.
+    static func isEnding(at current: Double, of total: Double) -> Bool {
+        current >= total - min(Limit.finishedSeconds, total * Limit.finishedShare)
+    }
+
+    /// Length in seconds of a formatted duration, or `nil` when it cannot be trusted.
+    static func length(of duration: String) -> Double? {
+        let total = seconds(in: duration)
+        return total > 0 ? total : nil
     }
 }
 
