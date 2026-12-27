@@ -81,7 +81,7 @@ enum Social { case videos, podcast, instagram }
 
 ### Deep linking
 
-Notifications, site links, widgets and the icon shortcut all call `MainViewModel.openDeepLink(_:source:)`, which sets `openedPost`. The app's `NewsView` pushes it as a `LinkedPostView` in the News tab.
+Notifications, site links, widgets, Handoff from the Watch and the icon shortcut all call `MainViewModel.openDeepLink(_:source:)`, which sets `openedPost`. The app's `NewsView` pushes it as a `LinkedPostView` in the News tab.
 
 ## MVVM roles
 

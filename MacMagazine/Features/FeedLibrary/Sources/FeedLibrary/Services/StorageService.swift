@@ -21,14 +21,18 @@ extension Database {
         save(feed: feed, in: sharedModelContainer.mainContext)
     }
 
-    /// Deletes every post outside the given list, except favorites and `openPostId`.
+    /// Deletes every post outside the given list, except `openPostId`, favorites and the posts removed
+    /// from favorites recently, which the iPhone may not know about yet.
     @MainActor
     func removePosts(notIn feed: [FeedDB], keeping openPostId: String?) {
         guard !feed.isEmpty else { return }
 
         let ctx = sharedModelContainer.mainContext
         let postIds = Set(feed.map(\.postId))
-        let descriptor = FetchDescriptor<FeedDB>(predicate: #Predicate { !$0.favorite })
+        let cutoff = Self.removedFavoritesCutoff
+        let descriptor = FetchDescriptor<FeedDB>(
+            predicate: #Predicate { !$0.favorite && $0.favoriteModifiedAt <= cutoff }
+        )
 
         guard let stored = try? ctx.fetch(descriptor) else { return }
         for post in stored where !postIds.contains(post.postId) && post.postId != openPostId {

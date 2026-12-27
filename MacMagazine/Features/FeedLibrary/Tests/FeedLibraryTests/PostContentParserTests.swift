@@ -85,6 +85,8 @@ struct PostContentParserTests {
             "<p><strong><a href=\"https://apps.apple.com/br/app/id1\">App</a></strong>, de Alguém<br />Grátis · Baixar</p>",
             "<section class=\"bloco-do-futuro\"><p class=\"wp-block-paragraph\">Novidade</p></section>",
             "<p class=\"wp-block-paragraph ocultar-no-watch\">Só no site</p>",
+            "<p class=\"wp-block-paragraph notaTransparencia\">NOTA DE TRANSPARÊNCIA</p>",
+            "<p class=\"wp-block-paragraph notaDoFuturo\">Outro aviso</p>",
             "<script>if (a < b) { document.write('<p class=\"wp-block-paragraph\">x</p>') }</script>",
             "<!-- <p class=\"wp-block-paragraph\">Comentário</p> -->"
         ]
@@ -93,6 +95,13 @@ struct PostContentParserTests {
         let text = "<p class=\"wp-block-paragraph\">Texto</p>"
 
         #expect(PostContentParser.blocks(from: text + html + text) == [.paragraph("Texto"), .paragraph("Texto")])
+    }
+
+    @Test("Should keep paragraphs that only have a different style")
+    func keepsStyledParagraphs() {
+        let html = "<p class=\"wp-block-paragraph has-text-align-center has-drop-cap\">Texto</p>"
+
+        #expect(PostContentParser.blocks(from: html) == [.paragraph("Texto")])
     }
 
     @Test("Should show the apps in posts about apps on sale")

@@ -36,7 +36,7 @@ private extension PostContentParser {
         guard !classes.contains(hiddenClass) else { return [] }
 
         switch element.name {
-        case "p" where classes.contains("wp-block-paragraph"):
+        case "p" where isPlainParagraph(classes):
             return paragraph(from: element)
 
         case "h2", "h3", "h4", "h5", "h6":
@@ -63,12 +63,18 @@ private extension PostContentParser {
         }
     }
 
+    /// Paragraphs with a class of their own are notices, such as the transparency note, and are left
+    /// out. The `has-` classes only change how WordPress displays the text.
+    static func isPlainParagraph(_ classes: Set<String>) -> Bool {
+        classes.contains("wp-block-paragraph")
+            && classes.allSatisfy { $0 == "wp-block-paragraph" || $0.hasPrefix("has-") }
+    }
+
     static func paragraph(from element: HTMLElement) -> [PostBlock] {
         guard let text = text(from: element) else { return [] }
 
         let isCredit = element.elements.first?.classes.contains("credito") == true
-        let isNote = isCredit || element.classes.contains("notaTransparencia")
-        return [isNote ? .note(text) : .paragraph(text)]
+        return [isCredit ? .note(text) : .paragraph(text)]
     }
 
     /// App Store boxes are left out, except in posts about apps on sale, where they are the
