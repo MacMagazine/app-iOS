@@ -12,24 +12,10 @@ struct PostActionsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                if let url = post.linkURL {
-                    ShareLink(item: url, subject: Text(post.title)) {
-                        label("Compartilhar", systemImage: "square.and.arrow.up")
-                    }
-                }
-
-                Button {
-                    favoriteAction()
-                    dismiss()
-                } label: {
-                    label(
-                        post.favorite ? "Desfavoritar" : "Favoritar",
-                        systemImage: post.favorite ? "star.slash" : "star"
-                    )
-                }
+            PostActionButtons(post: post) {
+                favoriteAction()
+                dismiss()
             }
-            .buttonStyle(.glass)
             .padding(.bottom, centeringMargin)
         }
         .defaultScrollAnchor(.center, for: .alignment)
@@ -38,11 +24,6 @@ struct PostActionsView: View {
         } action: { margin in
             centeringMargin = margin
         }
-    }
-
-    private func label(_ title: String, systemImage: String) -> some View {
-        Label(title, systemImage: systemImage)
-            .frame(maxWidth: .infinity)
     }
 }
 

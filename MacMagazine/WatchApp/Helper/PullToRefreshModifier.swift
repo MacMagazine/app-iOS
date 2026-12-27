@@ -3,54 +3,56 @@ import WatchKit
 
 /// `refreshable` has no effect on watchOS lists, so this reads the pull from the scroll position.
 ///
-/// A finger pulls further and refreshes when it's lifted. The Digital Crown stretches the list much
-/// less, has nothing to lift and the list springs back by itself, so it refreshes right away.
+/// A finger refreshes when it's lifted after pulling far enough. The Digital Crown stretches the list
+/// almost as much with a slight turn as with a strong one, so what counts is to keep turning it.
 private struct PullToRefreshModifier: ViewModifier {
     private enum Source {
         case finger
         case crown
-
-        var requiredDistance: CGFloat {
-            switch self {
-            case .finger: 36
-            case .crown: 14
-            }
-        }
     }
 
     @State private var distance: CGFloat = 0
+    @State private var crownProgress: CGFloat = 0
     @State private var isPulling = false
     @State private var willRefresh = false
     @State private var source = Source.finger
-    @State private var topReachedAt: Date?
 
     let lastTouch: () -> Date
     let action: () -> Void
 
-    /// Longer than the bounce of a list that gets to the top at full speed.
-    private static let bounceDuration: TimeInterval = 0.6
+    private static let fingerDistance: CGFloat = 36
+    private static let crownDuration: TimeInterval = 0.6
     private static let touchLifetime: TimeInterval = 0.5
     private static let indicatorHeight: CGFloat = 44
+    private static let indicatorFadeDistance: CGFloat = 8
 
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                -(geometry.contentOffset.y + geometry.contentInsets.top)
-            } action: { _, offset in
-                topReachedAt = offset < -1 ? nil : topReachedAt ?? .now
-                distance = max(0, offset)
-                updateWillRefresh()
+                max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+            } action: { _, distance in
+                self.distance = distance
+                updateFingerPull()
             }
             .onScrollPhaseChange { oldPhase, phase in
                 isPulling = phase == .interacting
                 if isPulling, oldPhase != .interacting { updateSource() }
                 finishPull(phase: phase)
             }
+            .task(id: isTurningCrownAtTop) {
+                guard isTurningCrownAtTop else { return }
+                await trackCrownPull()
+            }
             .overlay(alignment: .top) { indicator }
     }
 
+    private var isTurningCrownAtTop: Bool {
+        source == .crown && isPulling && distance > 0
+    }
+
     private var indicator: some View {
-        let progress = min(distance / source.requiredDistance, 1)
+        let fingerProgress = min(distance / Self.fingerDistance, 1)
+        let progress = source == .finger ? fingerProgress : crownProgress
 
         return Image(systemName: "arrow.clockwise")
             .font(.title3.bold())
@@ -59,7 +61,7 @@ private struct PullToRefreshModifier: ViewModifier {
             .rotationEffect(.degrees(progress * 360))
             .scaleEffect(willRefresh ? 1.2 : 1)
             .animation(.spring(duration: 0.2), value: willRefresh)
-            .opacity(progress)
+            .opacity(source == .finger ? fingerProgress : min(distance / Self.indicatorFadeDistance, 1))
             .frame(height: max(distance, Self.indicatorHeight))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -70,42 +72,44 @@ private struct PullToRefreshModifier: ViewModifier {
         guard newSource != source else { return }
         source = newSource
         willRefresh = false
+        crownProgress = 0
     }
 
-    private func updateWillRefresh() {
-        guard isPulling else { return }
-        let hasPulledEnough = distance >= source.requiredDistance
+    private func updateFingerPull() {
+        guard source == .finger, isPulling else { return }
+        let hasPulledEnough = distance >= Self.fingerDistance
+        guard hasPulledEnough != willRefresh else { return }
+        willRefresh = hasPulledEnough
+        if hasPulledEnough { playHaptic() }
+    }
 
-        switch source {
-        case .finger:
-            guard hasPulledEnough != willRefresh else { return }
-            willRefresh = hasPulledEnough
-            if hasPulledEnough { playHaptic() }
+    /// Adds up the turns made before the list comes to rest, as the Digital Crown takes more than one.
+    private func trackCrownPull() async {
+        let previousProgress = crownProgress
+        let start = Date.now
 
-        case .crown:
-            guard hasPulledEnough, !willRefresh, !isBouncing else { return }
-            willRefresh = true
-            playHaptic()
-            action()
+        while !willRefresh {
+            try? await Task.sleep(for: .milliseconds(30))
+            guard !Task.isCancelled else { return }
+            crownProgress = min(previousProgress + Date.now.timeIntervalSince(start) / Self.crownDuration, 1)
+
+            if crownProgress == 1 {
+                willRefresh = true
+                playHaptic()
+                action()
+            }
         }
     }
 
     private func finishPull(phase: ScrollPhase) {
-        guard willRefresh else { return }
-        switch source {
-        case .finger where !isPulling:
+        if source == .finger, willRefresh, !isPulling {
             willRefresh = false
             action()
-        case .crown where phase == .idle:
-            willRefresh = false
-        default:
-            break
         }
-    }
-
-    private var isBouncing: Bool {
-        guard let topReachedAt else { return true }
-        return Date.now.timeIntervalSince(topReachedAt) < Self.bounceDuration
+        if phase == .idle {
+            willRefresh = false
+            crownProgress = 0
+        }
     }
 
     private func playHaptic() {

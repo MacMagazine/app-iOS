@@ -48,7 +48,10 @@ struct FeedMainView: View {
         NavigationStack {
             rootContent
                 .navigationDestination(item: $viewModel.selectedPostForDetail) { post in
-                    FeedDetailView(post: post)
+                    FeedDetailView(
+                        post: post,
+                        favoriteAction: { viewModel.toggleFavorite(post, modelContext: modelContext) }
+                    )
                 }
                 .onOpenURL { url in
                     guard url.scheme == "macmagazine", url.host == "news" else { return }

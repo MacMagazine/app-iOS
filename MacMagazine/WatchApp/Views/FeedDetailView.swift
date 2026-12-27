@@ -6,13 +6,15 @@ struct FeedDetailView: View {
     // MARK: - Properties
 
     let post: FeedDB
+    let favoriteAction: () -> Void
 
     @State private var blocks: [PostBlock]
 
     // MARK: - Init
 
-    init(post: FeedDB) {
+    init(post: FeedDB, favoriteAction: @escaping () -> Void) {
         self.post = post
+        self.favoriteAction = favoriteAction
         _blocks = State(wrappedValue: post.blocks)
     }
 
@@ -27,6 +29,9 @@ struct FeedDetailView: View {
                     Divider()
                     content
                 }
+
+                PostActionButtons(post: post, favoriteAction: favoriteAction)
+                    .padding(.top, 8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
@@ -62,6 +67,6 @@ struct FeedDetailView: View {
 // MARK: - Preview
 #if DEBUG
 #Preview {
-    FeedDetailView(post: .previewItem)
+    FeedDetailView(post: .previewItem, favoriteAction: {})
 }
 #endif
