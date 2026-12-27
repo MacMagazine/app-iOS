@@ -26,6 +26,7 @@ final class FeedMainViewModel {
     private let feedViewModel: FeedViewModel
     private var pendingPostId: String?
     var pendingPushLink: String?
+    @ObservationIgnored var lastTouch: Date = .distantPast
     private var lastPage: Int = 1
     private var lastRefresh: Date = .distantPast
     private var readingActivity: NSUserActivity?

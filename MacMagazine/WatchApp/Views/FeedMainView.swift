@@ -215,7 +215,7 @@ struct FeedMainView: View {
                     }
                     .listStyle(.carousel)
                     .scrollIndicators(.hidden)
-                    .onPullToRefresh(perform: refresh)
+                    .onPullToRefresh(lastTouch: { viewModel.lastTouch }, perform: refresh)
                     .onPreferenceChange(FeedScrollPositionKey.self) { positions in
                         let newIndex = viewModel.computeSelectedIndexByMidY(items: items, positions: positions)
                         if newIndex != viewModel.selectedIndex {
@@ -269,10 +269,13 @@ struct FeedMainView: View {
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .onTapGesture {
+                guard viewModel.postForActions == nil else { return }
                 viewModel.selectedPostForDetail = post
             }
             .onPressAndHold {
                 viewModel.postForActions = post
+            } onTouch: {
+                viewModel.lastTouch = .now
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(post.title), \(post.dateText)")
