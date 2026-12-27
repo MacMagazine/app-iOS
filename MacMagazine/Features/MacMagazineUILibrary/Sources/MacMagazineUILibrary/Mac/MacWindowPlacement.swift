@@ -15,6 +15,7 @@ enum MacWindowPlacement {
             return
         }
 
+        leaveOutOfStateRestoration(window)
         if hasSavedFrame(named: name) {
             _ = window.perform(NSSelectorFromString("setFrameUsingName:"), with: name)
         } else {
@@ -40,6 +41,13 @@ enum MacWindowPlacement {
 }
 
 private extension MacWindowPlacement {
+    /// macOS reopens windows as they were almost a second after they show up. With two mechanisms in charge of
+    /// the same frame, the window would visibly jump whenever they disagree.
+    static func leaveOutOfStateRestoration(_ window: NSObject) {
+        guard window.responds(to: NSSelectorFromString("setRestorable:")) else { return }
+        window.setValue(false, forKey: "restorable")
+    }
+
     /// A second main window keeps the position macOS picks, otherwise it would cover the first one.
     static func isInUse(_ name: String, by windows: [NSObject]) -> Bool {
         windows.contains { window in

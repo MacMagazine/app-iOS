@@ -31,11 +31,11 @@ public extension View {
         ))
     }
 
-    func pageCommands(url: String?, goBack: (@MainActor () -> Void)?) -> some View {
+    func pageCommands(url: String?, title: String, goBack: (@MainActor () -> Void)?) -> some View {
         modifier(ContentActionModifier(
             slot: \.page,
-            value: url.flatMap(URL.init(string:)).map { ContentPage(url: $0, goBack: goBack) },
-            trigger: [url, goBack == nil ? nil : "goBack"]
+            value: url.flatMap(URL.init(string:)).map { ContentPage(url: $0, title: title, goBack: goBack) },
+            trigger: [url, title, goBack == nil ? nil : "goBack"]
         ))
     }
 }

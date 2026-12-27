@@ -103,6 +103,7 @@ private extension MiniPlayerView {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Voltar 15 segundos")
+                    .tooltip("Voltar 15 segundos")
                     .accessibilityAction(named: "Fechar mini player") { closeMiniPlayer() }
 
                     Button {
@@ -118,6 +119,7 @@ private extension MiniPlayerView {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(playerManager.isPlaying ? "Pausar" : "Reproduzir")
+                    .tooltip(playerManager.isPlaying ? "Pausar" : "Reproduzir")
                     .accessibilityAction(named: "Fechar mini player") { closeMiniPlayer() }
 
                     Button {
@@ -132,6 +134,7 @@ private extension MiniPlayerView {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Avançar 15 segundos")
+                    .tooltip("Avançar 15 segundos")
                     .accessibilityAction(named: "Fechar mini player") { closeMiniPlayer() }
                 }
             }

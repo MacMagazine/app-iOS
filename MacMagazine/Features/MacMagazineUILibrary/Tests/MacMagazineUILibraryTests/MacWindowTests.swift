@@ -28,6 +28,21 @@ struct MacWindowTests {
         #expect(MacTitleBar.needsExtendedContent(styleMask: styleMask) == expected)
     }
 
+    @Test("Full screen should be told apart from a window that fills the screen", arguments: [
+        (UInt(32_783), false),
+        (49_167, true),
+        (0, false)
+    ])
+    func isFullScreen(styleMask: UInt, expected: Bool) {
+        #expect(MacFullScreen.isFullScreen(styleMask: styleMask) == expected)
+    }
+
+    @Test("Only the settings window should have a name of its own in the Window menu")
+    func windowTitles() {
+        #expect(MacWindowOptions.main.title == nil)
+        #expect(MacWindowOptions.settings.title == "Ajustes")
+    }
+
     @Test("App window should be matched to its scaled down Mac window", arguments: [
         (CGSize(width: 1330, height: 998), CGSize(width: 1024, height: 768), true),
         (CGSize(width: 620, height: 780), CGSize(width: 478, height: 601), true),

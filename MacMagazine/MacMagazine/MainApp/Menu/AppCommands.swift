@@ -159,7 +159,8 @@ private struct PostButtons: View {
     let content: ContentActions?
 
     private var favorite: ContentToggle? { content?.favoritePost.current }
-    private var url: URL? { content?.page.current?.url }
+    private var page: ContentPage? { content?.page.current }
+    private var url: URL? { page?.url }
 
     var body: some View {
         Button(favorite?.isOn == true ? "Remover dos Favoritos" : "Adicionar aos Favoritos") {
@@ -170,6 +171,11 @@ private struct PostButtons: View {
 
         Divider()
 
+        Button("Compartilhar…") {
+            if let page { SharePresenter.present(url: page.url, title: page.title) }
+        }
+        .keyboardShortcut("i", modifiers: [.command, .shift])
+        .disabled(page == nil)
         Button("Copiar Link") { UIPasteboard.general.url = url }
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(url == nil)

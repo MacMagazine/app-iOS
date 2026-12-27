@@ -121,6 +121,7 @@ private extension SocialView {
             Image(systemName: favorite ? "star.fill" : "star")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")
+        .tooltip(favorite ? "Ocultar Favoritos" : "Mostrar Favoritos")
         .disabled(viewModel.social == .instagram)
     }
 }

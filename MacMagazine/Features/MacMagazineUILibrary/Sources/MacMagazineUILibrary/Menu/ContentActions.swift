@@ -20,6 +20,7 @@ public struct ContentToggle {
 
 public struct ContentPage {
     public let url: URL
+    public let title: String
     public let goBack: (@MainActor () -> Void)?
 }
 

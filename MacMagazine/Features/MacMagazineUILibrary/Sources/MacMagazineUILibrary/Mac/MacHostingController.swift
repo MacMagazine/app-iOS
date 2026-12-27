@@ -22,9 +22,14 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
     public func hideTitleBar(options: MacWindowOptions) {
         guard let window = view.window else { return }
         if !options.showsButtons { state.buttonsShareRow = true }
+        let opening = MacOpeningWindow(options: options)
         Task {
-            guard let macWindow = await MacTitleBar.hide(in: window, options: options),
-                  let onConfirm = state.onConfirm else { return }
+            guard let macWindow = await MacTitleBar.hide(in: window, opening: opening, options: options) else {
+                return
+            }
+            state.fullScreen = MacFullScreen(window: macWindow)
+
+            guard let onConfirm = state.onConfirm else { return }
             state.nativeButton = MacDefaultButton.add(titled: "OK", to: macWindow, action: onConfirm)
             state.nativeButton?.follow(traitCollection.userInterfaceStyle)
         }

@@ -50,6 +50,7 @@ extension MainView {
                 }
             }
         }
+        .macSidebarDensity()
         .navigationTitle("MacMagazine")
         .navigationBarTitleDisplayMode(ProcessInfo.processInfo.isiOSAppOnMac ? .inline : .large)
         .toolbar {
@@ -73,6 +74,7 @@ extension MainView {
                         Text(AppTabs.settings.rawValue)
                     }
                 })
+                .tooltip(AppTabs.settings.rawValue)
             }
 
             ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -80,7 +82,34 @@ extension MainView {
     }
 }
 
+@MainActor
+private enum SidebarMetrics {
+    static let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
+    static let macRowHeight: CGFloat = 36
+    static let selectionRadius: CGFloat = isOnMac ? 10 : 18
+}
+
 private extension View {
+    /// Rows as close together as in the apps that come with macOS, since there is no touch on a Mac.
+    @ViewBuilder
+    func macSidebarDensity() -> some View {
+        if SidebarMetrics.isOnMac {
+            environment(\.defaultMinListRowHeight, SidebarMetrics.macRowHeight)
+                .listSectionSpacing(.compact)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func macSidebarRow() -> some View {
+        if SidebarMetrics.isOnMac {
+            listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 8))
+        } else {
+            padding(.leading)
+        }
+    }
+
     /// Leaves room for the title next to the window buttons, which sit over the sidebar on a Mac.
     @ViewBuilder
     func macSidebarWidth() -> some View {
@@ -97,7 +126,7 @@ private extension MainView {
         Section {
             ForEach(viewModel.settingsViewModel.social, id: \.self) { option in
                 show(destination: option, title: option.rawValue, icon: option.icon)
-                    .padding(.leading)
+                    .macSidebarRow()
             }
         } header: {
             Text(tab.rawValue)
@@ -110,7 +139,7 @@ private extension MainView {
         Section {
             ForEach(viewModel.settingsViewModel.news, id: \.self) { option in
                 show(destination: option, title: option.rawValue, icon: option.icon)
-                    .padding(.leading)
+                    .macSidebarRow()
             }
         } header: {
             Text(tab.rawValue)
@@ -128,7 +157,7 @@ private extension MainView {
             process(destination)
         }
         .listRowBackground(
-            RoundedRectangle(cornerRadius: 18)
+            RoundedRectangle(cornerRadius: SidebarMetrics.selectionRadius)
                 .fill(
                     areEqual(navigationState.selectedItem, destination) ? Color.accentColor.opacity(0.2) : Color.clear
                 )

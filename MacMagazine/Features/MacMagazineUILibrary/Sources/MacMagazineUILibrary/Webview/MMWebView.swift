@@ -90,7 +90,7 @@ public struct MMWebView: View {
             }
         }
         .refreshCommand { page?.reload() }
-        .pageCommands(url: url, goBack: isPresented ? { dismiss() } : nil)
+        .pageCommands(url: url, title: page?.title ?? "", goBack: isPresented ? { dismiss() } : nil)
         .onChange(of: zoom.level) { applyZoom() }
         .onChange(of: page?.isLoading) { _, isLoading in
             if isLoading == false { applyZoom() }

@@ -22,16 +22,20 @@ enum MacTitleBar {
     private static let retryInterval = Duration.milliseconds(20)
     private static let maximumAttempts = 250
 
-    /// The AppKit window shows up shortly after the scene connects, hence the retries.
+    /// The AppKit window is created shortly after the scene connects, hence the retries. They also look for a
+    /// window that is already on screen, in case it could not be prepared before that.
     /// - Returns: The AppKit window, when found.
-    static func hide(in window: UIWindow, options: MacWindowOptions) async -> NSObject? {
+    static func hide(
+        in window: UIWindow,
+        opening: MacOpeningWindow,
+        options: MacWindowOptions
+    ) async -> NSObject? {
         disableWindowTabs()
         for _ in 0..<maximumAttempts {
+            if let prepared = opening.window { return prepared }
             guard let windows = appKitWindows() else { return nil }
             if let match = windows.first(where: { hasVisibleTitleBar($0) && shows(window, in: $0) }) {
-                extendContent(of: match)
-                if !options.showsButtons { hideButtons(of: match) }
-                MacWindowPlacement.place(match, options: options, among: windows)
+                prepare(match, options: options)
                 return match
             }
             do {
@@ -41,6 +45,19 @@ enum MacTitleBar {
             }
         }
         return nil
+    }
+
+    static func prepare(_ window: NSObject, options: MacWindowOptions) {
+        extendContent(of: window)
+        if !options.showsButtons { hideButtons(of: window) }
+        if let title = options.title { window.setValue(title, forKey: "title") }
+        MacWindowPlacement.place(window, options: options, among: appKitWindows() ?? [])
+    }
+
+    static func isAboutToOpen(_ window: NSObject) -> Bool {
+        window.responds(to: NSSelectorFromString("isVisible"))
+            && window.value(forKey: "visible") as? Bool == false
+            && hasVisibleTitleBar(window)
     }
 
     static func needsExtendedContent(styleMask: UInt) -> Bool {
@@ -76,7 +93,7 @@ private extension MacTitleBar {
 
     static func hasVisibleTitleBar(_ window: NSObject) -> Bool {
         let selectors = [
-            "styleMask", "setStyleMask:", "setTitlebarAppearsTransparent:",
+            "styleMask", "setStyleMask:", "setTitle:", "setTitlebarAppearsTransparent:",
             "setTitleVisibility:", "setToolbar:", "setToolbarStyle:"
         ]
         guard selectors.allSatisfy({ window.responds(to: NSSelectorFromString($0)) }),

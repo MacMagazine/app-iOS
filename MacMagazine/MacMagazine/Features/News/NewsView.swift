@@ -72,6 +72,7 @@ private extension NewsView {
             Image(systemName: "star\(favorite ? ".fill" : "")")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")
+        .tooltip(favorite ? "Ocultar Favoritos" : "Mostrar Favoritos")
         .minimumTouchTarget()
     }
 

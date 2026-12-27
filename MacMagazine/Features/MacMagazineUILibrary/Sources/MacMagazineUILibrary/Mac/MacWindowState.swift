@@ -28,6 +28,9 @@ public final class MacWindowState {
     }
 
     @ObservationIgnored
+    var fullScreen: MacFullScreen?
+
+    @ObservationIgnored
     var onChange: (() -> Void)?
 
     public init() {}

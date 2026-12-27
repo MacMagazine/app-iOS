@@ -37,10 +37,12 @@ public struct AdaptiveVideoCard: VideoCard {
 
         var body: some View {
             if dynamicTypeSize.usesPrimaryCardLayout {
-                GlassCardView(data: data.toCardContent(
+                let content = data.toCardContent(
                     using: context,
                     analytics: analytics
-                ))
+                )
+                GlassCardView(data: content)
+                    .draggablePost(content)
             } else {
                 ClassicCard(buttonColor: theme.text.primary.color).makeBody(data: data)
             }

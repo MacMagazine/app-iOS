@@ -34,6 +34,7 @@ public struct FavoriteButton: View {
                 action(argument: nil)
             }
             .accessibilityValue(favorite ? "Favoritado." : "Não favoritado.")
+            .tooltip(favorite ? "Remover dos Favoritos" : "Adicionar aos Favoritos")
         }
     }
 }

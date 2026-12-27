@@ -310,6 +310,7 @@ private extension FullPlayerView {
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Capítulo anterior")
+                .tooltip("Capítulo anterior")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.previousChapter)
 
                 Slider(
@@ -348,6 +349,7 @@ private extension FullPlayerView {
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Próximo capítulo")
+                .tooltip("Próximo capítulo")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.nextChapter)
             }
 
@@ -399,6 +401,7 @@ private extension FullPlayerView {
         }
         .font(.system(size: 52))
         .accessibilityLabel(playerManager.isPlaying ? "Pausar" : "Reproduzir")
+        .tooltip(playerManager.isPlaying ? "Pausar" : "Reproduzir")
     }
 
     @ViewBuilder
@@ -408,6 +411,7 @@ private extension FullPlayerView {
         }
         .font(.system(size: 28))
         .accessibilityLabel(label)
+        .tooltip(label)
     }
 }
 
@@ -432,6 +436,7 @@ private extension FullPlayerView {
             })
             .font(.system(size: 24))
             .accessibilityLabel("Lista de capítulos")
+            .tooltip("Lista de capítulos")
         }
     }
 }
