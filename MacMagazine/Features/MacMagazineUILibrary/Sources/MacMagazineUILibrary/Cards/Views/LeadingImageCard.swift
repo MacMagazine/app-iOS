@@ -5,7 +5,9 @@ import UIComponentsLibrary
 import UtilityLibrary
 
 struct LeadingImageCard: View {
+    @MainActor
     private enum CardMetrics {
+        static var thumbnail: CGFloat { 100 * ContentScale.factor }
         static let padding: CGFloat = 10
         static let innerRadius: CGFloat = 8
         static let outerRadius: CGFloat = innerRadius + padding
@@ -19,7 +21,7 @@ struct LeadingImageCard: View {
 
     @State private var cardWidth: CGFloat = .zero
 
-    private var density: CardDensity { .from(width: cardWidth) }
+    private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
 
     init(data: CardContent) {
         self.data = data
@@ -55,7 +57,7 @@ private extension LeadingImageCard {
     var thumbnail: some View {
         if let artworkUrl = URL(string: data.artworkUrl) {
             CachedAsyncImage(image: artworkUrl, contentMode: .fill)
-                .frame(width: 100, height: 100)
+                .frame(width: CardMetrics.thumbnail, height: CardMetrics.thumbnail)
                 .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
                 .accessibilityHidden(true)
         }
@@ -80,7 +82,7 @@ private extension LeadingImageCard {
     var titleRow: some View {
         HStack(alignment: .top, spacing: 0) {
             Text(data.title)
-                .font(density.titleFont)
+                .font(density.titleFont.contentScaled)
                 .multilineTextAlignment(.leading)
                 .if(data.titleLines > 0) { view in
                     view.lineLimit(data.titleLines, reservesSpace: true)
@@ -99,7 +101,7 @@ private extension LeadingImageCard {
             text: data.pubDate.toTimeAgoDisplay(showTime: true)
         )
         .foregroundStyle(.primary.opacity(0.9))
-        .font(.caption2)
+        .font(.caption2.contentScaled)
     }
 
     @ViewBuilder
@@ -110,7 +112,7 @@ private extension LeadingImageCard {
                 text: authorName
             )
             .foregroundStyle(.primary.opacity(0.9))
-            .font(.caption2)
+            .font(.caption2.contentScaled)
         } else {
             EmptyView()
         }

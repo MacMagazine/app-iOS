@@ -3,7 +3,7 @@ import LoggerLibrary
 import MacMagazineLibrary
 import UIKit
 
-final class AppDelegate: NSObject, UIApplicationDelegate {
+final class AppDelegate: UIResponder, UIApplicationDelegate {
     let pushNotification = PushNotification.shared
     private var logger: LoggerProtocol = Logger(category: "MacMagazineV5")
 
@@ -25,6 +25,16 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                                           sessionRole: connectingSceneSession.role)
         config.delegateClass = SceneDelegate.self
         return config
+    }
+}
+
+// MARK: - Menu -
+
+extension AppDelegate {
+    override func buildMenu(with builder: any UIMenuBuilder) {
+        super.buildMenu(with: builder)
+        guard ProcessInfo.processInfo.isiOSAppOnMac, builder.system == .main else { return }
+        builder.remove(menu: .newItem)
     }
 }
 

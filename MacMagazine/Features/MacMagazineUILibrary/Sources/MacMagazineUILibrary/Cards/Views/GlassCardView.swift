@@ -14,7 +14,7 @@ public struct GlassCardView: View {
 
     @State private var cardWidth: CGFloat = .zero
 
-    private var density: CardDensity { .from(width: cardWidth) }
+    private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
 
     public init(data: CardContent) {
         self.data = data
@@ -110,7 +110,7 @@ private extension GlassCardView {
     var titleRow: some View {
         let style = data.type.categories.mostRelevant.style
         Text(data.title)
-            .font(density.titleFont(style: style, isHeader: data.type.style == .header))
+            .font(density.titleFont(style: style, isHeader: data.type.style == .header).contentScaled)
             .fontWeight(style == .highlight ? .bold : .regular)
             .multilineTextAlignment(.leading)
             .if(data.titleLines > 0) { view in
@@ -144,7 +144,7 @@ private extension GlassCardView {
             Spacer(minLength: 0)
             duration
         }
-        .font(.caption2)
+        .font(.caption2.contentScaled)
     }
 
     @ViewBuilder
@@ -171,7 +171,7 @@ private extension GlassCardView {
             Spacer(minLength: 4)
             duration
         }
-        .font(.caption2)
+        .font(.caption2.contentScaled)
     }
 
     var dateRow: some View {

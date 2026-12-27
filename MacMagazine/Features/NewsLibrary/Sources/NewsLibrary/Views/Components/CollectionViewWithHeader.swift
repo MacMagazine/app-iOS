@@ -1,3 +1,4 @@
+import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
 
@@ -18,7 +19,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
     private var favorite: Bool
     private var isSearching: Bool
     private var quantity: Int
-    private var density: CardDensity { .density(using: cardWidth) }
+    private var density: CardDensity { .density(using: ContentScale.layoutWidth(for: cardWidth)) }
 
     private let header: (() -> Header)?
     private let retryAction: (() -> Void)?

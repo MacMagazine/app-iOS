@@ -200,7 +200,7 @@ private extension SearchView {
     }
 
     var density: CardDensity {
-        .density(using: cardWidth)
+        .density(using: ContentScale.layoutWidth(for: cardWidth))
     }
 }
 

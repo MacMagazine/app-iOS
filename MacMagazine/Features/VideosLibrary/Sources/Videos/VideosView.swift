@@ -44,6 +44,7 @@ public struct VideosView: View {
             favorite: favorite,
             search: search
         )
+        .refreshCommand { try? await viewModel.youtube.getVideos() }
         .onAppear {
             viewModel.youtube.update(hasFetchedVideos: Binding(
                 get: { sessionState.hasFetchedVideos },

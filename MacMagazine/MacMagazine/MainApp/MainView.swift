@@ -1,4 +1,5 @@
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SettingsLibrary
 import SwiftUI
 import UIComponentsLibrary
@@ -15,8 +16,12 @@ struct MainView: View {
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.iPad) private var iPad
     @Environment(\.theme) private var theme: ThemeColor
+    @Environment(\.macWindowState) private var macWindowState
     @Environment(MainViewModel.self) var viewModel
 
+    @Environment(\.menuTarget) private var menuTarget
+
+    @FocusState var isSearchFocused: Bool
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
     @State private var currentlayout: LayoutType = .tabbar
@@ -39,7 +44,20 @@ struct MainView: View {
                 }
             }
 
+            .onChange(of: isSidebarOnScreen, initial: true) { _, isOnScreen in
+                macWindowState?.buttonsShareRow = isOnScreen
+            }
+
+            .onChange(of: currentlayout == .sidebar ? isSidebarVisible : nil, initial: true) { _, isVisible in
+                menuTarget?.isSidebarVisible = isVisible
+            }
+
+            .onChange(of: currentSection, initial: true) { _, section in
+                menuTarget?.selectedSection = section
+            }
+
             .onAppear {
+                connectMenu()
                 currentlayout = shouldUseSidebar ? .sidebar : .tabbar
                 viewModel.settingsViewModel.updateTabs(currentTab: $bindableViewModel.tab)
                 viewModel.pushNotification.resetBadge()
@@ -55,6 +73,51 @@ struct MainView: View {
                     }
                 }
             }
+    }
+
+    var isSidebarVisible: Bool {
+        splitViewVisibility == .all || splitViewVisibility == .doubleColumn
+    }
+
+    private var isSidebarOnScreen: Bool {
+        currentlayout == .sidebar && isSidebarVisible
+    }
+
+    private var currentSection: String {
+        guard currentlayout == .tabbar else { return id(for: navigationState.selectedItem) }
+        return switch viewModel.tab {
+        case .news: viewModel.news.rawValue
+        case .social: viewModel.social.rawValue
+        default: viewModel.tab.rawValue
+        }
+    }
+
+    // MARK: - Menu bar
+
+    private func connectMenu() {
+        menuTarget?.navigate = navigateFromMenu
+        menuTarget?.toggleSidebar = {
+            withAnimation { splitViewVisibility = isSidebarVisible ? .detailOnly : .all }
+        }
+        menuTarget?.search = {
+            guard currentlayout == .sidebar else {
+                viewModel.tab = .search
+                return
+            }
+            splitViewVisibility = .all
+            isSearchFocused = true
+        }
+    }
+
+    private func navigateFromMenu(to destination: any CaseIterable & Equatable) {
+        process(destination)
+        guard currentlayout == .tabbar else { return }
+        switch destination {
+        case is News: viewModel.tab = .news
+        case is Social: viewModel.tab = .social
+        case let tab as AppTabs: viewModel.tab = tab
+        default: break
+        }
     }
 
     // MARK: - Layout root

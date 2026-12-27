@@ -17,6 +17,9 @@ struct MacMagazineApp: App {
         WindowGroup {
             EmptyView()
         }
+        .commands {
+            AppCommands()
+        }
     }
 }
 
@@ -25,6 +28,8 @@ struct SceneView: View {
     @State var shortcutManager = ShortcutManager.shared
     @State var viewModel: MainViewModel
     @State var pushNotification: PushNotification
+
+    @Environment(\.menuTarget) private var menuTarget
 
     init(
         appDelegate: AppDelegate? = nil,
@@ -96,6 +101,7 @@ struct SceneView: View {
                     viewModel.tab = value
                 }
             }
+            .onAppear { menuTarget?.player = podcastPlayerManager }
             .task {
                 if let url = pushNotification.pendingNotificationURL {
                     viewModel.logger?.debug("pendingNotificationURL: \(url)")

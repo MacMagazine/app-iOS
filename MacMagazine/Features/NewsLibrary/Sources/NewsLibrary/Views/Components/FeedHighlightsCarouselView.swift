@@ -1,5 +1,6 @@
 import FeedLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SwiftUI
 
 // MARK: - Feed Highlights Carousel View
@@ -47,7 +48,7 @@ public struct FeedHighlightsCarouselView: View {
     private var cardHeight: CGFloat {
         let height: CGFloat
         if isIPad {
-            height = Layout.padHeight
+            height = Layout.padHeight * ContentScale.factor
         } else {
             height = isLandscape ? Layout.phoneLandscapeHeight : Layout.phonePortraitHeight
         }
@@ -61,7 +62,7 @@ public struct FeedHighlightsCarouselView: View {
     /// Number of visible cards based on device and sidebar visibility
     private var visibleCardCount: Int {
         guard isIPad else { return 1 }
-        return min(Int((width / 600.0).rounded()), 3)
+        return min(Int((ContentScale.layoutWidth(for: width) / 600.0).rounded()), 3)
     }
 
     // MARK: - Initialization

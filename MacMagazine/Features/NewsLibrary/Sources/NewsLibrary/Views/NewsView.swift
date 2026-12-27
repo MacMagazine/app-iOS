@@ -78,7 +78,7 @@ public struct NewsView<Filter: View>: View {
 
     public var body: some View {
         content
-            .refreshable {
+            .contentRefreshable {
                 if search.isEmpty {
                     analytics.track(.buttonTap(
                         buttonId: AnalyticsConstants.ButtonID.pullToRefresh("news").id,
@@ -251,6 +251,14 @@ extension NewsView {
     var newsDetailView: some View {
         MMWebView(url: viewModel.selectedNews?.link)
             .toolbar(favourite: favoriteView, share: shareView)
+            .favoritePostCommand(isOn: viewModel.selectedNews?.favorite == true) {
+                viewModel.selectedNews?.toCardContent(
+                    using: modelContext,
+                    analytics: analytics,
+                    screen: nil,
+                    style: category.style
+                ).favoriteAction()
+            }
             .task {
                 viewModel.selectedNews?.markAsRead()
                 try? modelContext.save()

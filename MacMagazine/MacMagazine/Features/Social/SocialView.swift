@@ -38,6 +38,7 @@ struct SocialView: View {
         .scrollEdgeEffectStyle(.soft, for: .top)
         .navigation(shouldUseSidebar: shouldUseSidebar,
                     title: viewModel.social.rawValue)
+        .favoritesFilterCommand(isOn: favorite, isAvailable: viewModel.social != .instagram) { toggleFavorites() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 menuView
@@ -103,18 +104,20 @@ private extension SocialView {
         }
     }
 
-    var menuView: some View {
-        Button(action: {
-            withAnimation {
-                favorite.toggle()
-                viewModel.analytics.track(
-                    .buttonTap(
-                        buttonId: AnalyticsConstants.ButtonID.favoriteButton.id,
-                        screen: viewModel.social.analyticsScreen.name
-                    )
+    func toggleFavorites() {
+        withAnimation {
+            favorite.toggle()
+            viewModel.analytics.track(
+                .buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.favoriteButton.id,
+                    screen: viewModel.social.analyticsScreen.name
                 )
-            }
-        }, label: {
+            )
+        }
+    }
+
+    var menuView: some View {
+        Button(action: toggleFavorites, label: {
             Image(systemName: favorite ? "star.fill" : "star")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")

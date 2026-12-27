@@ -28,6 +28,7 @@ struct NewsView: View {
         .toolbar(type: toolbarType,
                  menu: favoriteButton,
                  options: categoriesButton)
+        .favoritesFilterCommand(isOn: favorite) { toggleFavorites() }
         .onChange(of: viewModel.news) { _, newValue in
             let newCategory = newValue.toNewsCategory
             guard newsCategory != newCategory else { return }
@@ -67,15 +68,17 @@ private extension NewsView {
     }
 
     var favoriteButton: some View {
-        Button(action: {
-            withAnimation {
-                favorite.toggle()
-            }
-        }, label: {
+        Button(action: toggleFavorites, label: {
             Image(systemName: "star\(favorite ? ".fill" : "")")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")
         .minimumTouchTarget()
+    }
+
+    func toggleFavorites() {
+        withAnimation {
+            favorite.toggle()
+        }
     }
 
     @ViewBuilder

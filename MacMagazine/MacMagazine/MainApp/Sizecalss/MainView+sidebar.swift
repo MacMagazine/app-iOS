@@ -11,15 +11,13 @@ extension MainView {
     var sideBarContentView: some View {
         @Bindable var searchViewModel = viewModel.searchViewModel
 
-        let isSidebarVisible =
-        splitViewVisibility == .all || splitViewVisibility == .doubleColumn
-
         return NavigationSplitView(columnVisibility: $splitViewVisibility) {
             sidebar
                 .searchable(
                     text: $searchViewModel.searchText,
                     prompt: "Buscar notícias, podcasts e vídeos"
                 )
+                .searchFocused($isSearchFocused)
                 .onSubmit(of: .search) {
                     viewModel.searchViewModel.performSearch()
                 }
@@ -30,6 +28,7 @@ extension MainView {
                         navigateToSearch()
                     }
                 }
+                .macSidebarWidth()
         } detail: {
             animateContentStackView(for: navigationState.selectedItem)
                 .environment(\.isSidebarVisible, isSidebarVisible)
@@ -52,7 +51,7 @@ extension MainView {
             }
         }
         .navigationTitle("MacMagazine")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(ProcessInfo.processInfo.isiOSAppOnMac ? .inline : .large)
         .toolbar {
             if viewModel.settingsViewModel.isLive {
                 ToolbarItem(placement: .bottomBar) {
@@ -67,7 +66,7 @@ extension MainView {
             }
 
             ToolbarItem(placement: .bottomBar) {
-                Button(action: { process(AppTabs.settings) },
+                Button(action: openSettings,
                        label: {
                     HStack {
                         Image(systemName: AppTabs.settings.icon)
@@ -77,6 +76,18 @@ extension MainView {
             }
 
             ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
+    }
+}
+
+private extension View {
+    /// Leaves room for the title next to the window buttons, which sit over the sidebar on a Mac.
+    @ViewBuilder
+    func macSidebarWidth() -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            navigationSplitViewColumnWidth(340)
+        } else {
+            self
         }
     }
 }
@@ -169,6 +180,14 @@ private extension MainView {
 }
 
 private extension MainView {
+    func openSettings() {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            SettingsWindow.open()
+        } else {
+            process(AppTabs.settings)
+        }
+    }
+
     func navigateToSearch() {
         guard !areEqual(navigationState.selectedItem, AppTabs.search) else { return }
         navigationState.previousItemBeforeSearch = navigationState.selectedItem
@@ -181,7 +200,9 @@ private extension MainView {
         navigationState.navigate(to: previous)
         navigationState.previousItemBeforeSearch = nil
     }
+}
 
+extension MainView {
     func process(_ destination: any CaseIterable & Equatable) {
         viewModel.analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.sidebarItemSelected(id(for: destination)).id,

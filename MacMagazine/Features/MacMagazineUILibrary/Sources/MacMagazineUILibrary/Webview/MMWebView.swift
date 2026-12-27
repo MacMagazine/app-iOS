@@ -7,6 +7,8 @@ public struct MMWebView: View {
     @Environment(\.removeAds) private var removeAds
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
 
     @State private var commentsURL = ""
     @State private var internalLinkURL: URL?
@@ -18,6 +20,7 @@ public struct MMWebView: View {
     @State private var reloadID = UUID()
     @State private var appliedColorScheme: ColorScheme?
 
+    private let zoom = ContentZoom.shared
     private let url: String?
     private let cacheKey: String?
     private let dismissAction: (() -> Void)?
@@ -86,6 +89,12 @@ public struct MMWebView: View {
                 applyColorScheme(colorScheme)
             }
         }
+        .refreshCommand { page?.reload() }
+        .pageCommands(url: url, goBack: isPresented ? { dismiss() } : nil)
+        .onChange(of: zoom.level) { applyZoom() }
+        .onChange(of: page?.isLoading) { _, isLoading in
+            if isLoading == false { applyZoom() }
+        }
         .onChange(of: removeAds) {
             if let cacheKey {
                 WebPageCache.shared.removePage(for: cacheKey)
@@ -104,6 +113,14 @@ private extension MMWebView {
         appliedColorScheme = scheme
         isGalleryOpen = false
         page?.reload()
+    }
+
+    /// The page can be cached or reloaded after the level changed, so its initial script is not enough.
+    func applyZoom() {
+        guard ContentZoom.isAvailable, let page else { return }
+        Task {
+            _ = try? await page.callJavaScript(MMWebViewUserScripts.zoomSource(level: zoom.level))
+        }
     }
 
     func makeLoadAction() -> (@MainActor (WebPage) async throws -> Void)? {
@@ -169,6 +186,9 @@ private extension MMWebView {
         let configuration = WebPage.Configuration()
         let contentController = configuration.userContentController
 
+        if ContentZoom.isAvailable {
+            contentController.addUserScript(MMWebViewUserScripts.zoom(level: zoom.level))
+        }
         contentController.addUserScript(MMWebViewUserScripts.hideSiteHeader)
         contentController.addUserScript(MMWebViewUserScripts.disableGallery)
         contentController.addUserScript(MMWebViewUserScripts.disableNewGallery)

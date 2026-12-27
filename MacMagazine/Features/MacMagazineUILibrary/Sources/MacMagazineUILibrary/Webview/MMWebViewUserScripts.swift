@@ -21,6 +21,19 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    static func zoomSource(level: CGFloat) -> String {
+        "document.documentElement.style.zoom = '\(level)';"
+    }
+
+    @MainActor
+    static func zoom(level: CGFloat) -> WKUserScript {
+        WKUserScript(
+            source: zoomSource(level: level),
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+    }
+
     @MainActor
     static var disableGallery: WKUserScript {
         WKUserScript(
