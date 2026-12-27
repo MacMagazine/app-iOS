@@ -89,11 +89,7 @@ Para abrir do início, o ponto salvo **não** é apagado: o `VideoOpener` avisa 
 `onChange` da seleção não funciona, porque o pacote já leu o valor. Testar: deixar um vídeo terminar,
 tocar nele de novo (deve começar do zero) e abrir um vídeo pela metade (deve continuar de onde parou).
 
-**Podcasts:** o `GlassCardView` já desenha a barra; basta passar `playbackProgress` ao `CardContent` em
-`PodcastDB.toCardContent`. **Antes disso**, corrigir o salvamento do ponto em `PodcastLibrary`, que hoje
-não acontece quando o episódio termina, na pausa pela tela bloqueada, ao trocar de episódio nem ao
-encerrar o app. Esse trabalho fica na `feature/podcast-player-improvements`, que precisa receber esta
-branch antes; por isso, o PR de vídeos deve entrar primeiro.
+**Podcasts:** a mesma barra, na `feature/podcast-player-improvements` (seção no fim deste arquivo).
 
 ### Como as legendas funcionam
 
@@ -111,3 +107,54 @@ correndo com o menu em "Desativadas"), por isso nenhuma ficou no código.
 **Outro comportamento intermitente (visto uma vez no simulador, 23/12/2026):** um vídeo abriu com a
 legenda correndo apesar de o menu marcar "Desativadas". Fechar e reabrir o vídeo resolveu.
 
+## `feature/podcast-player-improvements` (player de podcast e barra de progresso nos episódios)
+
+**O PR de vídeos entra primeiro.** Esta branch contém a `feature/video-player-improvements` inteira
+(merge `f22a9649`), porque a barra dos episódios usa o `PlaybackProgress` e o `PlaybackProgressBar` de
+lá. Aberto antes, o PR de podcast levaria junto todas as mudanças de vídeos. Se a branch de vídeos
+receber commits novos, trazê-los para cá antes de abrir o PR.
+
+Conferido em 27/12/2026, simulando o merge com cada branch local (sem alterar nada). Além do conflito
+de `VideosView.swift` descrito acima, há dois. As demais branches não têm conflito.
+
+| Branch | Arquivo | Como resolver |
+|---|---|---|
+| `feature/ui-visual-polish` | `PodcastView.swift` | Ficar com a versão dela (`Section { podcastCards } footer: …`) e, dentro de `podcastCards`, trocar `loadPodcast(item)` por `loadPodcast(item, using: modelContext)`, apagando o `seek(to: item.current)` da linha seguinte |
+| `fix/news-image-load-retry` | `MiniPlayerView.swift` | Nos imports, manter `MacMagazineUILibrary` e dispensar `SwiftData` |
+
+### Como o ponto do episódio é salvo
+
+Só o `PodcastPlayerManager` salva `PodcastDB.current`, por meio do `PodcastProgressTracker`. As telas
+não salvam nada: chamam `loadPodcast(_:using:)`, que já continua do ponto salvo, e `close()`. **Não
+chamar `seek(to:)` depois de `loadPodcast`**: num episódio terminado, isso o levaria de volta ao fim.
+
+O ponto é salvo ao pausar (no app, na tela bloqueada, na Central de Controle, no fone ou pelo próprio
+sistema, como numa ligação), ao trocar de episódio, quando um vídeo começa, ao fechar o player, ao
+encerrar o app, ao terminar e a cada 30 segundos de reprodução (intervalo escolhido para não
+sobrecarregar o iCloud). Menos de 1 segundo ouvido não conta.
+
+No fim, é salva a duração informada pelo feed, e não a do áudio: em episódios antigos o áudio é de 7 a
+19 segundos mais longo, e um ponto além da duração do feed faria a barra sumir. Um episódio terminado
+recomeça do zero, mas mantém a barra cheia até tocar de verdade.
+
+Um episódio antigo aberto pela Busca não está no banco local (só os das páginas já carregadas estão).
+Ele passa a ser gravado quando o ponto é salvo pela primeira vez, e por isso aparece também na lista de
+Podcast, na posição da sua data.
+
+### Mini player e a Busca
+
+O mini player não pode ficar num `if` em volta do `TabView`: ao tocar o primeiro episódio, todas as
+abas eram recriadas e, com a Busca ativa, o app caía. Na `feature/search-weekly-trending`, que põe o
+campo no topo, o app não caía, mas o campo sumia e virava uma lupa; a mesma correção resolve (testado
+no simulador). O `PodcastMiniPlayerModifier` usa `tabViewBottomAccessory(isEnabled:)`, que exige iOS
+26.1. No iOS 26.0 vale o código antigo, ainda sujeito à queda. O `#available` pode sair se o app passar
+a exigir iOS 26.1.
+
+### Testar depois do merge
+
+- Abrir o app, ir direto à Busca, procurar "MacMagazine no Ar #650" e tocar no episódio: o app não pode
+  cair, e o texto da busca deve continuar no campo.
+- Pausar pela tela bloqueada, pela Central de Controle e pelo fone, e conferir a barra do episódio.
+- Encerrar o app com o episódio tocando e reabri-lo: a barra deve estar no máximo 30 segundos atrás.
+- Deixar um episódio terminar (barra cheia) e tocar nele de novo (deve recomeçar do zero).
+- Abrir um vídeo com um podcast tocando: o podcast pausa e o ponto dele é salvo.
