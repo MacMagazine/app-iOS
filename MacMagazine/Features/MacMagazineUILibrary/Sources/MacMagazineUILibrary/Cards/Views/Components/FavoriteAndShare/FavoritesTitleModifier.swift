@@ -1,7 +1,7 @@
 import SwiftUI
 
 public extension View {
-    /// Shows "Favoritos" below the navigation bar, for screens whose bar is taken by a section picker.
+    /// Shows "Favoritos" below the navigation bar, which keeps the title or the picker of the section.
     func favoritesTitle(isVisible: Bool) -> some View {
         modifier(FavoritesTitleModifier(isVisible: isVisible))
     }

@@ -32,12 +32,12 @@ struct SocialView: View {
         ZStack {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
-                .favoritesTitle(isVisible: isShowingFavorites && !shouldUseSidebar)
+                .favoritesTitle(isVisible: isShowingFavorites)
         }
         .contentMargins(.top, 20, for: .scrollContent)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .navigation(shouldUseSidebar: shouldUseSidebar,
-                    title: isShowingFavorites ? "Favoritos" : viewModel.social.rawValue)
+                    title: viewModel.social.rawValue)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 menuView

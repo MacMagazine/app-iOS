@@ -8,13 +8,11 @@ enum ToolbarType: Equatable {
 extension View {
     func toolbar<Menu: View, Options: View>(
         type: ToolbarType,
-        title: String = "Notícias",
         menu: Menu,
         options: Options
     ) -> some View {
         modifier(ToolbarModifier(
             type: type,
-            title: title,
             menu: menu,
             options: options
         ))
@@ -23,7 +21,6 @@ extension View {
 
 private struct ToolbarModifier<Menu: View, Options: View>: ViewModifier {
     let type: ToolbarType
-    let title: String
     let menu: Menu
     let options: Options
 
@@ -31,7 +28,7 @@ private struct ToolbarModifier<Menu: View, Options: View>: ViewModifier {
         switch type {
         case .compact:
             content
-                .navigationTitle(title)
+                .navigationTitle("Notícias")
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
@@ -42,7 +39,7 @@ private struct ToolbarModifier<Menu: View, Options: View>: ViewModifier {
 
         case .normal:
             content
-                .navigationTitle(title)
+                .navigationTitle("Notícias")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
