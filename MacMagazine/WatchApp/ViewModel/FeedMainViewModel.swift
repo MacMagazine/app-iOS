@@ -13,15 +13,24 @@ final class FeedMainViewModel {
 
     private(set) var status: FeedViewModel.Status = .loading
     var selectedIndex: Int = 0
-    var showContextMenu: Bool = false
+    var postForActions: FeedDB?
     var selectedPostForDetail: FeedDB?
     private(set) var isRefreshing: Bool = false
+    private(set) var isLoadingMore: Bool = false
+    private(set) var hasFailedLoadingMore: Bool = false
+    private(set) var oldestLoadedDate: Date?
+    private(set) var scrollToTopCount: Int = 0
 
     // MARK: - Private
 
     private let feedViewModel: FeedViewModel
     private var pendingPostId: String?
     var pendingPushLink: String?
+    private var lastPage: Int = 1
+    private var lastRefresh: Date = .distantPast
+
+    private static let postsToLoadMore = 5
+    private static let maximumReadingInterval: TimeInterval = 30 * 60
 
     // MARK: - Init
 
@@ -33,16 +42,63 @@ final class FeedMainViewModel {
     // MARK: - Public API
 
     func refresh(modelContext: ModelContext) async {
-        guard !isRefreshing else { return }
+        guard !isRefreshing, !isLoadingMore else { return }
         isRefreshing = true
         defer { isRefreshing = false }
 
-        _ = try? await feedViewModel.getWatchFeed()
+        let openPost = selectedPostForDetail ?? postForActions
+        let feed = try? await feedViewModel.getWatchFeed(keeping: openPost?.postId)
         status = feedViewModel.status
+
+        if let oldestDate = feed?.map(\.pubDate).min() {
+            if lastPage > 1 { scrollToTopCount += 1 }
+            oldestLoadedDate = oldestDate
+            lastPage = 1
+            lastRefresh = .now
+            hasFailedLoadingMore = false
+        }
 
         resolvePendingDeepLinks(modelContext: modelContext)
 
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Refreshing goes back to the first page, so it waits while someone is further down the list.
+    func refreshOnReturn(modelContext: ModelContext) async {
+        let isReadingOlderPosts = lastPage > 1 && Date.now.timeIntervalSince(lastRefresh) < Self.maximumReadingInterval
+        guard !isReadingOlderPosts else { return }
+        await refresh(modelContext: modelContext)
+    }
+
+    func refreshFromTop(modelContext: ModelContext) async {
+        scrollToTopCount += 1
+        await refresh(modelContext: modelContext)
+    }
+
+    func loadMoreIfNeeded(index: Int, total: Int) async {
+        guard index >= total - Self.postsToLoadMore, !hasFailedLoadingMore else { return }
+        await loadMore()
+    }
+
+    func loadMore() async {
+        guard !isLoadingMore, !isRefreshing, oldestLoadedDate != nil else { return }
+        isLoadingMore = true
+        hasFailedLoadingMore = false
+        defer { isLoadingMore = false }
+
+        do {
+            let page = lastPage + 1
+            let feed = try await feedViewModel.getWatchFeed(page: page)
+            lastPage = page
+            oldestLoadedDate = ([oldestLoadedDate] + feed.map(\.pubDate)).compactMap(\.self).min()
+        } catch {
+            hasFailedLoadingMore = true
+        }
+    }
+
+    func toggleFavorite(_ post: FeedDB, modelContext: ModelContext) {
+        post.toggleFavorite()
+        try? modelContext.save()
     }
 
     // MARK: - Index / Helpers
@@ -66,11 +122,6 @@ final class FeedMainViewModel {
         }
 
         return bestIndex
-    }
-
-    func clampIndex(_ index: Int, quantity: Int) -> Int {
-        guard quantity > 0 else { return 0 }
-        return min(max(index, 0), quantity - 1)
     }
 
     func openPost(withId postId: String, modelContext: ModelContext) {

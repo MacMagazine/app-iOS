@@ -51,6 +51,10 @@ struct FeedRowView: View {
                 Image("logo_color")
                     .resizable()
                     .scaledToFit()
+                if post.favorite {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                }
                 Spacer()
             }
             .frame(height: 20)

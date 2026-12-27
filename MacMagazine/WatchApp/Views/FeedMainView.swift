@@ -20,12 +20,15 @@ struct FeedMainView: View {
 
     init(viewModel: FeedMainViewModel) {
         _viewModel = State(wrappedValue: viewModel)
+        _items = Query(sort: \FeedDB.pubDate, order: .reverse)
+    }
 
-        var descriptor = FetchDescriptor<FeedDB>(
-            sortBy: [SortDescriptor(\FeedDB.pubDate, order: .reverse)]
-        )
-        descriptor.fetchLimit = 10
-        _items = Query(descriptor)
+    /// Posts without gaps between them, leaving out old favorites that are still stored.
+    private var posts: [FeedDB] {
+        guard let oldestLoadedDate = viewModel.oldestLoadedDate else {
+            return Array(items.prefix(FeedPagePosition.postsPerPage))
+        }
+        return items.filter { $0.pubDate >= oldestLoadedDate }
     }
 
     // MARK: - Body
@@ -34,7 +37,7 @@ struct FeedMainView: View {
         NavigationStack {
             rootContent
                 .navigationDestination(item: $viewModel.selectedPostForDetail) { post in
-                    FeedDetailView(viewModel: viewModel, post: post)
+                    FeedDetailView(post: post)
                 }
                 .onOpenURL { url in
                     guard url.scheme == "macmagazine", url.host == "news" else { return }
@@ -50,9 +53,9 @@ struct FeedMainView: View {
             await viewModel.refresh(modelContext: modelContext)
         }
         .onChange(of: scenePhase) {
-            guard scenePhase == .active, viewModel.status == .done else { return }
+            guard scenePhase == .active else { return }
             Task {
-                await viewModel.refresh(modelContext: modelContext)
+                await viewModel.refreshOnReturn(modelContext: modelContext)
             }
         }
         .onChange(of: viewModel.pendingPushLink) {
@@ -67,21 +70,20 @@ struct FeedMainView: View {
 
     @ViewBuilder
     private var rootContent: some View {
-        switch viewModel.status {
-        case .idle: EmptyView()
+        if !posts.isEmpty {
+            carouselRowScreen(items: posts)
+        } else if viewModel.isRefreshing {
+            loadingScreen
+        } else {
+            switch viewModel.status {
+            case .idle, .loading:
+                loadingScreen
 
-        case .loading:
-            loadingView
-                .navigationTitle { navigationTitle("MacMagazine") }
+            case let .error(reason):
+                errorScreen(reason: reason)
 
-        case let .error(reason):
-            errorScreen(reason: reason)
-
-        case .done:
-            if items.isEmpty {
+            case .done:
                 emptyScreen
-            } else {
-                carouselRowScreen(items: items)
             }
         }
     }
@@ -92,7 +94,6 @@ struct FeedMainView: View {
     private func navigationTitle(_ title: String) -> some View {
         Text(title)
             .font(.caption)
-            .opacity(viewModel.isRefreshing ? 0 : 1)
             .frame(alignment: .trailing)
             .multilineTextAlignment(.trailing)
             .lineLimit(2)
@@ -100,13 +101,14 @@ struct FeedMainView: View {
 
     // MARK: - Loading
 
-    private var loadingView: some View {
+    private var loadingScreen: some View {
         VStack {
             ProgressView()
             Text("Carregando…")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        .navigationTitle { navigationTitle("MacMagazine") }
     }
 
     // MARK: - Error / Empty Screens
@@ -187,85 +189,114 @@ struct FeedMainView: View {
             let size = geometry.size
 
             ZStack(alignment: .trailing) {
-                List {
-                    ForEach(Array(items.enumerated()), id: \.element.postId) { index, post in
-                        FeedRowView(post: post)
-                            .frame(width: size.width, height: size.height)
-                            .id(index)
-                            .reportFeedRowPosition(postId: post.postId)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                            .onTapGesture {
-                                viewModel.selectedPostForDetail = post
-                            }
-                            .onLongPressGesture {
-                                viewModel.showContextMenu = true
-                            }
+                ScrollViewReader { proxy in
+                    List {
+                        ForEach(Array(items.enumerated()), id: \.element.postId) { index, post in
+                            row(post: post, size: size)
+                                .id(index)
+                        }
+
+                        loadMoreRow
                     }
-                }
-                .listStyle(.carousel)
-                .scrollIndicators(.hidden)
-                .onPreferenceChange(FeedScrollPositionKey.self) { positions in
-                    let newIndex = viewModel.computeSelectedIndexByMidY(items: items, positions: positions)
-                    if newIndex != viewModel.selectedIndex {
-                        viewModel.selectedIndex = newIndex
+                    .listStyle(.carousel)
+                    .scrollIndicators(.hidden)
+                    .onPreferenceChange(FeedScrollPositionKey.self) { positions in
+                        let newIndex = viewModel.computeSelectedIndexByMidY(items: items, positions: positions)
+                        if newIndex != viewModel.selectedIndex {
+                            viewModel.selectedIndex = newIndex
+                        }
+                    }
+                    .onScrollPhaseChange { _, phase in
+                        guard phase == .idle, !isShowingLoadMoreButton(total: items.count) else { return }
+                        withAnimation {
+                            proxy.scrollTo(viewModel.selectedIndex, anchor: .center)
+                        }
+                    }
+                    .onChange(of: viewModel.scrollToTopCount) {
+                        proxy.scrollTo(0, anchor: .top)
                     }
                 }
 
                 FeedDotsIndicatorView(
-                    count: items.count,
-                    selectedIndex: viewModel.selectedIndex
+                    position: FeedPagePosition(index: viewModel.selectedIndex, total: items.count)
                 )
                 .frame(maxHeight: .infinity, alignment: .trailing)
-                .opacity(viewModel.isRefreshing ? 0 : 1)
                 .padding(.trailing, 4)
             }
-            .overlay {
-                if viewModel.isRefreshing {
-                    refreshOverlay
+            .onChange(of: viewModel.selectedIndex) {
+                Task {
+                    await viewModel.loadMoreIfNeeded(index: viewModel.selectedIndex, total: items.count)
                 }
             }
-            .sheet(isPresented: $viewModel.showContextMenu) {
-                contextMenuSheet(items: items)
+            .sheet(item: $viewModel.postForActions) { post in
+                PostActionsView(
+                    post: post,
+                    favoriteAction: { viewModel.toggleFavorite(post, modelContext: modelContext) },
+                    refreshAction: {
+                        Task {
+                            await viewModel.refreshFromTop(modelContext: modelContext)
+                        }
+                    }
+                )
             }
         }
         .ignoresSafeArea()
-    }
-
-    // MARK: - Context Menu Sheet
-
-    private func contextMenuSheet(items: [FeedDB]) -> some View {
-        Button {
-            viewModel.showContextMenu = false
-            Task {
-                await viewModel.refresh(modelContext: modelContext)
+        .toolbar {
+            if viewModel.isRefreshing {
+                ToolbarItem(placement: .topBarLeading) {
+                    ProgressView()
+                        .accessibilityLabel("Atualizando posts")
+                }
             }
-        } label: {
-            Label("Atualizar posts", systemImage: "arrow.clockwise")
+        }
+    }
+
+    private func row(post: FeedDB, size: CGSize) -> some View {
+        FeedRowView(post: post)
+            .frame(width: size.width, height: size.height)
+            .reportFeedRowPosition(postId: post.postId)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .onTapGesture {
+                viewModel.selectedPostForDetail = post
+            }
+            .onLongPressGesture {
+                viewModel.postForActions = post
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(post.title), \(post.dateText)")
+            .accessibilityValue(post.favorite ? "Favoritado" : "")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                viewModel.selectedPostForDetail = post
+            }
+            .accessibilityAction(named: post.favorite ? "Desfavoritar" : "Favoritar") {
+                viewModel.toggleFavorite(post, modelContext: modelContext)
+            }
+            .accessibilityAction(named: "Mais ações") {
+                viewModel.postForActions = post
+            }
+    }
+
+    private func isShowingLoadMoreButton(total: Int) -> Bool {
+        viewModel.hasFailedLoadingMore && viewModel.selectedIndex == total - 1
+    }
+
+    @ViewBuilder
+    private var loadMoreRow: some View {
+        if viewModel.isLoadingMore {
+            ProgressView()
                 .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+                .accessibilityLabel("Carregando mais posts")
+        } else if viewModel.hasFailedLoadingMore {
+            Button("Carregar mais") {
+                Task {
+                    await viewModel.loadMore()
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
-        .glassEffect(.clear)
-    }
-
-    // MARK: - Refresh Overlay
-
-    private var refreshOverlay: some View {
-        ZStack {
-            loadingView
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(.black.opacity(0.75))
-            )
-        }
-        .transition(.opacity)
-    }
-
-    // MARK: - Helpers
-
-    private func currentPost(items: [FeedDB]) -> FeedDB? {
-        guard !items.isEmpty else { return nil }
-        let index = viewModel.clampIndex(viewModel.selectedIndex, quantity: items.count)
-        return items[index]
     }
 }
 

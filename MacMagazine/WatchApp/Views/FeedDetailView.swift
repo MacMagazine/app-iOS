@@ -1,22 +1,19 @@
 import FeedLibrary
-import SwiftData
 import SwiftUI
 
 struct FeedDetailView: View {
-
-    @Environment(\.modelContext) private var modelContext
 
     // MARK: - Properties
 
     let post: FeedDB
 
-    @State private var viewModel: FeedMainViewModel
+    @State private var blocks: [PostBlock]
 
     // MARK: - Init
 
-    init(viewModel: FeedMainViewModel, post: FeedDB) {
+    init(post: FeedDB) {
         self.post = post
-        _viewModel = State(wrappedValue: viewModel)
+        _blocks = State(wrappedValue: post.blocks)
     }
 
     // MARK: - Body
@@ -25,8 +22,13 @@ struct FeedDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 header
-                bodyText
+
+                if !blocks.isEmpty {
+                    Divider()
+                    content
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
         }
         .navigationTitle("Notícia")
@@ -38,9 +40,9 @@ struct FeedDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(post.title)
-                .font(.headline)
+                .font(.title3)
                 .bold()
-                .lineLimit(3)
+                .accessibilityAddTraits(.isHeader)
 
             Text(post.dateText)
                 .font(.footnote)
@@ -48,21 +50,11 @@ struct FeedDetailView: View {
         }
     }
 
-    // MARK: - Body
+    // MARK: - Content
 
-    @ViewBuilder
-    private var bodyText: some View {
-        if let content = post.displayBody {
-            Divider()
-                .padding(.vertical, 4)
-
-            VStack(spacing: 20) {
-                ForEach(content.split(separator: "\n"), id: \.self) { paragraph in
-                    Text(paragraph)
-                        .font(.body)
-                        .multilineTextAlignment(.leading)
-                }
-            }
+    private var content: some View {
+        ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+            PostBlockView(block: block)
         }
     }
 }
@@ -70,7 +62,6 @@ struct FeedDetailView: View {
 // MARK: - Preview
 #if DEBUG
 #Preview {
-    FeedDetailView(viewModel: .preview(status: .done),
-                   post: .previewItem)
+    FeedDetailView(post: .previewItem)
 }
 #endif

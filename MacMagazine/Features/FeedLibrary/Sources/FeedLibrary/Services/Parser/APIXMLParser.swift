@@ -108,7 +108,7 @@ class APIXMLParser: NSObject, XMLParserDelegate {
 				currentPost.shortURL = value
 			case "content:encoded":
 				currentPost.playable = value.contains("youtube.com/embed/")
-				currentPost.fullContent = parseFullContent ? value.htmlDecoded.clean : ""
+				currentPost.fullContent = parseFullContent ? value : ""
 			case "dc:creator":
 				currentPost.creator = value
 			default:

@@ -87,7 +87,7 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 
 ## Multi-platform
 
-- **watchOS (`WatchApp/`)** — Minimal feed reader: `FeedMainViewModel` fetches news via `FeedLibrary`, simple list with detail views.
+- **watchOS (`WatchApp/`)** — Minimal feed reader: `FeedMainViewModel` fetches news via `FeedLibrary` in pages of 20, stored with their HTML in `FeedDB.fullContent`. `PostContentParser` turns it into `PostBlock`s, keeping only the blocks known to be text; editors can hide any other block with the `ocultar-no-watch` CSS class. Favorites stay on the Watch (no iCloud sync).
 - **iOS Widget (`Widget/`)** — Timeline provider fetches latest posts (15 s deadline), downloads only the thumbnails the family shows in parallel (10 s timeout each) and downscales them with `WidgetImageDownscaler`, renders with `WidgetView`. Refreshes every 30 min (15 min after a failed or empty fetch, via `WidgetRefreshSchedule`) and falls back to the last good posts cached per family (`WidgetPostsCache`, Caches directory). Live Activities via `MacMagazineWidgetLiveActivity`.
 - **watchOS Widget (`WatchWidget/`)** — Separate widget extension.
 - **Widget data model** — `WidgetData` (postId, title, thumbnail, pubDate, link).
