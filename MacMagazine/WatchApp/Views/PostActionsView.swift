@@ -6,7 +6,6 @@ struct PostActionsView: View {
 
     let post: FeedDB
     let favoriteAction: () -> Void
-    let refreshAction: () -> Void
 
     var body: some View {
         ScrollView {
@@ -26,13 +25,6 @@ struct PostActionsView: View {
                         systemImage: post.favorite ? "star.slash" : "star"
                     )
                 }
-
-                Button {
-                    dismiss()
-                    refreshAction()
-                } label: {
-                    label("Atualizar posts", systemImage: "arrow.clockwise")
-                }
             }
             .buttonStyle(.glass)
         }
@@ -46,6 +38,6 @@ struct PostActionsView: View {
 
 #if DEBUG
 #Preview {
-    PostActionsView(post: .previewItem, favoriteAction: {}, refreshAction: {})
+    PostActionsView(post: .previewItem, favoriteAction: {})
 }
 #endif

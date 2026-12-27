@@ -28,8 +28,10 @@ final class FeedMainViewModel {
     var pendingPushLink: String?
     private var lastPage: Int = 1
     private var lastRefresh: Date = .distantPast
+    private var readingActivity: NSUserActivity?
 
     private static let postsToLoadMore = 5
+    private static let handoffDelay: Duration = .milliseconds(500)
     private static let maximumReadingInterval: TimeInterval = 30 * 60
 
     // MARK: - Init
@@ -41,10 +43,12 @@ final class FeedMainViewModel {
 
     // MARK: - Public API
 
-    func refresh(modelContext: ModelContext) async {
+    /// - Parameter minimumDuration: Keeps the indicator visible long enough to be noticed when someone asks to refresh.
+    func refresh(modelContext: ModelContext, minimumDuration: Duration = .zero) async {
         guard !isRefreshing, !isLoadingMore else { return }
         isRefreshing = true
         defer { isRefreshing = false }
+        async let minimumTime: Void? = try? Task.sleep(for: minimumDuration)
 
         let openPost = selectedPostForDetail ?? postForActions
         let feed = try? await feedViewModel.getWatchFeed(keeping: openPost?.postId)
@@ -61,17 +65,13 @@ final class FeedMainViewModel {
         resolvePendingDeepLinks(modelContext: modelContext)
 
         WidgetCenter.shared.reloadAllTimelines()
+        _ = await minimumTime
     }
 
     /// Refreshing goes back to the first page, so it waits while someone is further down the list.
     func refreshOnReturn(modelContext: ModelContext) async {
         let isReadingOlderPosts = lastPage > 1 && Date.now.timeIntervalSince(lastRefresh) < Self.maximumReadingInterval
         guard !isReadingOlderPosts else { return }
-        await refresh(modelContext: modelContext)
-    }
-
-    func refreshFromTop(modelContext: ModelContext) async {
-        scrollToTopCount += 1
         await refresh(modelContext: modelContext)
     }
 
@@ -99,6 +99,25 @@ final class FeedMainViewModel {
     func toggleFavorite(_ post: FeedDB, modelContext: ModelContext) {
         post.toggleFavorite()
         try? modelContext.save()
+    }
+
+    /// Offers the post to the iPhone in place of the previous one, once the list stops on it.
+    ///
+    /// The `userActivity` view modifier isn't enough: it keeps offering the last post opened.
+    func offerHandoff(of post: FeedDB?) async {
+        try? await Task.sleep(for: Self.handoffDelay)
+        guard !Task.isCancelled else { return }
+
+        readingActivity?.invalidate()
+        readingActivity = nil
+        guard let post, let url = ReadingActivity.webpageURL(for: post.link) else { return }
+
+        let activity = NSUserActivity(activityType: ReadingActivity.type)
+        activity.title = post.title
+        activity.webpageURL = url
+        activity.isEligibleForHandoff = true
+        activity.becomeCurrent()
+        readingActivity = activity
     }
 
     // MARK: - Index / Helpers

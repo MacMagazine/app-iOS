@@ -33,11 +33,6 @@ struct FeedDetailView: View {
         }
         .navigationTitle("Notícia")
         .navigationBarTitleDisplayMode(.inline)
-        .userActivity(ReadingActivity.type, element: ReadingActivity.webpageURL(for: post.link)) { url, activity in
-            activity.title = post.title
-            activity.webpageURL = url
-            activity.isEligibleForHandoff = true
-        }
     }
 
     // MARK: - Header

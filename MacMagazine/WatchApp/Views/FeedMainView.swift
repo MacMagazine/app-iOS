@@ -4,6 +4,11 @@ import SwiftData
 import SwiftUI
 import WatchKit
 
+private struct HandoffState: Equatable {
+    let postId: String?
+    let isActive: Bool
+}
+
 struct FeedMainView: View {
 
     // MARK: - SwiftData
@@ -31,6 +36,12 @@ struct FeedMainView: View {
         return items.filter { $0.pubDate >= oldestLoadedDate }
     }
 
+    /// Post offered to the iPhone by Handoff: the open one or, in the list, the one on screen.
+    private var postForHandoff: FeedDB? {
+        if let openPost = viewModel.selectedPostForDetail { return openPost }
+        return posts.indices.contains(viewModel.selectedIndex) ? posts[viewModel.selectedIndex] : nil
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -48,6 +59,10 @@ struct FeedMainView: View {
                         viewModel.openPost(withId: postId, modelContext: modelContext)
                     }
                 }
+        }
+        .task(id: HandoffState(postId: postForHandoff?.postId, isActive: scenePhase == .active)) {
+            guard scenePhase == .active else { return }
+            await viewModel.offerHandoff(of: postForHandoff)
         }
         .task {
             await viewModel.refresh(modelContext: modelContext)
@@ -200,6 +215,7 @@ struct FeedMainView: View {
                     }
                     .listStyle(.carousel)
                     .scrollIndicators(.hidden)
+                    .onPullToRefresh(perform: refresh)
                     .onPreferenceChange(FeedScrollPositionKey.self) { positions in
                         let newIndex = viewModel.computeSelectedIndexByMidY(items: items, positions: positions)
                         if newIndex != viewModel.selectedIndex {
@@ -231,12 +247,7 @@ struct FeedMainView: View {
             .sheet(item: $viewModel.postForActions) { post in
                 PostActionsView(
                     post: post,
-                    favoriteAction: { viewModel.toggleFavorite(post, modelContext: modelContext) },
-                    refreshAction: {
-                        Task {
-                            await viewModel.refreshFromTop(modelContext: modelContext)
-                        }
-                    }
+                    favoriteAction: { viewModel.toggleFavorite(post, modelContext: modelContext) }
                 )
             }
         }
@@ -260,7 +271,7 @@ struct FeedMainView: View {
             .onTapGesture {
                 viewModel.selectedPostForDetail = post
             }
-            .onLongPressGesture {
+            .onPressAndHold {
                 viewModel.postForActions = post
             }
             .accessibilityElement(children: .ignore)
@@ -276,6 +287,17 @@ struct FeedMainView: View {
             .accessibilityAction(named: "Mais ações") {
                 viewModel.postForActions = post
             }
+            .accessibilityActions {
+                if post.postId == posts.first?.postId {
+                    Button("Atualizar posts", action: refresh)
+                }
+            }
+    }
+
+    private func refresh() {
+        Task {
+            await viewModel.refresh(modelContext: modelContext, minimumDuration: .seconds(1))
+        }
     }
 
     private func isShowingLoadMoreButton(total: Int) -> Bool {
