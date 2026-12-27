@@ -49,6 +49,7 @@ player.
 Testar também: abrir o app, ir direto para Mídias e tocar num vídeo na hora (ele deve abrir assim que
 o player carregar); na Busca, **depois de já ter passado por Mídias**, abrir um vídeo com um só toque,
 fechar e tocar nele de novo; e abrir um vídeo pela Busca com um podcast tocando (o podcast deve pausar).
+Vídeos já começados devem continuar de onde pararam, sem abrir congelados.
 
 ### Como a abertura dos vídeos funciona
 
@@ -62,6 +63,11 @@ A aba Vídeos e a Busca têm players separados e **não podem dividir a seleçã
 `videosViewModel.searchYouTube` (4 lugares, em `MainView+tabbar.swift` e `MainView+sidebar.swift`). Com
 `videosViewModel.youtube` compila igual, mas o player escondido da outra aba abre o mesmo vídeo junto, e
 no iPhone pode ser preciso tocar várias vezes. O simulador não mostra essa falha.
+
+Ao retomar um vídeo do meio, o WebKit às vezes congela no ponto salvo: diz que está tocando, já com tudo
+carregado, mas o tempo não anda, e parece que o vídeo abriu pausado. Visto no iPhone (iOS 27.3.1) e no
+simulador. O `MMWebViewUserScripts.unfreezeYouTube` percebe isso em meio segundo e dá pause e play, o que
+destrava. Quem o instala nas abas Vídeos e Busca é o `.optionalCaptions()`.
 
 Só no simulador, `MMWebViewUserScripts.hideUnplayableCodecs` esconde AV1 e VP9 do YouTube: o simulador
 diz que toca os dois, mas não abre AV1 e congela em VP9 ao retomar do meio. O script não entra no app

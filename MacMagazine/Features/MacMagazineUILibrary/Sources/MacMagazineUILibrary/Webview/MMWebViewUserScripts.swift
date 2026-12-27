@@ -176,6 +176,43 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// A video resumed from the middle can freeze there: WebKit has it loaded and reports it as playing, but
+    /// its time never moves. Pausing and playing again gets it going.
+    @MainActor
+    public static var unfreezeYouTube: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+
+                  var timer, attempts = 0;
+                  document.addEventListener('playing', function(event) {
+                    var video = event.target;
+                    var time = video.currentTime;
+
+                    clearTimeout(timer);
+                    timer = setTimeout(function() {
+                      if (video.currentTime !== time) {
+                        attempts = 0;
+                        return;
+                      }
+
+                      var shouldBeMoving = !video.paused && !video.ended && !video.seeking && video.readyState > 2;
+                      // While AirPlay connects, the time also stands still.
+                      if (!shouldBeMoving || video.webkitCurrentPlaybackTargetIsWireless || attempts === 5) return;
+
+                      attempts += 1;
+                      video.pause();
+                      video.play().catch(function() {});
+                    }, 500);
+                  }, true);
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+
     #if targetEnvironment(simulator)
     /// The simulator claims to play AV1 and VP9, but has no decoder for AV1 and freezes when a VP9 video
     /// starts from the middle. Without them, YouTube sends H.264, which plays.
