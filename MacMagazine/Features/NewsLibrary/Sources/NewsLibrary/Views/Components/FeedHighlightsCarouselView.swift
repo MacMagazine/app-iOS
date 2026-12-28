@@ -33,6 +33,8 @@ public struct FeedHighlightsCarouselView: View {
         static let spacing: CGFloat = 12
         static let phonePeek: CGFloat = 40
         static let padPeek: CGFloat = 60
+        /// The next card peeks over the margin of the list, which does not clip it.
+        static let macPeek: CGFloat = 16
     }
 
     // MARK: - Computed Properties
@@ -56,7 +58,8 @@ public struct FeedHighlightsCarouselView: View {
     }
 
     private var peekWidth: CGFloat {
-        isIPad ? Layout.padPeek : Layout.phonePeek
+        if ProcessInfo.processInfo.isiOSAppOnMac { return Layout.macPeek }
+        return isIPad ? Layout.padPeek : Layout.phonePeek
     }
 
     /// Number of visible cards based on device and sidebar visibility
@@ -106,6 +109,7 @@ public struct FeedHighlightsCarouselView: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition($scrollPosition)
         .safeAreaPadding(.horizontal, peekWidth)
+        .scrollClipDisabled(ProcessInfo.processInfo.isiOSAppOnMac)
         .frame(height: cardHeight)
         .contentWidth { value in
             width = value

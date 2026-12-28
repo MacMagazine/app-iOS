@@ -6,15 +6,20 @@ import UIKit
 public struct FavoriteButton: View {
     let name: String?
     let favorite: Bool
+    let showsTitle: Bool
     let action: () -> Void
 
+    /// - Parameter showsTitle: For menus and accessibility actions. A toolbar removes the circle around a button
+    ///   that has a title, even when only its icon is visible.
     public init(
         name: String? = nil,
         favorite: Bool,
+        showsTitle: Bool = false,
         action: @escaping () -> Void
     ) {
         self.name = name
         self.favorite = favorite
+        self.showsTitle = showsTitle
         self.action = action
     }
 
@@ -27,12 +32,16 @@ public struct FavoriteButton: View {
             })
             .accessibilityLabel("Favoritar o \(name).")
         } else {
-            Button(
-                favorite ? "Desfavoritar" : "Favoritar",
-                systemImage: "star\(favorite ? ".fill" : "")"
-            ) {
+            Button(action: {
                 action(argument: nil)
-            }
+            }, label: {
+                if showsTitle {
+                    Label(title, systemImage: icon)
+                } else {
+                    Image(systemName: icon)
+                }
+            })
+            .accessibilityLabel(title)
             .accessibilityValue(favorite ? "Favoritado." : "Não favoritado.")
             .tooltip(favorite ? "Remover dos Favoritos" : "Adicionar aos Favoritos")
         }
@@ -40,6 +49,9 @@ public struct FavoriteButton: View {
 }
 
 private extension FavoriteButton {
+    var title: String { favorite ? "Desfavoritar" : "Favoritar" }
+    var icon: String { "star\(favorite ? ".fill" : "")" }
+
     func action(argument: String?) {
         action()
 #if canImport(UIKit)

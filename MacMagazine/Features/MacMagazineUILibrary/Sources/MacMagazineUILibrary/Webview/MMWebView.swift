@@ -191,6 +191,9 @@ private extension MMWebView {
         }
         contentController.addUserScript(MMWebViewUserScripts.hideSiteHeader)
         contentController.addUserScript(MMWebViewUserScripts.alignPostTitle)
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            contentController.addUserScript(MMWebViewUserScripts.wideMargins)
+        }
         contentController.addUserScript(MMWebViewUserScripts.disableGallery)
         contentController.addUserScript(MMWebViewUserScripts.disableNewGallery)
         contentController.addUserScript(MMWebViewUserScripts.removeBackToBlog)

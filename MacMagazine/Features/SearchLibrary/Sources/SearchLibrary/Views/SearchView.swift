@@ -36,6 +36,7 @@ public struct SearchView: View {
 
         NavigationStack {
             content
+                .macContentMargins()
                 .background {
                     (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
                 }
@@ -180,7 +181,7 @@ private extension SearchView {
         .contentWidth { value in
             cardWidth = value
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .softTopEdgeEffect()
     }
 
     func errorContent(reason: String) -> some View {
@@ -200,7 +201,7 @@ private extension SearchView {
     }
 
     var density: CardDensity {
-        .density(using: ContentScale.layoutWidth(for: cardWidth))
+        .density(using: ContentScale.layoutWidth(for: cardWidth - 2 * ContentMargin.extra(for: cardWidth)))
     }
 }
 

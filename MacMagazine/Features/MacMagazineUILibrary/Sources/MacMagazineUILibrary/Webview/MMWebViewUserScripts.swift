@@ -154,6 +154,27 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// The margins of the site are the ones of a phone, too narrow for a window.
+    @MainActor
+    static var wideMargins: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  var style = document.createElement('style');
+                  style.innerHTML = `
+                    .cs-site-content > .cs-container {
+                      padding-left: \(ContentMargin.css) !important;
+                      padding-right: \(ContentMargin.css) !important;
+                    }
+                  `;
+                  document.head.appendChild(style);
+                })();
+                """,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+    }
+
     @MainActor
     public static var removeBackToBlog: WKUserScript {
         WKUserScript(

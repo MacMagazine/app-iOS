@@ -7,8 +7,8 @@ import Testing
 @MainActor
 struct MacWindowTests {
     @Test("Content should move up only by the part of the title bar the app does not need", arguments: [
-        (CGFloat(71), true, CGFloat(-69)),
-        (71, false, -25)
+        (CGFloat(71), true, CGFloat(-67)),
+        (71, false, -21)
     ])
     func additionalTop(systemTop: CGFloat, buttonsShareRow: Bool, expected: CGFloat) {
         let inset = MacWindowInsets.additionalTop(systemTop: systemTop, buttonsShareRow: buttonsShareRow)
@@ -73,6 +73,16 @@ struct MacWindowTests {
     @Test("Content should keep its size on iPhone and iPad")
     func contentScaleOutsideMac() {
         #expect(ContentScale.factor == 1)
+    }
+
+    @Test("Lists should have wider margins on a Mac, within limits, and keep theirs elsewhere", arguments: [
+        (CGFloat(300), true, CGFloat(4)),
+        (1_600, true, 32),
+        (4_000, true, 56),
+        (1_600, false, 0)
+    ])
+    func contentMargin(width: CGFloat, isOnMac: Bool, expected: CGFloat) {
+        #expect(abs(ContentMargin.extra(for: width, isOnMac: isOnMac) - expected) < 0.01)
     }
 
     @Test("First window should follow the screen size, up to a limit", arguments: [

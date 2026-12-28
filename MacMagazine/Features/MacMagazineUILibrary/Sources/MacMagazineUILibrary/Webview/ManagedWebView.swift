@@ -117,6 +117,7 @@ private extension ManagedWebView {
         if let page, isActive, webViewReadyToRender {
             content(for: page)
                 .safeAreaInset()
+                .macSoftTopEdge()
         }
     }
 
@@ -200,7 +201,7 @@ private struct SafeAreaInsetModifier: ViewModifier {
     func body(content: Content) -> some View {
         if iPad {
             background
-                .safeAreaInset(edge: .trailing, spacing: shouldUseSidebar ? nil : 0.0) {
+                .safeAreaInset(edge: .trailing, spacing: sidebarSpacing) {
                     content
                 }
         } else {
@@ -216,6 +217,13 @@ private struct SafeAreaInsetModifier: ViewModifier {
 }
 
 private extension SafeAreaInsetModifier {
+    /// The page extends under the sidebar when there is no space at all between them. The default space only
+    /// suits the iPad, where the sidebar floats: on a Mac it would unbalance the margins of the page.
+    var sidebarSpacing: CGFloat? {
+        guard shouldUseSidebar else { return 0 }
+        return ProcessInfo.processInfo.isiOSAppOnMac ? 1 : nil
+    }
+
     var background: some View {
         (theme.web.background.color ?? Color.secondary)
             .ignoresSafeArea()

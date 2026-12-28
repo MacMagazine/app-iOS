@@ -14,9 +14,16 @@ final class MacDefaultButton: NSObject {
     /// The button stays by the trailing and bottom edges: flexible left margin and, by default, bottom-up y axis.
     private static let flexibleLeadingMargin = 1
 
+    /// A hidden button does not answer to Return either.
+    var isHidden = false {
+        didSet { button.setValue(isHidden, forKey: "hidden") }
+    }
+
+    private let button: NSObject
     private let action: () -> Void
 
-    private init(action: @escaping () -> Void) {
+    private init(button: NSObject, action: @escaping () -> Void) {
+        self.button = button
         self.action = action
     }
 
@@ -31,14 +38,14 @@ final class MacDefaultButton: NSObject {
         let button = buttonClass.init()
         let selectors = [
             "setTitle:", "setBezelStyle:", "setControlSize:", "setKeyEquivalent:", "setTarget:", "setAction:",
-            "setFrame:", "setAutoresizingMask:", "intrinsicContentSize"
+            "setFrame:", "setAutoresizingMask:", "setHidden:", "intrinsicContentSize"
         ]
         guard selectors.allSatisfy({ button.responds(to: NSSelectorFromString($0)) }),
               contentView.responds(to: NSSelectorFromString("addSubview:")) else {
             return nil
         }
 
-        let target = MacDefaultButton(action: action)
+        let target = MacDefaultButton(button: button, action: action)
         button.setValue(title, forKey: "title")
         button.setValue(pushBezel, forKey: "bezelStyle")
         button.setValue(largeControl, forKey: "controlSize")

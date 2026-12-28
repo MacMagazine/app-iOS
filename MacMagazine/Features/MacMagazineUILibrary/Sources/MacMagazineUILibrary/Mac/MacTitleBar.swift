@@ -13,9 +13,8 @@ enum MacTitleBar {
     }
 
     private static let titleHidden = 1
-    /// The empty toolbar lines the window buttons up with the navigation bar. The regular style is too tall:
-    /// the scroll edge effect always covers the original title bar height.
-    private static let compactToolbar = 4
+    /// The empty toolbar lines the window buttons up with the navigation bar.
+    private static let unifiedToolbar = 3
     private static let closeButton = 0
     private static let miniaturizeButton = 1
     private static let zoomButton = 2
@@ -143,7 +142,7 @@ private extension MacTitleBar {
 
         if let toolbarClass = NSClassFromString("NSToolbar") as? NSObject.Type {
             window.setValue(toolbarClass.init(), forKey: "toolbar")
-            window.setValue(compactToolbar, forKey: "toolbarStyle")
+            window.setValue(unifiedToolbar, forKey: "toolbarStyle")
         }
     }
 }

@@ -95,11 +95,12 @@ extension SceneDelegate {
 // MARK: - Mac -
 
 private extension SceneDelegate {
+    @discardableResult
     func showMacWindow<Content: View>(
         _ options: MacWindowOptions,
         onConfirm: (() -> Void)? = nil,
         @ViewBuilder content: (MacWindowState) -> Content
-    ) {
+    ) -> MacWindowState {
         let state = MacWindowState()
         state.onConfirm = onConfirm
         state.onActivate = { [weak self] in self?.useForMenu() }
@@ -107,6 +108,7 @@ private extension SceneDelegate {
         window?.rootViewController = controller
         window?.makeKeyAndVisible()
         controller.hideTitleBar(options: options)
+        return state
     }
 
     /// The app has a single main window on the Mac, but macOS can still ask for another one
@@ -138,11 +140,13 @@ private extension SceneDelegate {
         windowScene.sizeRestrictions?.maximumSize = SettingsWindow.size
         windowScene.windowingBehaviors?.isMiniaturizable = false
 
-        window = SettingsUIWindow(windowScene: windowScene)
-        showMacWindow(.settings, onConfirm: SettingsWindow.close) { state in
+        let window = SettingsUIWindow(windowScene: windowScene)
+        self.window = window
+        let state = showMacWindow(.settings, onConfirm: SettingsWindow.close) { state in
             SettingsWindowView(viewModel: viewModel)
                 .environment(\.macWindowState, state)
         }
+        window.onSheetChange = { [weak state] in state?.hasSheet = $0 }
     }
 
     func replaceWithMainWindow(_ session: UISceneSession) {

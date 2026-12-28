@@ -55,6 +55,8 @@ enum SettingsWindow {
 final class SettingsUIWindow: UIWindow {
     static let barColor = UIColor.systemGroupedBackground
 
+    var onSheetChange: ((Bool) -> Void)?
+
     override init(windowScene: UIWindowScene) {
         super.init(windowScene: windowScene)
 
@@ -69,6 +71,29 @@ final class SettingsUIWindow: UIWindow {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
+
+    override func didAddSubview(_ subview: UIView) {
+        super.didAddSubview(subview)
+        notifySheetChange()
+    }
+
+    override func willRemoveSubview(_ subview: UIView) {
+        super.willRemoveSubview(subview)
+        notifySheetChange()
+    }
+
+    private func notifySheetChange() {
+        let sheet = rootViewController?.presentedViewController
+        if let sheet { alignTop(of: sheet) }
+        onSheetChange?(sheet.map { !$0.isBeingDismissed } ?? false)
+    }
+
+    /// The hidden title bar still counts as safe area, which only the root controller gives back.
+    private func alignTop(of sheet: UIViewController) {
+        guard [.fullScreen, .overFullScreen].contains(sheet.modalPresentationStyle),
+              let rootViewController else { return }
+        sheet.additionalSafeAreaInsets.top = rootViewController.additionalSafeAreaInsets.top
+    }
 }
 
 struct SettingsWindowView: View {

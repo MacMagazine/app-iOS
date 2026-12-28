@@ -19,7 +19,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
     private var favorite: Bool
     private var isSearching: Bool
     private var quantity: Int
-    private var density: CardDensity { .density(using: ContentScale.layoutWidth(for: cardWidth)) }
+    private var density: CardDensity { .density(using: ContentScale.layoutWidth(for: cardWidth - 2 * ContentMargin.extra(for: cardWidth))) }
 
     private let header: (() -> Header)?
     private let retryAction: (() -> Void)?
@@ -87,7 +87,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
                 }
             }
             .scrollPosition($scrollPosition)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .softTopEdgeEffect()
         }
         .contentWidth { value in
             cardWidth = value

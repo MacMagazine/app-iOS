@@ -27,6 +27,12 @@ public final class MacWindowState {
         didSet { hasNativeButton = nativeButton != nil }
     }
 
+    /// The default button is drawn over the whole window, so it has to leave while a sheet is open.
+    @ObservationIgnored
+    public var hasSheet = false {
+        didSet { nativeButton?.isHidden = hasSheet }
+    }
+
     @ObservationIgnored
     var fullScreen: MacFullScreen?
 

@@ -23,6 +23,7 @@ struct NewsView: View {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
                 .contentMargins(.top, 20, for: .scrollContent)
+                .macContentMargins()
                 .favoritesTitle(isVisible: favorite)
         }
         .toolbar(type: toolbarType,

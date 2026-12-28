@@ -35,7 +35,8 @@ struct SocialView: View {
                 .favoritesTitle(isVisible: isShowingFavorites)
         }
         .contentMargins(.top, 20, for: .scrollContent)
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .macContentMargins()
+        .softTopEdgeEffect()
         .navigation(shouldUseSidebar: shouldUseSidebar,
                     title: viewModel.social.rawValue)
         .favoritesFilterCommand(isOn: favorite, isAvailable: viewModel.social != .instagram) { toggleFavorites() }
