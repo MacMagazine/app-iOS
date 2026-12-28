@@ -38,6 +38,11 @@ public enum News: String, CaseIterable, Codable, Equatable {
     case rumors = "Rumores"
     case tutoriais = "Tutoriais"
 
+    /// Title of the screen that lists it.
+    public var title: String {
+        self == .all ? AppTabs.news.rawValue : rawValue
+    }
+
     public var icon: String {
         switch self {
         case .news: "megaphone"

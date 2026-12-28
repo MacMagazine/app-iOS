@@ -27,6 +27,7 @@ struct NewsView: View {
                 .favoritesTitle(isVisible: favorite)
         }
         .toolbar(type: toolbarType,
+                 title: shouldUseSidebar ? viewModel.news.title : AppTabs.news.rawValue,
                  menu: favoriteButton,
                  options: categoriesButton)
         .favoritesFilterCommand(isOn: favorite) { toggleFavorites() }
