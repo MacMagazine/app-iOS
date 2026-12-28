@@ -1,5 +1,6 @@
 import CoreGraphics
 @testable import MacMagazineUILibrary
+import SwiftUI
 import Testing
 
 @Suite("Mac window Tests")
@@ -118,5 +119,50 @@ struct MacWindowTests {
         )
         #expect(frame.width == 120)
         #expect(frame.maxX == 380)
+    }
+
+    @Test("Tool tips should follow the scale of the window in both coordinate systems", arguments: [
+        (false, CGRect(x: 77, y: 1_001, width: 38.5, height: 38.5)),
+        (true, CGRect(x: 77, y: 38.5, width: 38.5, height: 38.5))
+    ])
+    func toolTipArea(isFlipped: Bool, expected: CGRect) {
+        let area = MacToolTips.appKitRect(
+            of: CGRect(x: 100, y: 50, width: 50, height: 50),
+            in: CGSize(width: 2_000, height: 1_400),
+            contentSize: CGSize(width: 1_540, height: 1_078),
+            isFlipped: isFlipped
+        )
+
+        #expect(abs(area.minX - expected.minX) < 0.01)
+        #expect(abs(area.minY - expected.minY) < 0.01)
+        #expect(abs(area.width - expected.width) < 0.01)
+        #expect(abs(area.height - expected.height) < 0.01)
+    }
+
+    @Test("A window without size should not produce a tool tip area")
+    func toolTipAreaWithoutWindow() {
+        let area = MacToolTips.appKitRect(
+            of: CGRect(x: 0, y: 0, width: 10, height: 10),
+            in: .zero,
+            contentSize: .zero,
+            isFlipped: false
+        )
+
+        #expect(area == .zero)
+    }
+
+    @Test("Only the main window should have the material of the sidebar")
+    func sidebarMaterial() {
+        #expect(MacWindowOptions.main.hasSidebar)
+        #expect(!MacWindowOptions.settings.hasSidebar)
+    }
+
+    @Test("The Mac window should have a theme of its own only when the app does", arguments: [
+        (ColorScheme.light, "NSAppearanceNameAqua"),
+        (ColorScheme.dark, "NSAppearanceNameDarkAqua"),
+        (nil, nil)
+    ])
+    func windowTheme(colorScheme: ColorScheme?, expected: String?) {
+        #expect(MacAppearance.name(for: colorScheme) == expected)
     }
 }

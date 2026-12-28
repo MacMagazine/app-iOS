@@ -6,17 +6,20 @@ public struct MacWindowOptions: Sendable {
     let title: String?
     let showsButtons: Bool
     let opensProportionalToScreen: Bool
+    let hasSidebar: Bool
 
     public static let main = MacWindowOptions(
         name: "MacMagazineMain",
         title: nil,
         showsButtons: true,
-        opensProportionalToScreen: true
+        opensProportionalToScreen: true,
+        hasSidebar: true
     )
     public static let settings = MacWindowOptions(
         name: "MacMagazineSettingsWindow",
         title: "Ajustes",
         showsButtons: false,
-        opensProportionalToScreen: false
+        opensProportionalToScreen: false,
+        hasSidebar: false
     )
 }

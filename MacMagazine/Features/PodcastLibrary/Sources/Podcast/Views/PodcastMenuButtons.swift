@@ -20,15 +20,15 @@ public struct PodcastMenuButtons: View {
 
         Divider()
 
-        Button("Avançar 15 Segundos") { player?.skip(by: Self.skipInterval) }
+        Button("Avançar 15 segundos") { player?.skip(by: Self.skipInterval) }
             .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
             .disabled(isUnavailable)
-        Button("Retroceder 15 Segundos") { player?.skip(by: -Self.skipInterval) }
+        Button("Retroceder 15 segundos") { player?.skip(by: -Self.skipInterval) }
             .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
             .disabled(isUnavailable)
-        Button("Próximo Capítulo") { player?.toNextChapter() }
+        Button("Próximo capítulo") { player?.toNextChapter() }
             .disabled(isUnavailable || player?.chapters.isEmpty == true)
-        Button("Capítulo Anterior") { player?.toPreviousChapter() }
+        Button("Capítulo anterior") { player?.toPreviousChapter() }
             .disabled(isUnavailable || player?.chapters.isEmpty == true)
 
         Divider()

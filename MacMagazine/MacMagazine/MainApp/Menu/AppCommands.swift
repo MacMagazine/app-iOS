@@ -37,9 +37,7 @@ struct AppCommands: Commands {
             PodcastMenuButtons(player: target?.player)
         }
         CommandGroup(replacing: .help) {
-            if let url = URL(string: "https://macmagazine.com.br") {
-                Link("MacMagazine na Web", destination: url)
-            }
+            HelpMenuButtons()
         }
     }
 
@@ -179,7 +177,7 @@ private struct PostButtons: View {
         Button("Copiar Link") { UIPasteboard.general.url = url }
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(url == nil)
-        Button("Abrir no Navegador") {
+        Button("Abrir no navegador") {
             if let url { UIApplication.shared.open(url) }
         }
         .keyboardShortcut("o", modifiers: [.command, .shift])

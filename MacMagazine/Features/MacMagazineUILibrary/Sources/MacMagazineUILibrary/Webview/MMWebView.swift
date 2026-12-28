@@ -119,7 +119,7 @@ private extension MMWebView {
     func applyZoom() {
         guard ContentZoom.isAvailable, let page else { return }
         Task {
-            _ = try? await page.callJavaScript(MMWebViewUserScripts.zoomSource(level: zoom.level))
+            _ = try? await page.callJavaScript(MMWebViewUserScripts.zoomSource(level: ContentScale.factor))
         }
     }
 
@@ -187,7 +187,7 @@ private extension MMWebView {
         let contentController = configuration.userContentController
 
         if ContentZoom.isAvailable {
-            contentController.addUserScript(MMWebViewUserScripts.zoom(level: zoom.level))
+            contentController.addUserScript(MMWebViewUserScripts.zoom(level: ContentScale.factor))
         }
         contentController.addUserScript(MMWebViewUserScripts.hideSiteHeader)
         contentController.addUserScript(MMWebViewUserScripts.disableGallery)

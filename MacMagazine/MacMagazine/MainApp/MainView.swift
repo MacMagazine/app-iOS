@@ -15,7 +15,7 @@ struct MainView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.iPad) private var iPad
-    @Environment(\.theme) private var theme: ThemeColor
+    @Environment(\.theme) var theme: ThemeColor
     @Environment(\.macWindowState) private var macWindowState
     @Environment(MainViewModel.self) var viewModel
 

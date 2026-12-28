@@ -31,9 +31,31 @@ public final class MacWindowState {
     var fullScreen: MacFullScreen?
 
     @ObservationIgnored
+    var toolTips: MacToolTips?
+
+    /// The theme chosen in the app, if any.
+    @ObservationIgnored
+    var colorScheme: ColorScheme? {
+        didSet { applyColorScheme() }
+    }
+
+    @ObservationIgnored
+    weak var macWindow: NSObject? {
+        didSet { applyColorScheme() }
+    }
+
+    @ObservationIgnored
+    var showsSidebarMaterial = false
+
+    @ObservationIgnored
     var onChange: (() -> Void)?
 
     public init() {}
+
+    private func applyColorScheme() {
+        guard let macWindow else { return }
+        MacAppearance.apply(colorScheme, to: macWindow)
+    }
 }
 
 public extension EnvironmentValues {

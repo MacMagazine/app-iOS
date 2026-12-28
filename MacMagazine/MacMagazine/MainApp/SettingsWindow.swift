@@ -98,7 +98,7 @@ struct SettingsWindowView: View {
         .environment(\.removeAds, viewModel.settingsViewModel.removeAds)
         .environment(\.horizontalSizeClass, .regular)
         .environmentObject(viewModel.analytics)
-        .preferredColorScheme(viewModel.settingsViewModel.colorSchema)
+        .windowColorScheme(viewModel.settingsViewModel.colorSchema)
     }
 }
 

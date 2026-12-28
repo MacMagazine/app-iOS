@@ -10,6 +10,7 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
         super.init(rootView: rootView)
         state.onChange = { [weak self] in
             self?.updateTopInset(animated: true)
+            self?.view.setNeedsLayout()
         }
     }
 
@@ -28,10 +29,15 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
                 return
             }
             state.fullScreen = MacFullScreen(window: macWindow)
+            state.toolTips = MacToolTips(window: window, macWindow: macWindow)
+            state.macWindow = macWindow
+            if options.hasSidebar {
+                state.showsSidebarMaterial = MacSidebarMaterial.show(in: macWindow)
+                view.setNeedsLayout()
+            }
 
             guard let onConfirm = state.onConfirm else { return }
             state.nativeButton = MacDefaultButton.add(titled: "OK", to: macWindow, action: onConfirm)
-            state.nativeButton?.follow(traitCollection.userInterfaceStyle)
         }
     }
 
@@ -42,9 +48,12 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
                 controller.state.onActivate?()
             }
         }
-        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: Self, _) in
-            controller.state.nativeButton?.follow(controller.traitCollection.userInterfaceStyle)
-        }
+    }
+
+    /// The split view comes and goes with the layout, always opaque at first.
+    override public func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if state.showsSidebarMaterial { MacSidebarMaterial.uncover(in: self) }
     }
 
     override public func viewSafeAreaInsetsDidChange() {

@@ -14,25 +14,10 @@ final class MacDefaultButton: NSObject {
     /// The button stays by the trailing and bottom edges: flexible left margin and, by default, bottom-up y axis.
     private static let flexibleLeadingMargin = 1
 
-    private let button: NSObject
     private let action: () -> Void
 
-    private init(button: NSObject, action: @escaping () -> Void) {
-        self.button = button
+    private init(action: @escaping () -> Void) {
         self.action = action
-    }
-
-    /// The app can have its own theme, while AppKit follows the one of the system.
-    func follow(_ style: UIUserInterfaceStyle) {
-        let selector = NSSelectorFromString("appearanceNamed:")
-        guard button.responds(to: NSSelectorFromString("setAppearance:")),
-              let appearanceClass = NSClassFromString("NSAppearance") as? NSObject.Type,
-              appearanceClass.responds(to: selector) else {
-            return
-        }
-        let name = style == .dark ? "NSAppearanceNameDarkAqua" : "NSAppearanceNameAqua"
-        let appearance = appearanceClass.perform(selector, with: name)?.takeUnretainedValue()
-        button.setValue(appearance, forKey: "appearance")
     }
 
     /// The returned object has to be kept while the window is open: AppKit does not retain targets.
@@ -53,7 +38,7 @@ final class MacDefaultButton: NSObject {
             return nil
         }
 
-        let target = MacDefaultButton(button: button, action: action)
+        let target = MacDefaultButton(action: action)
         button.setValue(title, forKey: "title")
         button.setValue(pushBezel, forKey: "bezelStyle")
         button.setValue(largeControl, forKey: "controlSize")

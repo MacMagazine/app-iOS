@@ -5,6 +5,7 @@ import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
+import UIComponentsLibrary
 import VideosLibrary
 
 extension MainView {
@@ -85,7 +86,8 @@ extension MainView {
 @MainActor
 private enum SidebarMetrics {
     static let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
-    static let macRowHeight: CGFloat = 36
+    static let macRowHeight: CGFloat = 41.5
+    static let macWidth: CGFloat = 360
     static let selectionRadius: CGFloat = isOnMac ? 10 : 18
 }
 
@@ -104,9 +106,18 @@ private extension View {
     @ViewBuilder
     func macSidebarRow() -> some View {
         if SidebarMetrics.isOnMac {
-            listRowInsets(EdgeInsets(top: 0, leading: 14, bottom: 0, trailing: 8))
+            listRowInsets(EdgeInsets(top: 0, leading: 26, bottom: 0, trailing: 8))
         } else {
             padding(.leading)
+        }
+    }
+
+    @ViewBuilder
+    func macSidebarIcon(_ color: Color?) -> some View {
+        if SidebarMetrics.isOnMac, let color {
+            foregroundStyle(color)
+        } else {
+            self
         }
     }
 
@@ -114,7 +125,7 @@ private extension View {
     @ViewBuilder
     func macSidebarWidth() -> some View {
         if ProcessInfo.processInfo.isiOSAppOnMac {
-            navigationSplitViewColumnWidth(340)
+            navigationSplitViewColumnWidth(SidebarMetrics.macWidth)
         } else {
             self
         }
@@ -153,13 +164,21 @@ private extension MainView {
         title: String,
         icon: String
     ) -> some View {
-        Button(title, systemImage: icon) {
+        let isSelected = areEqual(navigationState.selectedItem, destination)
+
+        return Button {
             process(destination)
+        } label: {
+            Label {
+                Text(title).fontWeight(SidebarMetrics.isOnMac && isSelected ? .semibold : nil)
+            } icon: {
+                Image(systemName: icon).macSidebarIcon(theme.button.primary.color)
+            }
         }
         .listRowBackground(
             RoundedRectangle(cornerRadius: SidebarMetrics.selectionRadius)
                 .fill(
-                    areEqual(navigationState.selectedItem, destination) ? Color.accentColor.opacity(0.2) : Color.clear
+                    isSelected ? Color.accentColor.opacity(0.2) : Color.clear
                 )
         )
     }

@@ -1,6 +1,7 @@
 import AnalyticsLibrary
 import LoggerLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import OnboardingLibrary
 import PodcastLibrary
 import SearchLibrary
@@ -139,6 +140,6 @@ private extension SceneView {
             .environment(\.highlightPostRead, viewModel.settingsViewModel.highlightPostRead)
             .environment(viewModel.sessionState)
             .environmentObject(viewModel.analytics)
-            .preferredColorScheme(viewModel.settingsViewModel.colorSchema)
+            .windowColorScheme(viewModel.settingsViewModel.colorSchema)
     }
 }
