@@ -31,6 +31,7 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
             }
             state.fullScreen = MacFullScreen(window: macWindow)
             state.toolTips = MacToolTips(window: window, macWindow: macWindow)
+            state.videoPlayer = MacVideoPlayer(windowScene: window.windowScene)
             state.macWindow = macWindow
             if options.hasSidebar {
                 state.showsSidebarMaterial = MacSidebarMaterial.show(in: macWindow)

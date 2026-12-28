@@ -61,6 +61,9 @@ public final class MacWindowState {
     @ObservationIgnored
     var toolTips: MacToolTips?
 
+    @ObservationIgnored
+    var videoPlayer: MacVideoPlayer?
+
     /// The theme chosen in the app, if any.
     @ObservationIgnored
     var colorScheme: ColorScheme? {
