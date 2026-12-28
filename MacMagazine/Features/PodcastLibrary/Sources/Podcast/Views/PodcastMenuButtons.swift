@@ -15,7 +15,7 @@ public struct PodcastMenuButtons: View {
 
     public var body: some View {
         Button(player?.isPlaying == true ? "Pausar" : "Reproduzir") { player?.togglePlayPause() }
-            .keyboardShortcut("p", modifiers: [.command, .option])
+            .keyboardShortcut(.space, modifiers: [])
             .disabled(isUnavailable)
 
         Divider()

@@ -104,30 +104,39 @@ private struct ZoomButtons: View {
 private struct SectionButtons: View {
     let target: MenuTarget?
 
-    private var news: [News] { target?.viewModel.settingsViewModel.news ?? [] }
-    private var social: [Social] { target?.viewModel.settingsViewModel.social ?? [] }
+    private var settings: SettingsViewModel? { target?.viewModel.settingsViewModel }
+    private var tabs: [AppTabs] { (settings?.tabs ?? []).filter { !items(of: $0).isEmpty } }
 
     var body: some View {
         Button("Voltar") { target?.content.page.current?.goBack?() }
             .keyboardShortcut("[")
             .disabled(target?.content.page.current?.goBack == nil)
 
-        Divider()
-
-        ForEach(Array(news.enumerated()), id: \.element) { index, section in
-            item(section.rawValue, destination: section, position: index + 1)
-        }
-
-        Divider()
-
-        ForEach(Array(social.enumerated()), id: \.element) { index, section in
-            item(section.rawValue, destination: section, position: news.count + index + 1)
+        ForEach(tabs, id: \.self) { tab in
+            Section(tab.rawValue) {
+                ForEach(Array(items(of: tab).enumerated()), id: \.element.title) { index, element in
+                    item(element.title, destination: element.destination, position: firstPosition(of: tab) + index)
+                }
+            }
         }
 
         if target?.viewModel.settingsViewModel.isLive == true {
             Divider()
             item(AppTabs.live.rawValue, destination: AppTabs.live, position: nil)
         }
+    }
+
+    /// Same order as the sidebar, which people can change in the settings.
+    private func items(of tab: AppTabs) -> [(title: String, destination: any CaseIterable & Equatable)] {
+        switch tab {
+        case .news: (settings?.news ?? []).map { ($0.rawValue, $0) }
+        case .social: (settings?.social ?? []).map { ($0.rawValue, $0) }
+        default: []
+        }
+    }
+
+    private func firstPosition(of tab: AppTabs) -> Int {
+        tabs.prefix { $0 != tab }.reduce(1) { $0 + items(of: $1).count }
     }
 
     private func item(
@@ -140,14 +149,6 @@ private struct SectionButtons: View {
             set: { _ in target?.navigate?(destination) }
         ))
         .keyboardShortcut(MenuShortcut.section(at: position))
-    }
-}
-
-enum MenuShortcut {
-    /// Only nine sections fit the number keys: ⌘0 is the actual size zoom.
-    static func section(at position: Int?) -> KeyboardShortcut? {
-        guard let position, (1...9).contains(position) else { return nil }
-        return KeyboardShortcut(KeyEquivalent(Character("\(position)")))
     }
 }
 
