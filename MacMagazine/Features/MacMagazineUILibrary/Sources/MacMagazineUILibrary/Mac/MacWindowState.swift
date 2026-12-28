@@ -19,12 +19,34 @@ public final class MacWindowState {
     @ObservationIgnored
     public var onConfirm: (() -> Void)?
 
+    /// Called with the height that shows the whole content, button included, without scrolling.
+    @ObservationIgnored
+    public var onFittingHeightChange: ((CGFloat) -> Void)?
+
     /// Whether macOS draws the default button, so the content only has to leave room for it.
-    public internal(set) var hasNativeButton = false
+    var hasNativeButton = false
+
+    /// Whether macOS could not draw the default button, so the content has to show its own.
+    public internal(set) var needsButton = false
 
     @ObservationIgnored
     var nativeButton: MacDefaultButton? {
-        didSet { hasNativeButton = nativeButton != nil }
+        didSet {
+            hasNativeButton = nativeButton != nil
+            nativeButton?.contentEnd = contentEnd
+            nativeButton?.tint = defaultButtonTint
+        }
+    }
+
+    @ObservationIgnored
+    public var defaultButtonTint: UIColor? {
+        didSet { nativeButton?.tint = defaultButtonTint }
+    }
+
+    /// Where the content ends, from the top of the window. The default button is right above it.
+    @ObservationIgnored
+    var contentEnd: CGFloat = 0 {
+        didSet { nativeButton?.contentEnd = contentEnd }
     }
 
     /// The default button is drawn over the whole window, so it has to leave while a sheet is open.

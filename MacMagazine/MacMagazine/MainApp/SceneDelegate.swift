@@ -2,6 +2,7 @@ import LoggerLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
+import UIComponentsLibrary
 import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -136,8 +137,7 @@ private extension SceneDelegate {
         self.viewModel = viewModel
         SettingsWindow.markAsSettings(windowScene.session)
 
-        windowScene.sizeRestrictions?.minimumSize = SettingsWindow.size
-        windowScene.sizeRestrictions?.maximumSize = SettingsWindow.size
+        SettingsWindow.open(windowScene)
         windowScene.windowingBehaviors?.isMiniaturizable = false
 
         let window = SettingsUIWindow(windowScene: windowScene)
@@ -146,15 +146,18 @@ private extension SceneDelegate {
             SettingsWindowView(viewModel: viewModel)
                 .environment(\.macWindowState, state)
         }
+        state.onFittingHeightChange = { [weak windowScene] height in
+            guard let windowScene else { return }
+            SettingsWindow.fit(windowScene, to: height)
+        }
+        state.defaultButtonTint = viewModel.theme.button.primary.color.map(UIColor.init)
         window.onSheetChange = { [weak state] in state?.hasSheet = $0 }
     }
 
     func replaceWithMainWindow(_ session: UISceneSession) {
-        let application = UIApplication.shared
-        if application.openSessions.count == 1 {
-            application.activateSceneSession(for: UISceneSessionActivationRequest(role: .windowApplication))
-        }
-        application.requestSceneSessionDestruction(session, options: nil)
+        SettingsWindow.markAsSettings(session)
+        SettingsWindow.openMainWindow()
+        UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
     }
 }
 

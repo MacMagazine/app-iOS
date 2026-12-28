@@ -26,6 +26,7 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
         let opening = MacOpeningWindow(options: options)
         Task {
             guard let macWindow = await MacTitleBar.hide(in: window, opening: opening, options: options) else {
+                state.needsButton = state.onConfirm != nil
                 return
             }
             state.fullScreen = MacFullScreen(window: macWindow)
@@ -37,7 +38,13 @@ public final class MacHostingController<Content: View>: UIHostingController<Cont
             }
 
             guard let onConfirm = state.onConfirm else { return }
-            state.nativeButton = MacDefaultButton.add(titled: "OK", to: macWindow, action: onConfirm)
+            state.nativeButton = MacDefaultButton.add(
+                titled: "OK",
+                to: window,
+                macWindow: macWindow,
+                action: onConfirm
+            )
+            state.needsButton = state.nativeButton == nil
         }
     }
 

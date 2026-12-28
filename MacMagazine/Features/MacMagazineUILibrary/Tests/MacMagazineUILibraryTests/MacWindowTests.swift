@@ -107,15 +107,19 @@ struct MacWindowTests {
         #expect(changes == 2)
     }
 
-    @Test("The default button should sit in the bottom trailing corner in both coordinate systems", arguments: [
-        (false, CGFloat(20)),
-        (true, CGFloat(550))
+    @Test("The default button should be after the content in both coordinate systems", arguments: [
+        (false, CGFloat(600), CGFloat(20)),
+        (true, CGFloat(600), CGFloat(550)),
+        (false, CGFloat(700), CGFloat(-80)),
+        (true, CGFloat(700), CGFloat(650)),
+        (false, CGFloat(500), CGFloat(120))
     ])
-    func defaultButtonFrame(isFlipped: Bool, expectedY: CGFloat) {
+    func defaultButtonFrame(isFlipped: Bool, contentEnd: CGFloat, expectedY: CGFloat) {
         let frame = MacDefaultButton.frame(
             for: CGSize(width: 50, height: 30),
             in: CGRect(x: 0, y: 0, width: 400, height: 600),
-            isFlipped: isFlipped
+            isFlipped: isFlipped,
+            contentEnd: contentEnd
         )
         #expect(frame == CGRect(x: 304, y: expectedY, width: 76, height: 30))
     }
@@ -125,10 +129,39 @@ struct MacWindowTests {
         let frame = MacDefaultButton.frame(
             for: CGSize(width: 120, height: 30),
             in: CGRect(x: 0, y: 0, width: 400, height: 600),
-            isFlipped: false
+            isFlipped: false,
+            contentEnd: 600
         )
         #expect(frame.width == 120)
         #expect(frame.maxX == 380)
+    }
+
+    @Test("The end of the content should move up while scrolling, whatever the height of the window", arguments: [
+        (CGFloat(-50), CGFloat(600), CGFloat(1_116)),
+        (CGFloat(466), CGFloat(600), CGFloat(600)),
+        (CGFloat(-50), CGFloat(300), CGFloat(1_116))
+    ])
+    func visibleEnd(offset: CGFloat, containerHeight: CGFloat, expected: CGFloat) {
+        let geometry = ScrollGeometry(
+            contentOffset: CGPoint(x: 0, y: offset),
+            contentSize: CGSize(width: 400, height: 1_000),
+            contentInsets: EdgeInsets(top: 50, leading: 0, bottom: 66, trailing: 0),
+            containerSize: CGSize(width: 400, height: containerHeight)
+        )
+        #expect(geometry.visibleEnd == expected)
+    }
+
+    @Test("Fitting height should add the insets, whatever the scroll position and the current height", arguments: [
+        (CGFloat(-50), CGFloat(600)), (CGFloat(200), CGFloat(300))
+    ])
+    func fittingHeight(offset: CGFloat, containerHeight: CGFloat) {
+        let geometry = ScrollGeometry(
+            contentOffset: CGPoint(x: 0, y: offset),
+            contentSize: CGSize(width: 400, height: 700.5),
+            contentInsets: EdgeInsets(top: 50, leading: 0, bottom: 66, trailing: 0),
+            containerSize: CGSize(width: 400, height: containerHeight)
+        )
+        #expect(geometry.fittingHeight == 817)
     }
 
     @Test("Tool tips should follow the scale of the window in both coordinate systems", arguments: [

@@ -11,12 +11,42 @@ import UIKit
 /// The separate settings window shown when the app runs on a Mac.
 @MainActor
 enum SettingsWindow {
-    static let size = CGSize(width: 620, height: 850)
+    private static let width: CGFloat = 620
+    private static let initialHeight: CGFloat = 792
+    /// macOS draws iPad apps at 77% and rounds the window down, which would leave the content a point to scroll.
+    private static let macScale: CGFloat = 0.77
+    private static let roundingMargin: CGFloat = 2
+    private static let heightKey = "settingsWindowHeight"
+
+    /// Opens with the height of the last time, so that the window does not change size in sight.
+    static func open(_ windowScene: UIWindowScene) {
+        let height = UserDefaults.standard.double(forKey: heightKey)
+        resize(windowScene, to: height > 0 ? height : initialHeight)
+    }
+
+    static func fit(_ windowScene: UIWindowScene, to height: CGFloat) {
+        UserDefaults.standard.set(Double(height), forKey: heightKey)
+        resize(windowScene, to: height)
+    }
+
+    /// The content scrolls when a small screen does not leave room for all of it.
+    private static func resize(_ windowScene: UIWindowScene, to height: CGFloat) {
+        let availableHeight = windowScene.screen.bounds.height * 0.85 / macScale
+        let size = CGSize(width: width, height: min(height + roundingMargin, availableHeight))
+        windowScene.sizeRestrictions?.minimumSize = size
+        windowScene.sizeRestrictions?.maximumSize = size
+    }
 
     private static let activityType = "com.brit.macmagazine.settings"
     private static let sessionKey = "isSettingsWindow"
 
+    /// Settings change the main window, so without it that is the one that opens.
     static func open() {
+        guard AppMenu.shared.target != nil else {
+            openMainWindow()
+            return
+        }
+
         let request = if let session = UIApplication.shared.openSessions.first(where: isSettings) {
             UISceneSessionActivationRequest(session: session)
         } else {
@@ -26,9 +56,16 @@ enum SettingsWindow {
             )
         }
 
-        UIApplication.shared.activateSceneSession(for: request) { error in
-            Logger(category: "MacMagazineV5").error(error.localizedDescription)
+        activate(request)
+    }
+
+    static func openMainWindow() {
+        let request = if let session = UIApplication.shared.openSessions.first(where: { !isSettings($0) }) {
+            UISceneSessionActivationRequest(session: session)
+        } else {
+            UISceneSessionActivationRequest(role: .windowApplication)
         }
+        activate(request)
     }
 
     static func close() {
@@ -46,14 +83,22 @@ enum SettingsWindow {
         session.userInfo = [sessionKey: true]
     }
 
+    private static func activate(_ request: UISceneSessionActivationRequest) {
+        UIApplication.shared.activateSceneSession(for: request) { error in
+            Logger(category: "MacMagazineV5").error(error.localizedDescription)
+        }
+    }
+
     private static func isSettings(_ session: UISceneSession) -> Bool {
         session.userInfo?[sessionKey] as? Bool == true
     }
 }
 
-/// Paints the title bar like the lists below it, so that the whole window has a single color.
+/// Paints the title bar like the lists below it, with a line in between only while they are scrolled.
 final class SettingsUIWindow: UIWindow {
     static let barColor = UIColor.systemGroupedBackground
+    /// The line is so thin on a Mac that the color of separators would hardly be seen.
+    private static let lineColor = UIColor.secondaryLabel
 
     var onSheetChange: ((Bool) -> Void)?
 
@@ -65,8 +110,11 @@ final class SettingsUIWindow: UIWindow {
         appearance.backgroundColor = Self.barColor
         appearance.shadowColor = .clear
         let navigationBar = UINavigationBar.appearance(whenContainedInInstancesOf: [Self.self])
-        navigationBar.standardAppearance = appearance
         navigationBar.scrollEdgeAppearance = appearance
+
+        let scrolledAppearance = UINavigationBarAppearance(barAppearance: appearance)
+        scrolledAppearance.shadowColor = Self.lineColor
+        navigationBar.standardAppearance = scrolledAppearance
     }
 
     @available(*, unavailable)
@@ -101,8 +149,6 @@ struct SettingsWindowView: View {
 
     @Environment(\.macWindowState) private var windowState
 
-    private var hasNativeButton: Bool { windowState?.hasNativeButton == true }
-
     var body: some View {
         VStack(spacing: 0) {
             NavigationStack {
@@ -110,7 +156,7 @@ struct SettingsWindowView: View {
                     .navigationBarTitleDisplayMode(.inline)
             }
             .scrollEdgeEffectHidden()
-            footer
+            if windowState?.needsButton == true { footer }
         }
         .background(Color(SettingsUIWindow.barColor), ignoresSafeAreaEdges: .all)
         .background { closeWithEscape }
@@ -137,13 +183,10 @@ private extension SettingsWindowView {
             }
             .buttonStyle(.borderedProminent)
             .tint(viewModel.theme.button.primary.color)
-            .keyboardShortcut(hasNativeButton ? nil : .defaultAction)
+            .keyboardShortcut(.defaultAction)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
-        .opacity(hasNativeButton ? 0 : 1)
-        .allowsHitTesting(!hasNativeButton)
-        .accessibilityHidden(hasNativeButton)
     }
 
     var closeWithEscape: some View {

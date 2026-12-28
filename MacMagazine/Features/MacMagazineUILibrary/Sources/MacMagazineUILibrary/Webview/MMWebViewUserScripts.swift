@@ -48,6 +48,31 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// Unlike the font size of `zoomSource`, the scale of the page also reaches content embedded from other
+    /// sites. Leaving the width out makes the page fit the space that is left at that scale.
+    static func pageScaleSource(level: CGFloat) -> String {
+        """
+        (function() {
+          var viewport = document.querySelector('meta[name="viewport"]');
+          if (!viewport) {
+            viewport = document.createElement('meta');
+            viewport.name = 'viewport';
+            document.head.appendChild(viewport);
+          }
+          viewport.content = 'initial-scale=\(level), minimum-scale=\(level), maximum-scale=\(level), user-scalable=no';
+        })();
+        """
+    }
+
+    @MainActor
+    static func pageScale(level: CGFloat) -> WKUserScript {
+        WKUserScript(
+            source: pageScaleSource(level: level),
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+    }
+
     @MainActor
     static var disableGallery: WKUserScript {
         WKUserScript(

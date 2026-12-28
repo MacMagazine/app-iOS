@@ -32,7 +32,7 @@ private extension AboutView {
 
             SocialNetworksView()
         }
-        .padding(.bottom)
+        .padding(.bottom, ProcessInfo.processInfo.isiOSAppOnMac ? 0 : nil)
     }
 }
 
