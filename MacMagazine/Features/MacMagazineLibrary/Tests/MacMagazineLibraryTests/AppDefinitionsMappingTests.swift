@@ -36,7 +36,7 @@ struct AppDefinitionsMappingTests {
     @Test("Should map each social section to its icon and analytics screen")
     func socialMappings() {
         #expect(Social.videos.icon == "play.tv")
-        #expect(Social.podcast.icon == "play.rectangle")
+        #expect(Social.podcast.icon == "microphone")
         #expect(Social.instagram.icon == "photo.stack")
         #expect(Social.videos.analyticsScreen.name == AnalyticsConstants.Screen.socialVideos.name)
         #expect(Social.podcast.analyticsScreen.name == AnalyticsConstants.Screen.socialPodcast.name)

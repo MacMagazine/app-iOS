@@ -59,7 +59,7 @@ public enum Social: String, CaseIterable, Codable, Equatable {
     public var icon: String {
         switch self {
         case .videos: "play.tv"
-        case .podcast: "play.rectangle"
+        case .podcast: "microphone"
         case .instagram: "photo.stack"
         }
     }
