@@ -9,6 +9,11 @@ enum OffersSection: String, CaseIterable {
     case posts = "Posts"
     case feed = "Feed"
 
+    /// Title of the screen that lists it.
+    var title: String {
+        self == .posts ? AppTabs.offers.rawValue : rawValue
+    }
+
     var icon: String {
         switch self {
         case .posts: "tag"
@@ -34,7 +39,7 @@ struct OffersView: View {
                 .contentMargins(.top, 20, for: .scrollContent)
         }
         .navigation(shouldUseSidebar: shouldUseSidebar,
-                    title: viewModel.offers.rawValue)
+                    title: viewModel.offers.title)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 if !shouldUseSidebar {
