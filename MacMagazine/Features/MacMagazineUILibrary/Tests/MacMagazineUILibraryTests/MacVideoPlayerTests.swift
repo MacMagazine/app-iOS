@@ -24,7 +24,7 @@ struct MacVideoPlayerTests {
     ])
     func insets(top: CGFloat) {
         window.top = top
-        window.addSubview(MacVideoInsetsView(player: player))
+        window.addSubview(MacVideoInsetsView(player: player) { .zero })
 
         #expect(player.additionalSafeAreaInsets.top == -top)
         #expect(controls.additionalSafeAreaInsets.top == top)
@@ -33,7 +33,7 @@ struct MacVideoPlayerTests {
     @Test("The video should stay in place when the controls make the row taller")
     func insetsFollowControls() {
         window.top = 85
-        let view = MacVideoInsetsView(player: player)
+        let view = MacVideoInsetsView(player: player) { .zero }
         window.addSubview(view)
 
         window.top = 105
@@ -41,6 +41,32 @@ struct MacVideoPlayerTests {
 
         #expect(player.additionalSafeAreaInsets.top == -105)
         #expect(controls.additionalSafeAreaInsets.top == 105)
+    }
+
+    @Test("The controls should stay next to the video, above and below", arguments: [
+        (CGSize(width: 1_600, height: 900), CGFloat(105), CGFloat(75.5)),
+        (CGSize(width: 1_600, height: 800), 141, 138),
+        (CGSize(width: 1_600, height: 1_100), 105, 0),
+        (CGSize(width: 900, height: 1_600), 105, 0),
+        (CGSize.zero, 105, 0)
+    ])
+    func controlsNextToVideo(videoSize: CGSize, top: CGFloat, bottom: CGFloat) {
+        window.top = 105
+        window.addSubview(MacVideoInsetsView(player: player) { videoSize })
+
+        #expect(controls.additionalSafeAreaInsets.top == top)
+        #expect(controls.additionalSafeAreaInsets.bottom == bottom)
+        #expect(player.additionalSafeAreaInsets.bottom == 0)
+    }
+
+    @Test("The controls should follow the video when the window is resized")
+    func controlsFollowWindowSize() {
+        window.addSubview(MacVideoInsetsView(player: player) { CGSize(width: 1_600, height: 900) })
+
+        window.frame.size.height = 1_125
+        window.layoutIfNeeded()
+
+        #expect(controls.additionalSafeAreaInsets.bottom == 0)
     }
 
     @Test("The player should be found inside the controllers of its window")

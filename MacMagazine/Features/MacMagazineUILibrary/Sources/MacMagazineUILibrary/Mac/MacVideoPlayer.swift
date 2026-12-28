@@ -4,7 +4,8 @@ import UIKit
 /// Centers the videos that fill the window on a Mac.
 ///
 /// The system player leaves out of the video the row of the window buttons, which even grows while the controls are
-/// visible. The video would sit too low and jump each time they come and go.
+/// visible. The video would sit too low and jump each time they come and go. The controls below it would stay at the
+/// bottom of the window, away from the video.
 @MainActor
 final class MacVideoPlayer {
     private static let retryInterval = Duration.milliseconds(10)
@@ -40,7 +41,10 @@ private extension MacVideoPlayer {
         guard window.windowScene == windowScene, let player = Self.player(in: window.rootViewController) else { return }
         for _ in 0..<Self.maximumAttempts {
             if let fullWindowPlayer = player.presentedViewController {
-                window.insertSubview(MacVideoInsetsView(player: fullWindowPlayer), at: 0)
+                let insetsView = MacVideoInsetsView(player: fullWindowPlayer) { [weak player] in
+                    player?.videoBounds.size ?? .zero
+                }
+                window.insertSubview(insetsView, at: 0)
                 return
             }
             guard (try? await Task.sleep(for: Self.retryInterval)) != nil else { return }

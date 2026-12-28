@@ -1,11 +1,17 @@
 import UIKit
 
-/// Follows the safe area of the window, taking it from the video and giving it back to the controls.
+/// Takes the safe area of the window from the video, and keeps the controls next to it, above and below.
 final class MacVideoInsetsView: UIView {
-    private weak var player: UIViewController?
+    /// The system's bars, with the margins it gives them and the same space between each one and the video.
+    private static let topControlsHeight: CGFloat = 59
+    private static let bottomControlsHeight: CGFloat = 62
 
-    init(player: UIViewController) {
+    private weak var player: UIViewController?
+    private let videoSize: () -> CGSize
+
+    init(player: UIViewController, videoSize: @escaping () -> CGSize) {
         self.player = player
+        self.videoSize = videoSize
         super.init(frame: .zero)
         isUserInteractionEnabled = false
     }
@@ -23,6 +29,11 @@ final class MacVideoInsetsView: UIView {
         updateInsets()
     }
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        updateInsets()
+    }
+
     override func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
         updateInsets()
@@ -33,7 +44,19 @@ private extension MacVideoInsetsView {
     func updateInsets() {
         guard let window, let player else { return }
         let top = window.safeAreaInsets.top
+        let barHeight = barHeight(in: window.bounds.size)
         player.additionalSafeAreaInsets.top = -top
-        player.children.forEach { $0.additionalSafeAreaInsets.top = top }
+        player.children.forEach {
+            $0.additionalSafeAreaInsets.top = max(top, barHeight - Self.topControlsHeight)
+            $0.additionalSafeAreaInsets.bottom = max(0, barHeight - Self.bottomControlsHeight)
+        }
+    }
+
+    /// The black bars above and below the video. Without room for the controls there, they go over the video.
+    func barHeight(in size: CGSize) -> CGFloat {
+        let videoSize = videoSize()
+        guard videoSize.width > 0, videoSize.height > 0 else { return 0 }
+        let scale = min(size.width / videoSize.width, size.height / videoSize.height)
+        return (size.height - videoSize.height * scale) / 2
     }
 }
