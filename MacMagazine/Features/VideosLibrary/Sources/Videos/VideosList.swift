@@ -17,6 +17,7 @@ struct VideosList: View {
                 scrollPosition: $scrollPosition
             )
             .modelContext(api.context)
+            .highDefinitionOnMac()
         } else {
             Videos(
                 card: card,
@@ -25,6 +26,7 @@ struct VideosList: View {
                 favorite: favorite,
                 search: search
             )
+            .highDefinitionOnMac()
         }
     }
 }
