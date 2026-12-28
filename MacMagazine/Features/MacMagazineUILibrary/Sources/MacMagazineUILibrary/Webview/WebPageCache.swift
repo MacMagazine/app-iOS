@@ -6,6 +6,7 @@ final class WebPageCache {
 
     private var cache: [String: WebPage] = [:]
     private var galleryHandlers: [String: GalleryStateMessageHandler] = [:]
+    private var loadedKeys: Set<String> = []
 
     private init() {}
 
@@ -40,12 +41,19 @@ final class WebPageCache {
         galleryHandlers[key]
     }
 
-    func hasPage(for key: String) -> Bool {
-        cache[key] != nil
+    /// A page is kept from the moment it is created, so it can still be blank if its first load was interrupted.
+    func isLoaded(for key: String) -> Bool {
+        loadedKeys.contains(key)
+    }
+
+    func markAsLoaded(for key: String) {
+        guard cache[key] != nil else { return }
+        loadedKeys.insert(key)
     }
 
     func removePage(for key: String) {
         cache.removeValue(forKey: key)
         galleryHandlers.removeValue(forKey: key)
+        loadedKeys.remove(key)
     }
 }

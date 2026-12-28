@@ -18,6 +18,7 @@ public struct MMWebView: View {
     @State private var galleryStateHandler = GalleryStateMessageHandler()
     @State private var isGalleryOpen = false
     @State private var reloadID = UUID()
+    @State private var hasLoaded = false
     @State private var appliedColorScheme: ColorScheme?
 
     private let zoom = ContentZoom.shared
@@ -64,12 +65,13 @@ public struct MMWebView: View {
                     }
                 }
         }
-        .sheet(isPresented: Binding(get: { !commentsURL.isEmpty },
-                                    set: { _ in commentsURL = "" })) {
+        .slidingSheet(isPresented: !commentsURL.isEmpty,
+                      size: DisqusSheet.size,
+                      onDismiss: { commentsURL = "" }, content: {
             DisqusSheet(commentsURL: commentsURL) {
                 commentsURL = ""
             }
-        }
+        })
         .sheet(isPresented: Binding(get: { walletPassURL != nil },
                                     set: { _ in walletPassURL = nil })) {
             if let walletPassURL {
@@ -89,7 +91,7 @@ public struct MMWebView: View {
                 applyColorScheme(colorScheme)
             }
         }
-        .refreshCommand { page?.reload() }
+        .refreshCommand { refresh() }
         .pageCommands(url: url, title: page?.title ?? "", goBack: isPresented ? { dismiss() } : nil)
         .onChange(of: zoom.level) { applyZoom() }
         .onChange(of: page?.isLoading) { _, isLoading in
@@ -101,6 +103,7 @@ public struct MMWebView: View {
             }
             isGalleryOpen = false
             page = nil
+            hasLoaded = false
             reloadID = UUID()
         }
     }
@@ -115,6 +118,15 @@ private extension MMWebView {
         page?.reload()
     }
 
+    /// There is nothing to reload in a page whose first load failed or was interrupted.
+    func refresh() {
+        if hasLoaded || cacheKey.map(WebPageCache.shared.isLoaded) == true {
+            page?.reload()
+        } else {
+            reloadID = UUID()
+        }
+    }
+
     /// The page can be cached or reloaded after the level changed, so its initial script is not enough.
     func applyZoom() {
         guard ContentZoom.isAvailable, let page else { return }
@@ -125,7 +137,7 @@ private extension MMWebView {
 
     func makeLoadAction() -> (@MainActor (WebPage) async throws -> Void)? {
         guard let cacheKey else { return urlLoadAction() }
-        if WebPageCache.shared.hasPage(for: cacheKey) {
+        if WebPageCache.shared.isLoaded(for: cacheKey) {
             return nil
         }
         return urlLoadAction()
@@ -136,6 +148,8 @@ private extension MMWebView {
             guard let url = self.url, let requestURL = URL(string: url) else { return }
             for try await event in page.load(URLRequest(url: requestURL)) {
                 if case .finished = event {
+                    hasLoaded = true
+                    if let cacheKey { WebPageCache.shared.markAsLoaded(for: cacheKey) }
                     try? await Task.sleep(for: .milliseconds(50))
                     return
                 }

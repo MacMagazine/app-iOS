@@ -5,6 +5,12 @@ import SwiftUI
 // MARK: - Disqus Sheet
 
 struct DisqusSheet: View {
+    /// The size the system gives to a form, times the zoom of the content, so that larger content does not get
+    /// less room.
+    static var size: CGSize {
+        CGSize(width: 620 * ContentScale.factor, height: 695 * ContentScale.factor)
+    }
+
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.iPad) private var iPad
 
@@ -35,12 +41,13 @@ struct DisqusSheet: View {
                     Button(action: { onDismiss() },
                            label: { Image(systemName: "xmark") })
                     .tint(.primary)
+                    .keyboardShortcut(loginURL == nil ? .cancelAction : nil)
                     .accessibilityLabel("Fechar")
                 }
             }
         }
         .presentationDragIndicator(iPad ? .hidden : .visible)
-        .presentationSizing(ContentScaledSizing(factor: ContentScale.factor))
+        .presentationSizing(.form)
         .task {
             configureNewWindowHandler()
             await setupPage()
