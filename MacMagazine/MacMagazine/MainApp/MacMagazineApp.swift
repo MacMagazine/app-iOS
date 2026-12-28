@@ -14,6 +14,10 @@ import SwiftUI
 struct MacMagazineApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
+    init() {
+        MacWindowRestoration.turnOff()
+    }
+
     var body: some Scene {
         WindowGroup {
             EmptyView()
