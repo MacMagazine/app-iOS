@@ -179,6 +179,32 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// The site pulls the caption over the photo with fixed margins, which only match its original text size.
+    static let captionOverPhotoSource = """
+        (function() {
+          var style = document.createElement('style');
+          style.innerHTML = `
+            .cs-entry__header .cs-entry__caption-text {
+              top: 10px !important;
+              transform: translateY(100%);
+            }
+            .cs-entry__header .cs-entry__caption-text + .cs-entry__post-media {
+              margin-top: 48px !important;
+            }
+          `;
+          document.head.appendChild(style);
+        })();
+        """
+
+    @MainActor
+    static var captionOverPhoto: WKUserScript {
+        WKUserScript(
+            source: captionOverPhotoSource,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+    }
+
     /// The margins of the site are the ones of a phone, too narrow for a window.
     @MainActor
     static var wideMargins: WKUserScript {
