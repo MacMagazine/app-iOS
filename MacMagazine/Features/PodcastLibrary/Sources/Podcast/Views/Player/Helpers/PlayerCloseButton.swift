@@ -6,13 +6,15 @@ import SwiftUI
 struct PlayerCloseButton: View {
     @Environment(\.iPad) private var iPad
 
+    /// Only one button on screen can own the Esc key: SwiftUI does not give it back once another one takes it.
+    var respondsToEscape = true
     let action: () -> Void
 
     var body: some View {
         if iPad {
             Button(action: action, label: { Image(systemName: "xmark") })
                 .tint(.primary)
-                .keyboardShortcut(.cancelAction)
+                .keyboardShortcut(respondsToEscape ? .cancelAction : nil)
                 .accessibilityLabel("Fechar")
                 .tooltip("Fechar")
                 .minimumTouchTarget()

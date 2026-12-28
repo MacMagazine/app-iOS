@@ -18,11 +18,12 @@ struct ExpandingPlayerModifier: ViewModifier {
             .onChange(of: manager.isFullscreen) { _, isFullscreen in
                 if isFullscreen { present(true) }
             }
-            .fullScreenCover(isPresented: $isPresented) {
+            .fullScreenCover(isPresented: $isPresented, onDismiss: { manager.isFullscreen = false }, content: {
                 ExpandingPlayerView(manager: manager, sourceFrame: sourceFrame) { present(false) }
                     .environmentObject(analytics)
                     .presentationBackground(.clear)
-            }
+                    .interactiveDismissDisabled()
+            })
     }
 
     private func present(_ value: Bool) {

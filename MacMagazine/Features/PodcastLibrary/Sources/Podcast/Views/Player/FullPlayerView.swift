@@ -206,12 +206,8 @@ struct FullPlayerView: View {
 
 private extension FullPlayerView {
     var closeButton: some View {
-        PlayerCloseButton {
-            if isShowingChapterDialog {
-                isShowingChapterDialog = false
-            } else {
-                playerManager.isFullscreen = false
-            }
+        PlayerCloseButton(respondsToEscape: !isShowingChapterDialog) {
+            playerManager.isFullscreen = false
         }
             .accessibilitySortPriority(PlayerAccessibilityPriority.closeButton)
     }
