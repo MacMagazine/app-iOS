@@ -23,6 +23,7 @@ enum PodcastBackgroundGradientStyle {
 // MARK: - Accessibility Sort Priority -
 
 enum PlayerAccessibilityPriority {
+    static let closeButton: Double = 13
     static let favoriteButton: Double = 12
     static let shareButton: Double = 11
     static let podcastTitle: Double = 10
@@ -41,6 +42,7 @@ enum PlayerAccessibilityPriority {
 
 struct FullPlayerView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
+    @Environment(\.iPad) private var iPad
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Bindable private var playerManager: PodcastPlayerManager
@@ -78,9 +80,10 @@ struct FullPlayerView: View {
                     backgroundGradientStyle: backgroundGradientStyle,
                     isShowingChapterDialog: $isShowingChapterDialog
                 )
-                .presentationDragIndicator(.visible)
+                .presentationDragIndicator(iPad ? .hidden : .visible)
                 .environmentObject(analytics)
             }
+            .presentationDragIndicator(iPad ? .hidden : .visible)
     }
 
     var player: some View {
@@ -124,6 +127,7 @@ struct FullPlayerView: View {
 
                     VStack(spacing: 20) {
                         HStack(spacing: 0) {
+                            closeButton
                             Spacer()
                             actions
                         }
@@ -146,6 +150,7 @@ struct FullPlayerView: View {
                 // Layout A - Vertical (iPhone portrait medium + iPad centered)
                 VStack(spacing: 16) {
                     HStack(spacing: 0) {
+                        closeButton
                         Spacer()
                         actions
                     }
@@ -171,6 +176,11 @@ struct FullPlayerView: View {
 }
 
 private extension FullPlayerView {
+    var closeButton: some View {
+        PlayerCloseButton { playerManager.isFullscreen = false }
+            .accessibilitySortPriority(PlayerAccessibilityPriority.closeButton)
+    }
+
     @ViewBuilder
     var actions: some View {
         if let podcast = playerManager.currentPodcast?.toCardContent(

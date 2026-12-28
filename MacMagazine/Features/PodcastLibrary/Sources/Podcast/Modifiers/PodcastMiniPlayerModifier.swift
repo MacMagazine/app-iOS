@@ -17,6 +17,8 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Namespace private var animation
 
+    @State private var bottomSafeArea: CGFloat = 0
+
     public init() {}
 
     public func body(content: Content) -> some View {
@@ -33,7 +35,9 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
                         .frame(height: 60)
                         .padding(.horizontal, 20)
                         .glassEffect(.regular)
+                        .padding(.bottom, MiniPlayerLayout.bottomPadding(forSafeArea: bottomSafeArea))
                     }
+                    .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomSafeArea = $0 }
                     .fullPlayerSheet(manager: manager, analytics: analytics)
             } else {
                 content
@@ -68,7 +72,6 @@ private extension View {
                 playerManager: manager,
                 backgroundGradientStyle: .fourTone
             )
-            .presentationDragIndicator(.visible)
             .environmentObject(analytics)
         }
     }
