@@ -213,6 +213,48 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// YouTube picks the resolution for the size of the player in the page, even when the video fills the screen.
+    /// Its size in pixels is made to match the resolution that suits the connection, asked again as the video plays.
+    @MainActor
+    static var youTubeResolution: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+                  // Without controls, the video is just part of the page's design.
+                  if (/[?&]controls=0(&|$)/.test(location.search)) return;
+
+                  var pixelRatio = window.devicePixelRatio;
+                  var width, askedAt;
+                  Object.defineProperty(window, 'devicePixelRatio', {
+                    configurable: true,
+                    get: function() {
+                      var videoWidth = Math.min(window.innerWidth, window.innerHeight * 16 / 9);
+                      return width && videoWidth ? width / videoWidth : pixelRatio;
+                    }
+                  });
+
+                  function update() {
+                    askedAt = Date.now();
+                    window.webkit.messageHandlers.\(VideoResolutionMessageHandler.handlerName).postMessage(null).then(function(value) {
+                      if (value === width) return;
+                      width = value;
+                      window.dispatchEvent(new Event('resize'));
+                    });
+                  }
+
+                  update();
+                  document.addEventListener('loadstart', update, true);
+                  document.addEventListener('timeupdate', function() {
+                    if (Date.now() - askedAt > 5000) update();
+                  }, true);
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+
     #if targetEnvironment(simulator)
     /// The simulator claims to play AV1 and VP9, but has no decoder for AV1 and freezes when a VP9 video
     /// starts from the middle. Without them, YouTube sends H.264, which plays.

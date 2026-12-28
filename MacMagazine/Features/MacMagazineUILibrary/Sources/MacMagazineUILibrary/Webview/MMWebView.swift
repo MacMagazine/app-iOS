@@ -175,6 +175,7 @@ private extension MMWebView {
         contentController.addUserScript(MMWebViewUserScripts.removeBackToBlog)
         contentController.addUserScript(MMWebViewUserScripts.galleryStateObserver)
         contentController.addUserScript(MMWebViewUserScripts.optionalYouTubeCaptions)
+        VideoResolutionMessageHandler.shared.install(on: contentController)
         #if targetEnvironment(simulator)
         contentController.addUserScript(MMWebViewUserScripts.hideUnplayableCodecs)
         #endif

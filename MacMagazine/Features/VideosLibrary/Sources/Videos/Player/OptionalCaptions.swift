@@ -18,14 +18,15 @@ enum OptionalCaptions {
 // MARK: - View -
 
 public extension View {
-    /// Apply to views that contain the YouTube player, so captions can be turned on and off and resumed
-    /// videos do not freeze.
+    /// Apply to views that contain the YouTube player, so captions can be turned on and off, resumed
+    /// videos do not freeze and the resolution suits the connection.
     func optionalCaptions() -> some View {
         background(YouTubePlayerProbe { probe in
             probe.window?.youTubePlayers.forEach { player in
                 let controller = player.configuration.userContentController
                 guard OptionalCaptions.install(on: controller) else { return }
                 controller.addUserScript(MMWebViewUserScripts.unfreezeYouTube)
+                VideoResolutionMessageHandler.shared.install(on: controller)
                 #if targetEnvironment(simulator)
                 controller.addUserScript(MMWebViewUserScripts.hideUnplayableCodecs)
                 #endif
