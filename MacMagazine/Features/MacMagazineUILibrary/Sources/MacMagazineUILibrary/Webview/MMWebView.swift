@@ -188,10 +188,8 @@ private extension MMWebView {
 
         if ContentZoom.isAvailable {
             contentController.addUserScript(MMWebViewUserScripts.zoom(level: ContentScale.factor))
-            contentController.addUserScript(MMWebViewUserScripts.captionOverPhoto)
         }
         contentController.addUserScript(MMWebViewUserScripts.hideSiteHeader)
-        contentController.addUserScript(MMWebViewUserScripts.alignPostTitle)
         if ProcessInfo.processInfo.isiOSAppOnMac {
             contentController.addUserScript(MMWebViewUserScripts.wideMargins)
         }
