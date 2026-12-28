@@ -35,6 +35,7 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
                         .frame(height: 60)
                         .padding(.horizontal, 20)
                         .glassEffect(.regular)
+                        .expandingPlayerSource(isExpanded: manager.isFullscreen)
                         .padding(.bottom, MiniPlayerLayout.bottomPadding(forSafeArea: bottomSafeArea))
                     }
                     .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomSafeArea = $0 }
@@ -61,18 +62,23 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
 }
 
 private extension View {
+    @ViewBuilder
     func fullPlayerSheet(manager: PodcastPlayerManager, analytics: AnalyticsManager) -> some View {
-        self.sheet(
-            isPresented: Binding(
-                get: { manager.isFullscreen },
-                set: { manager.isFullscreen = $0 }
-            )
-        ) {
-            FullPlayerView(
-                playerManager: manager,
-                backgroundGradientStyle: .fourTone
-            )
-            .environmentObject(analytics)
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            modifier(ExpandingPlayerModifier(manager: manager, analytics: analytics))
+        } else {
+            sheet(
+                isPresented: Binding(
+                    get: { manager.isFullscreen },
+                    set: { manager.isFullscreen = $0 }
+                )
+            ) {
+                FullPlayerView(
+                    playerManager: manager,
+                    backgroundGradientStyle: .fourTone
+                )
+                .environmentObject(analytics)
+            }
         }
     }
 }

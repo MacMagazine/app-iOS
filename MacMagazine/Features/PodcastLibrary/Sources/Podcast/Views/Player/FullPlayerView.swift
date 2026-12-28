@@ -42,6 +42,7 @@ enum PlayerAccessibilityPriority {
 
 struct FullPlayerView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.iPad) private var iPad
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -72,18 +73,46 @@ struct FullPlayerView: View {
     // MARK: - Body
 
     var body: some View {
-        player
+        playerWithChapters
             .trackScreen(AnalyticsConstants.Screen.podcastFullPlayer.name, analytics: analytics)
-            .sheet(isPresented: $isShowingChapterDialog) {
-                ChaptersView(
-                    playerManager: playerManager,
-                    backgroundGradientStyle: backgroundGradientStyle,
-                    isShowingChapterDialog: $isShowingChapterDialog
-                )
-                .presentationDragIndicator(iPad ? .hidden : .visible)
-                .environmentObject(analytics)
-            }
             .presentationDragIndicator(iPad ? .hidden : .visible)
+    }
+
+    /// A Mac only fades the sheets of iPad apps in and out, so there the chapters slide over the player themselves.
+    @ViewBuilder
+    private var playerWithChapters: some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            player
+                .accessibilityHidden(isShowingChapterDialog)
+                .overlay {
+                    ZStack {
+                        if isShowingChapterDialog {
+                            chapters
+                                .background(.background)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityAction(.escape) { isShowingChapterDialog = false }
+                                .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                        }
+                    }
+                    .animation(.smooth(duration: 0.4), value: isShowingChapterDialog)
+                }
+                .preferredColorScheme(isDarkBackground ? .dark : .light)
+        } else {
+            player
+                .sheet(isPresented: $isShowingChapterDialog) {
+                    chapters
+                        .presentationDragIndicator(iPad ? .hidden : .visible)
+                        .environmentObject(analytics)
+                }
+        }
+    }
+
+    private var chapters: some View {
+        ChaptersView(
+            playerManager: playerManager,
+            backgroundGradientStyle: backgroundGradientStyle,
+            isShowingChapterDialog: $isShowingChapterDialog
+        )
     }
 
     var player: some View {
@@ -177,7 +206,13 @@ struct FullPlayerView: View {
 
 private extension FullPlayerView {
     var closeButton: some View {
-        PlayerCloseButton { playerManager.isFullscreen = false }
+        PlayerCloseButton {
+            if isShowingChapterDialog {
+                isShowingChapterDialog = false
+            } else {
+                playerManager.isFullscreen = false
+            }
+        }
             .accessibilitySortPriority(PlayerAccessibilityPriority.closeButton)
     }
 
