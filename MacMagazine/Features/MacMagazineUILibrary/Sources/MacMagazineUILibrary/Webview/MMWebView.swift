@@ -190,6 +190,7 @@ private extension MMWebView {
             contentController.addUserScript(MMWebViewUserScripts.zoom(level: ContentScale.factor))
         }
         contentController.addUserScript(MMWebViewUserScripts.hideSiteHeader)
+        contentController.addUserScript(MMWebViewUserScripts.alignPostTitle)
         contentController.addUserScript(MMWebViewUserScripts.disableGallery)
         contentController.addUserScript(MMWebViewUserScripts.disableNewGallery)
         contentController.addUserScript(MMWebViewUserScripts.removeBackToBlog)

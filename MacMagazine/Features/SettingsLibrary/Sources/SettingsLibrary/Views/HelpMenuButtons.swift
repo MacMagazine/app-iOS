@@ -8,8 +8,8 @@ public struct HelpMenuButtons: View {
     public init() {}
 
     public var body: some View {
-        Button("MacMagazine na Web") { open(URLs.main) }
-        Button("Relatar problema…", action: Self.about.composeMessage)
+        Button("MacMagazine na web") { open(URLs.main) }
+        Button("Relatar problema/bug no app…", action: Self.about.composeMessage)
 
         Divider()
 

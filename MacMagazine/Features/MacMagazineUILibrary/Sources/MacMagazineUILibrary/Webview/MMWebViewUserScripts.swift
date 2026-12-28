@@ -21,8 +21,22 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// Scales the root font size, which every text of the site derives from. CSS `zoom` would enlarge the images
+    /// and margins of a post but not its text. A separate style keeps the size the site picks for Dynamic Type.
     static func zoomSource(level: CGFloat) -> String {
-        "document.documentElement.style.zoom = '\(level)';"
+        """
+        (function() {
+          var style = document.getElementById('mm-zoom');
+          if (!style) {
+            style = document.createElement('style');
+            style.id = 'mm-zoom';
+            document.documentElement.appendChild(style);
+          }
+          style.textContent = '';
+          var size = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+          style.textContent = 'html { font-size: ' + size * \(level) + 'px !important; }';
+        })();
+        """
     }
 
     @MainActor
@@ -106,6 +120,30 @@ public enum MMWebViewUserScripts {
                     body {
                       margin-top: 0 !important;
                       padding-top: 0 !important;
+                    }
+                  `;
+                  document.head.appendChild(style);
+                })();
+                """,
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+    }
+
+    /// On wide screens the site keeps, beside the post title, the column of the share buttons it hides in the app.
+    @MainActor
+    static var alignPostTitle: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  var style = document.createElement('style');
+                  style.innerHTML = `
+                    @media (min-width: 1280px) {
+                      .cs-entry__header-large .cs-entry__header-info,
+                      .cs-entry__header-full .cs-entry__header-info {
+                        display: block !important;
+                        padding: 0 40px !important;
+                      }
                     }
                   `;
                   document.head.appendChild(style);

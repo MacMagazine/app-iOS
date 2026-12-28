@@ -174,7 +174,7 @@ private struct PostButtons: View {
         }
         .keyboardShortcut("i", modifiers: [.command, .shift])
         .disabled(page == nil)
-        Button("Copiar Link") { UIPasteboard.general.url = url }
+        Button("Copiar link") { UIPasteboard.general.url = url }
             .keyboardShortcut("c", modifiers: [.command, .shift])
             .disabled(url == nil)
         Button("Abrir no navegador") {
