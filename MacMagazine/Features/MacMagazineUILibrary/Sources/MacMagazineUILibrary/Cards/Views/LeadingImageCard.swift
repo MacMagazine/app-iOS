@@ -53,11 +53,20 @@ private extension LeadingImageCard {
 // MARK: - Thumbnail -
 
 private extension LeadingImageCard {
+    /// Beside a highlight, the grid stretches this card to the height of the row, and the image has to follow it.
     @ViewBuilder
     var thumbnail: some View {
         if let artworkUrl = URL(string: data.artworkUrl) {
-            CachedAsyncImage(image: artworkUrl, contentMode: .fill)
-                .frame(width: CardMetrics.thumbnail, height: CardMetrics.thumbnail)
+            Color.clear
+                .frame(width: CardMetrics.thumbnail)
+                .frame(
+                    minHeight: CardMetrics.thumbnail,
+                    idealHeight: CardMetrics.thumbnail,
+                    maxHeight: typeSize.isAccessibilitySize ? CardMetrics.thumbnail : .infinity
+                )
+                .overlay {
+                    CachedAsyncImage(image: artworkUrl, contentMode: .fill)
+                }
                 .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
                 .accessibilityHidden(true)
         }
@@ -70,11 +79,11 @@ private extension LeadingImageCard {
     var metadataContent: some View {
         VStack(alignment: .leading, spacing: 6) {
             titleRow
+            Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 dateRow
                 authorRow
             }
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
