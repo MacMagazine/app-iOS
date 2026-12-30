@@ -266,10 +266,10 @@ extension View {
 
 private struct SafeAreaInsetModifier: ViewModifier {
     @Environment(\.theme) private var theme: ThemeColor
-    @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.iPad) private var iPad
 
     @State private var orientation = UIDevice.current.orientation
+    @State private var hasSideSafeArea = false
 
     private let orientationChangedNotification = NotificationCenter.default
         .publisher(for: UIDevice.orientationDidChangeNotification)
@@ -277,14 +277,24 @@ private struct SafeAreaInsetModifier: ViewModifier {
         .autoconnect()
 
     func body(content: Content) -> some View {
+        page(content)
+            .onGeometryChange(for: Bool.self) { proxy in
+                max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing) > 0
+            } action: { hasSideSafeArea = $0 }
+    }
+}
+
+private extension SafeAreaInsetModifier {
+    @ViewBuilder
+    func page(_ content: Content) -> some View {
         if iPad {
             background
-                .safeAreaInset(edge: .trailing, spacing: shouldUseSidebar ? nil : 0.0) {
+                .safeAreaInset(edge: .trailing, spacing: sideSpacing) {
                     content
                 }
         } else {
             background
-                .safeAreaInset(edge: edge, spacing: nil) {
+                .safeAreaInset(edge: edge, spacing: sideSpacing) {
                     content
                 }
                 .onReceive(orientationChangedNotification) { _ in
@@ -292,13 +302,18 @@ private struct SafeAreaInsetModifier: ViewModifier {
                 }
         }
     }
-}
 
-private extension SafeAreaInsetModifier {
     var background: some View {
         (theme.web.background.color ?? Color.secondary)
             .ignoresSafeArea()
             .allowsHitTesting(false)
+    }
+
+    /// Without any space the page extends under the side safe area: the camera on iPhone, the sidebar on iPad.
+    /// Where there is no side safe area, or next to the sidebar, the default space shows as an empty strip.
+    var sideSpacing: CGFloat? {
+        guard hasSideSafeArea else { return 0 }
+        return iPad ? 1 : nil
     }
 
     var edge: HorizontalEdge {
