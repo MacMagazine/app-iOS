@@ -82,9 +82,11 @@ carregam. O MM Live só aparece em dia de evento.
 - 🐞 O post ocupa a largura toda da tela. Antes, sobrava uma faixa vazia de um dos lados: à direita no iPhone em pé, à esquerda no iPad (#369).
 - 🐞 Uma página que não terminou de carregar é carregada de novo, em vez de ficar em branco. Vale também para o Instagram.
 - ✨ No iPad, a janela de comentários acompanha o zoom do app.
+- 🐞 "Ver comentários do post" responde ao primeiro toque, mesmo logo depois de rolar rápido até o fim.
 
 **Para testar:** abrir um post em Modo Avião, religar a conexão e esperar; seguir links de post em
-post e voltar; favoritar um post bem antigo; ver se sobra alguma faixa vazia nas laterais, em pé e
+post e voltar; favoritar um post bem antigo; rolar rápido até o fim e tocar logo
+em "Ver comentários do post"; ver se sobra alguma faixa vazia nas laterais, em pé e
 deitado.
 
 ## 4. Ofertas

@@ -49,11 +49,13 @@ public struct ManagedWebView: View {
     var onColorSchemeChange: (@MainActor (WebPage, ColorScheme) async -> Void)?
     var retryAction: (@MainActor () -> Void)?
     var refreshAction: (@MainActor (WebPage) async -> Void)?
+    var heldTapAction: (@MainActor (WebPage, CGRect) -> Void)?
     @Binding var page: WebPage?
     var reloadTrigger: UUID
 
     /// `retryAction` replaces the default retry (reloading the current page in place);
     /// use it when a retry needs a fresh page.
+    /// `heldTapAction` receives the taps iOS kept from the page because it was still moving; see `WebViewHeldTap`.
     public init(
         style: ManagedWebViewStyle = .init(),
         pageProvider: @escaping @MainActor () async -> WebPage?,
@@ -62,6 +64,7 @@ public struct ManagedWebView: View {
         onColorSchemeChange: (@MainActor (WebPage, ColorScheme) async -> Void)? = nil,
         retryAction: (@MainActor () -> Void)? = nil,
         refreshAction: (@MainActor (WebPage) async -> Void)? = nil,
+        heldTapAction: (@MainActor (WebPage, CGRect) -> Void)? = nil,
         page: Binding<WebPage?>,
         reloadTrigger: UUID = UUID()
     ) {
@@ -72,6 +75,7 @@ public struct ManagedWebView: View {
         self.onColorSchemeChange = onColorSchemeChange
         self.retryAction = retryAction
         self.refreshAction = refreshAction
+        self.heldTapAction = heldTapAction
         self._page = page
         self.reloadTrigger = reloadTrigger
     }
@@ -165,6 +169,11 @@ private extension ManagedWebView {
                         onProgress: { pullProgress = $0 },
                         action: { await refresh(page, using: refreshAction) }
                     )
+                }
+            }
+            .background {
+                if let heldTapAction {
+                    WebViewHeldTap { heldTapAction(page, $0) }
                 }
             }
     }

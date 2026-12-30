@@ -49,7 +49,7 @@ struct WebViewPullToRefresh: UIViewRepresentable {
         }
 
         private func install() {
-            guard installedScrollView == nil, let webView = siblingWebView() else { return }
+            guard installedScrollView == nil, let webView = closestWebView() else { return }
             let scrollView = webView.scrollView
             offsetObservation = scrollView.observe(\.contentOffset) { [weak self] scrollView, _ in
                 MainActor.assumeIsolated { self?.offsetChanged(in: scrollView) }
@@ -86,27 +86,5 @@ struct WebViewPullToRefresh: UIViewRepresentable {
             progress = value
             onProgress?(value)
         }
-
-        private func siblingWebView() -> WKWebView? {
-            var ancestor = superview
-            while let current = ancestor {
-                if let webView = current.firstDescendant(ofType: WKWebView.self) {
-                    return webView
-                }
-                ancestor = current.superview
-            }
-            return nil
-        }
-    }
-}
-
-private extension UIView {
-    func firstDescendant<T: UIView>(ofType type: T.Type) -> T? {
-        for subview in subviews {
-            if let match = subview as? T ?? subview.firstDescendant(ofType: type) {
-                return match
-            }
-        }
-        return nil
     }
 }

@@ -48,6 +48,7 @@ public struct MMWebView: View {
             refreshAction: { page in
                 await reloadFromOrigin(page)
             },
+            heldTapAction: openComments,
             page: $page,
             reloadTrigger: reloadID
         )
@@ -126,6 +127,12 @@ private extension MMWebView {
         guard ContentZoom.isAvailable, let page else { return }
         Task {
             _ = try? await page.callJavaScript(MMWebViewUserScripts.zoomSource(level: ContentScale.factor))
+        }
+    }
+
+    func openComments(on page: WebPage, in area: CGRect) {
+        Task {
+            _ = try? await page.callJavaScript(MMWebViewUserScripts.clickCommentsSource(in: area))
         }
     }
 

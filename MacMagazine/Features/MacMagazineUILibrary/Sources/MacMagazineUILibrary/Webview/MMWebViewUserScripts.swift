@@ -73,6 +73,24 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// Clicks the link to the comments when `area`, in the coordinates of the document, touches it.
+    static func clickCommentsSource(in area: CGRect) -> String {
+        """
+        (function() {
+          var left = \(area.minX) - window.scrollX, right = \(area.maxX) - window.scrollX;
+          var top = \(area.minY) - window.scrollY, bottom = \(area.maxY) - window.scrollY;
+          var links = document.querySelectorAll('a[href^="comments:"], a[href$="#disqus_thread"]');
+          for (var i = 0; i < links.length; i++) {
+            var box = links[i].getBoundingClientRect();
+            if (right >= box.left && left <= box.right && bottom >= box.top && top <= box.bottom) {
+              links[i].click();
+              return;
+            }
+          }
+        })();
+        """
+    }
+
     @MainActor
     static var disableGallery: WKUserScript {
         WKUserScript(
