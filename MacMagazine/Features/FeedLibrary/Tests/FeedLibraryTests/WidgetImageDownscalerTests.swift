@@ -28,6 +28,40 @@ struct WidgetImageDownscalerTests {
         #expect(try imageType(of: output) == UTType.jpeg.identifier)
     }
 
+    @Test("Pixel count cap keeps the image under the limit WidgetKit enforces")
+    func capsTotalPixelCount() throws {
+        // Given
+        let input = try makePNG(width: 1600, height: 1200)
+        let maxPixelCount = 340_000
+
+        // When
+        let output = try #require(
+            WidgetImageDownscaler.downscale(input, targetPixelSize: 900, maxPixelCount: maxPixelCount)
+        )
+
+        // Then
+        let size = try pixelSize(of: output)
+        #expect(size.width * size.height <= maxPixelCount)
+        let ratio = Double(size.width) / Double(size.height)
+        #expect(abs(ratio - 4.0 / 3.0) / (4.0 / 3.0) < 0.01)
+    }
+
+    @Test("Pixel count cap never upscales a smaller image")
+    func capDoesNotUpscale() throws {
+        // Given
+        let input = try makePNG(width: 100, height: 50)
+
+        // When
+        let output = try #require(
+            WidgetImageDownscaler.downscale(input, targetPixelSize: 500, maxPixelCount: 340_000)
+        )
+
+        // Then
+        let size = try pixelSize(of: output)
+        #expect(size.width == 100)
+        #expect(size.height == 50)
+    }
+
     @Test("Small image is re-encoded but not upscaled")
     func doesNotUpscaleSmallImage() throws {
         // Given
