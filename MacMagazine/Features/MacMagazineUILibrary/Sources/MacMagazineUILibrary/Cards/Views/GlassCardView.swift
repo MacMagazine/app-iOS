@@ -80,14 +80,14 @@ private extension GlassCardView {
     func thumbnail(_ imageUrl: URL) -> some View {
         if let ratio = data.aspectRatio {
             GeometryReader { geo in
-                CachedAsyncImage(image: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
                     .frame(height: geo.size.width / ratio)
                     .cornerRadius(12)
             }
             .aspectRatio(ratio, contentMode: .fit)
         } else {
             GeometryReader { geo in
-                CachedAsyncImage(image: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
                     .frame(width: geo.size.width, height: geo.size.height)
             }
         }
@@ -127,7 +127,8 @@ private extension GlassCardView {
             .fontWeight(style == .highlight ? .bold : .regular)
             .multilineTextAlignment(.leading)
             .if(data.titleLines > 0) { view in
-                view.lineLimit(density.titleLineLimit(style: style))
+                // The highlight card grows at accessibility sizes, so its title can use the extra room.
+                view.lineLimit(density.titleLineLimit(style: style) + (style == .highlight && typeSize.isAccessibilitySize ? 2 : 0))
             }
             .foregroundStyle(.white)
     }
@@ -154,7 +155,10 @@ private extension GlassCardView {
         layout {
             dateRow
             authorRow
-            Spacer(minLength: 0)
+            // Stacked vertically, a spacer would take the height the title needs.
+            if typeSize < .accessibility3 {
+                Spacer(minLength: 0)
+            }
             duration
         }
         .font(.caption2)

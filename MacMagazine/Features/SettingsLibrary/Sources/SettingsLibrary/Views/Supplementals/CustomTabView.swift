@@ -32,8 +32,7 @@ private extension CustomTabView {
                 .font(.caption)
         }
         .foregroundColor(theme.text.terciary.color)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Customize o app, escolhendo a ordem das abas na parte inferior do aplicativo.")
+        .accessibilityElement(children: .combine)
     }
 
     var optionsView: some View {

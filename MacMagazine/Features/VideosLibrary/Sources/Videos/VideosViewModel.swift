@@ -40,6 +40,11 @@ public class VideosViewModel {
     var context: ModelContext { youtube.context }
 
     @MainActor
+    func makeFresh() -> VideosViewModel {
+        VideosViewModel(storage: storage, mock: mock)
+    }
+
+    @MainActor
     public init(storage: Database,
                 mock: [NetworkMockData]? = nil) {
         self.storage = storage
@@ -77,6 +82,16 @@ extension VideosViewModel {
 // MARK: - Loading -
 
 extension VideosViewModel {
+    /// The package only fetches by itself while idle. Clearing the cache with this tab hidden starts a
+    /// fetch that the system cancels right away, and the error would stay until the user tried again.
+    static func needsFreshStart(status: APIStatus, hasFetched: Bool) -> Bool {
+        guard !hasFetched else { return false }
+        switch status {
+        case .idle, .loading: return false
+        case .done, .error: return true
+        }
+    }
+
     static func isAwaitingVideos(status: APIStatus,
                                  hasFetched: Bool,
                                  visibleCount: Int,

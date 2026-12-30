@@ -2,6 +2,7 @@ import AnalyticsLibrary
 import FeedLibrary
 import LoggerLibrary
 import MacMagazineLibrary
+import NewsLibrary
 import OnboardingLibrary
 import SearchLibrary
 import SettingsLibrary
@@ -18,6 +19,9 @@ class MainViewModel {
     var settingsViewModel: SettingsViewModel
     var tab: AppTabs {
         didSet {
+            if oldValue == tab {
+                tabReselectedTrigger = tab
+            }
             if oldValue == previousTab {
                 scrollToTopTrigger = tab
             }
@@ -28,13 +32,20 @@ class MainViewModel {
 
     var social: Social
     var news: News
+    var offers = OffersSection.posts
     var scrollToTopTrigger: AppTabs?
+    var tabReselectedTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
-    var deepLinkPostURL: String?
+    var openedPost: OpenedPost?
+
+    /// Identity of the news navigation stack. Changing it closes everything opened in the stack.
+    private(set) var newsStackID = UUID()
+    @ObservationIgnored var dismissPresentedScreens: (() -> Void)?
 
     let analytics = AnalyticsManager()
     let pushNotification: PushNotification
     let sessionState = SessionState()
+    let offersBadge = OffersBadge()
     let storage: Database
     let theme = ThemeColor()
     let logger: LoggerProtocol?
@@ -43,7 +54,12 @@ class MainViewModel {
     private lazy var _searchViewModel = SearchViewModel(storage: storage)
     var searchViewModel: SearchViewModel { _searchViewModel }
 
+    @ObservationIgnored
+    private lazy var _linkedPosts = LinkedPostManager(storage: storage, analytics: analytics)
+    var linkedPosts: LinkedPostManager { _linkedPosts }
+
     let models: [any PersistentModel.Type]
+    private let favoritesSync: FavoritesSync
 
     init(
         pushNotification: PushNotification,
@@ -70,6 +86,8 @@ class MainViewModel {
             inMemory: inMemory
         )
 
+        self.favoritesSync = FavoritesSync(storage: self.storage)
+
         let settingsViewModel = SettingsViewModel(storage: self.storage, models: models)
         self.settingsViewModel = settingsViewModel
 
@@ -83,6 +101,7 @@ class MainViewModel {
 
         // Observe storage status changes
         observeStorageStatus()
+        favoritesSync.start()
     }
 }
 
@@ -90,7 +109,17 @@ class MainViewModel {
 
 extension MainViewModel {
     func openDeepLink(_ url: URL, source: String = "widget") {
-        deepLinkPostURL = url.absoluteString
+        if tab != .news {
+            tab = .news
+        }
+        if !showOnboarding {
+            dismissPresentedScreens?()
+        }
+        if openedPost != nil {
+            // Replacing the post in place would keep the posts opened from its links on top of the new one.
+            newsStackID = UUID()
+        }
+        openedPost = OpenedPost(url: url)
         analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.deepLinkOpened(source).id,
             screen: AnalyticsConstants.Screen.deepLinkDetail.name
@@ -118,6 +147,11 @@ extension MainViewModel {
 
         onboardingCoordinator = coordinator
     }
+
+    func restartOnboarding() async {
+        OnboardingCoordinator.resetOnboarding()
+        await initializeOnboarding()
+    }
 }
 
 extension MainViewModel {
@@ -131,6 +165,7 @@ extension MainViewModel {
                     case let .done(type):
                         if type == .imported {
                             self.deduplicate()
+                            self.favoritesSync.sendIfNeeded()
                             await self.settingsViewModel.syncNotificationPreference()
                         }
                     default: break
