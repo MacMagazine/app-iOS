@@ -57,6 +57,7 @@ class MainViewModel {
     var linkedPosts: LinkedPostManager { _linkedPosts }
 
     let models: [any PersistentModel.Type]
+    private let favoritesSync: FavoritesSync
 
     init(
         pushNotification: PushNotification,
@@ -83,6 +84,8 @@ class MainViewModel {
             inMemory: inMemory
         )
 
+        self.favoritesSync = FavoritesSync(storage: self.storage)
+
         let settingsViewModel = SettingsViewModel(storage: self.storage, models: models)
         self.settingsViewModel = settingsViewModel
 
@@ -96,6 +99,7 @@ class MainViewModel {
 
         // Observe storage status changes
         observeStorageStatus()
+        favoritesSync.start()
     }
 }
 
@@ -159,6 +163,7 @@ extension MainViewModel {
                     case let .done(type):
                         if type == .imported {
                             self.deduplicate()
+                            self.favoritesSync.sendIfNeeded()
                             await self.settingsViewModel.syncNotificationPreference()
                         }
                     default: break

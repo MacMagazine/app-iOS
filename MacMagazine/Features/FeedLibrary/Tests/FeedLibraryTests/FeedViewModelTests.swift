@@ -247,8 +247,8 @@ struct FeedViewModelTests {
 
     // MARK: - getWatchFeed Tests
 
-    @Test("getWatchFeed should return limited to 10 items")
-    func getWatchFeedLimitsToTen() async throws {
+    @Test("getWatchFeed should return the whole page")
+    func getWatchFeedReturnsWholePage() async throws {
         // Given
         let mockData = [
             NetworkMockData(api: "/feed/",
@@ -263,7 +263,66 @@ struct FeedViewModelTests {
         let watchData = try await sut.getWatchFeed()
 
         // Then
-        #expect(watchData.count <= 10, "Watch feed should be limited to 10 items")
+        #expect(watchData.count == 20)
+    }
+
+    @Test("getWatchFeed should drop older posts, except favorites and the one being read")
+    func getWatchFeedDropsOlderPosts() async throws {
+        let mockData = [
+            NetworkMockData(api: "/feed/",
+                            filename: "feed",
+                            bundlePath: Bundle.module.resourcePath)
+        ]
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = FeedViewModel(network: NetworkFactory.make(mapper: mockData), storage: storage)
+        storage.save(feed: [
+            FeedDB(postId: "old"),
+            FeedDB(postId: "favorite", favorite: true),
+            FeedDB(postId: "open")
+        ])
+
+        let watchData = try await sut.getWatchFeed(keeping: "open")
+
+        let postIds = Set(storage.fetch(FeedDB.self).map(\.postId))
+        #expect(postIds == Set(watchData.map(\.postId)).union(["favorite", "open"]))
+    }
+
+    @Test("getWatchFeed should keep stored posts when the network fails")
+    func getWatchFeedKeepsPostsOnFailure() async throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = FeedViewModel(network: NetworkFailed(), storage: storage)
+        storage.save(feed: [FeedDB(postId: "old")])
+
+        _ = try await sut.getWatchFeed()
+
+        #expect(storage.fetch(FeedDB.self).map(\.postId) == ["old"])
+    }
+
+    @Test("Loading another page should keep the posts already stored")
+    func getWatchFeedPageKeepsPosts() async throws {
+        let mockData = [
+            NetworkMockData(api: "/feed/",
+                            filename: "feed",
+                            bundlePath: Bundle.module.resourcePath)
+        ]
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = FeedViewModel(network: NetworkFactory.make(mapper: mockData), storage: storage)
+        storage.save(feed: [FeedDB(postId: "first page")])
+
+        let watchData = try await sut.getWatchFeed(page: 2)
+
+        #expect(watchData.count == 20)
+        #expect(storage.fetch(FeedDB.self).count == 21)
+    }
+
+    @Test("Loading another page should report network failures")
+    func getWatchFeedPageThrowsOnFailure() async {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = FeedViewModel(network: NetworkFailed(), storage: storage)
+
+        await #expect(throws: (any Error).self) {
+            _ = try await sut.getWatchFeed(page: 2)
+        }
     }
 
     @Test("getWatchFeed should save to database")
