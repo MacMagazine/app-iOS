@@ -177,6 +177,7 @@ private extension SearchView {
                 .animation(.default, value: viewModel.trending)
             }
             .scrollBounceBehavior(.always)
+            .softTopEdgeEffect()
         }
     }
 
