@@ -1,15 +1,18 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import StorageLibrary
+import SwiftData
 import SwiftUI
 import UIComponentsLibrary
 import YouTubeLibrary
 
 public struct VideosView: View {
     @Environment(SessionState.self) private var sessionState
+    @Environment(\.theme) private var theme: ThemeColor
     @EnvironmentObject private var analytics: AnalyticsManager
     @State var viewModel: VideosViewModel
     @State private var search: String = ""
+    @Query private var storedVideos: [VideoDB]
     @Binding private var favorite: Bool
     @Binding var scrollPosition: ScrollPosition
 
@@ -44,16 +47,29 @@ public struct VideosView: View {
             favorite: favorite,
             search: search
         )
+        .optionalCaptions()
+        .reliableVideoOpening(api: viewModel.youtube)
+        .id(ObjectIdentifier(viewModel))
+        .overlay {
+            if isAwaitingVideos {
+                loadingCover
+            }
+        }
         .onAppear {
-            viewModel.youtube.update(hasFetchedVideos: Binding(
-                get: { sessionState.hasFetchedVideos },
-                set: { value in sessionState.hasFetchedVideos = value }
-            ))
+            startOverIfNeeded()
+            bindFetchedState()
 
             if sessionState.isPlayingPodcasts {
                 viewModel.youtube.selectedVideo = nil
                 sessionState.isPlayingPodcasts = false
             }
+        }
+        .task {
+            await viewModel.removeUnavailableVideos()
+        }
+        .onChange(of: sessionState.contentResetToken) {
+            viewModel = viewModel.makeFresh()
+            bindFetchedState()
         }
         .onChange(of: viewModel.youtube.selectedVideo) { _, value in
             sessionState.isPlayingVideos = (value != nil)
@@ -74,6 +90,48 @@ public struct VideosView: View {
                 viewModel.youtube.selectedVideo = nil
             }
         }
+    }
+}
+
+private extension VideosView {
+    func startOverIfNeeded() {
+        guard viewModel.youtube.selectedVideo == nil,
+              VideosViewModel.needsFreshStart(
+                status: viewModel.youtube.status,
+                hasFetched: sessionState.hasFetchedVideos
+              ) else { return }
+        viewModel = viewModel.makeFresh()
+    }
+
+    func bindFetchedState() {
+        viewModel.youtube.update(hasFetchedVideos: Binding(
+            get: { sessionState.hasFetchedVideos },
+            set: { value in
+                sessionState.hasFetchedVideos = value
+                VideoThumbnailRefresher.shared.recheck()
+            }
+        ))
+    }
+
+    var isAwaitingVideos: Bool {
+        !favorite && search.isEmpty && VideosViewModel.isAwaitingVideos(
+            status: viewModel.youtube.status,
+            hasFetched: sessionState.hasFetchedVideos,
+            visibleCount: storedVideos.count,
+            storedCount: viewModel.youtube.numberOfVideos()
+        )
+    }
+
+    // The package's list shows its network error whenever it has no videos, including the moment
+    // between the end of a fetch and the saved videos reaching the screen. The delayed removal
+    // keeps that error hidden while it fades out.
+    var loadingCover: some View {
+        ProgressView()
+            .padding(.vertical, 20)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(theme.main.background.color ?? Color.secondary)
+            .transition(.asymmetric(insertion: .identity,
+                                    removal: .opacity.animation(.easeOut(duration: 0.2).delay(0.4))))
     }
 }
 

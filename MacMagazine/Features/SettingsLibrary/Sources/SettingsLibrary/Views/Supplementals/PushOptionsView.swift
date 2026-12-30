@@ -31,25 +31,25 @@ private extension PushOptionsView {
                 .font(.caption)
         }
         .foregroundColor(theme.text.terciary.color)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Escolha de quais posts você deseja receber notificações")
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
     var optionsView: some View {
         Picker("", selection: $viewModel.type) {
             Text("Todos").tag(PushPreference.all)
-                .accessibilityLabel(PushPreference.all.accessibilityText(selected: viewModel.type == PushPreference.all))
+                .accessibilityLabel(PushPreference.all.accessibilityText)
 
             Text("Destaques").tag(PushPreference.featured)
-                .accessibilityLabel(PushPreference.featured.accessibilityText(selected: viewModel.type == PushPreference.featured))
+                .accessibilityLabel(PushPreference.featured.accessibilityText)
 
             Text("Nenhum").tag(PushPreference.none)
-                .accessibilityLabel(PushPreference.none.accessibilityText(selected: viewModel.type == PushPreference.none))
+                .accessibilityLabel(PushPreference.none.accessibilityText)
         }
         .pickerStyle(.segmented)
         .disabled(viewModel.isDenied)
         .onChange(of: viewModel.type) { _, value in
+            guard !viewModel.isDenied else { return }
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.pushNotifications("\(value)").id,
                 screen: AnalyticsConstants.Screen.settingsPosts.name

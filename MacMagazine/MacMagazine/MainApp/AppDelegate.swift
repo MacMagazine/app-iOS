@@ -9,7 +9,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        if let documents = LogFile.directory {
+            LogFile.trim(in: documents)
+        }
         configureFirebaseIfAvailable()
+        pushNotification.configureDelegate()
 
         if let launchOptions {
             logger.debug(launchOptions)

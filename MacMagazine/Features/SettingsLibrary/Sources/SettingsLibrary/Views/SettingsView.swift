@@ -7,6 +7,7 @@ import SwiftUI
 public struct SettingsView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.theme) var theme: ThemeColor
+    @Environment(SessionState.self) private var sessionState
 
     @State private var presentingContent = AboutViewModel.ButtonAction.none
     @State private var isPresentingLoginPatrao = false
@@ -70,7 +71,10 @@ private extension SettingsView {
         NavigationLink {
             List {
                 PushOptionsView()
+                    .id(sessionState.onboardingRestartToken)
                 ReadingPreferencesView()
+                    .id(sessionState.onboardingRestartToken)
+                OffersPreferencesView()
                 PostsVisibilityView()
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
@@ -228,5 +232,7 @@ import StorageLibrary
     }
         .environment(\.theme, ThemeColor())
         .environment(SettingsViewModel(storage: storage, models: []))
+        .environment(SessionState())
+        .environment(OffersBadge())
 }
 #endif

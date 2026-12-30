@@ -1,3 +1,4 @@
+import FeedLibrary
 import Foundation
 @testable import SearchLibrary
 import StorageLibrary
@@ -30,6 +31,23 @@ private struct MockMerger: SearchResultMergerProtocol {
     }
 }
 
+@MainActor
+private final class MockTrendingService: TrendingServiceProtocol {
+    var posts: [TrendingPost]
+    var error: Error?
+    private(set) var calls = 0
+
+    init(posts: [TrendingPost] = []) {
+        self.posts = posts
+    }
+
+    func trending() async throws -> [TrendingPost] {
+        calls += 1
+        if let error { throw error }
+        return posts
+    }
+}
+
 private func makeResult(
     id: String = "test_1",
     type: SearchResultType = .news,
@@ -54,7 +72,8 @@ struct SearchViewModelTests {
     private func makeViewModel(
         localResults: [SearchResult] = [],
         remoteResults: [SearchResult] = [],
-        remoteError: Error? = nil
+        remoteError: Error? = nil,
+        trendingService: MockTrendingService? = nil
     ) -> SearchViewModel {
         let storage = Database(
             models: [RecentSearchDB.self],
@@ -69,7 +88,8 @@ struct SearchViewModelTests {
             storage: storage,
             localSearch: localSearch,
             remoteSearch: remoteSearch,
-            merger: MockMerger()
+            merger: MockMerger(),
+            trendingService: trendingService
         )
     }
 
@@ -207,6 +227,40 @@ struct SearchViewModelTests {
 
         #expect(viewModel.recentSearches.count == countBefore - 1)
         #expect(!viewModel.recentSearches.contains { $0.query == "first query" })
+    }
+
+    // MARK: - Trending
+
+    @Test("Trending is refreshed only after 30 minutes")
+    func trendingRefreshInterval() async {
+        let now = Date(timeIntervalSince1970: 1_798_200_000)
+        let service = MockTrendingService(posts: [TrendingPost(postId: "1", title: "First", pubDate: now)])
+        let viewModel = makeViewModel(trendingService: service)
+
+        await viewModel.loadTrending(now: now)
+        await viewModel.loadTrending(now: now.addingTimeInterval(29 * 60))
+        #expect(viewModel.trending.map(\.postId) == ["1"])
+        #expect(service.calls == 1)
+
+        service.posts = [TrendingPost(postId: "2", title: "Second", pubDate: now)]
+        await viewModel.loadTrending(now: now.addingTimeInterval(31 * 60))
+        #expect(viewModel.trending.map(\.postId) == ["2"])
+    }
+
+    @Test("A trending failure keeps the last posts and is retried on the next visit")
+    func trendingFailure() async {
+        let now = Date(timeIntervalSince1970: 1_798_200_000)
+        let service = MockTrendingService(posts: [TrendingPost(postId: "1", title: "First", pubDate: now)])
+        let viewModel = makeViewModel(trendingService: service)
+        await viewModel.loadTrending(now: now)
+
+        service.error = URLError(.notConnectedToInternet)
+        await viewModel.loadTrending(now: now.addingTimeInterval(31 * 60))
+        await viewModel.loadTrending(now: now.addingTimeInterval(32 * 60))
+
+        #expect(viewModel.trending.map(\.postId) == ["1"])
+        #expect(viewModel.status == .idle)
+        #expect(service.calls == 3)
     }
 
     // MARK: - Debounce & Cancellation

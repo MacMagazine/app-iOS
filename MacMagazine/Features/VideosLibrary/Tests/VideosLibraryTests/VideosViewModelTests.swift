@@ -26,6 +26,19 @@ struct VideosViewModelTests {
         #expect(sut.status == .loading)
     }
 
+    // MARK: - Fresh Instance Tests
+
+    @Test("makeFresh should return a new API client so pagination restarts from the first page")
+    func makeFreshReturnsNewAPIClient() {
+        let storage = Database(models: [VideoDB.self], inMemory: true)
+        let sut = VideosViewModel(storage: storage)
+
+        let fresh = sut.makeFresh()
+
+        #expect(fresh !== sut)
+        #expect(fresh.youtube !== sut.youtube)
+    }
+
     // MARK: - Options Tests
 
     @Test("Should support search option with text")
@@ -161,5 +174,37 @@ struct VideosViewModelTests {
         } else {
             Issue.record("Expected search option")
         }
+    }
+
+    // MARK: - Player Tests
+
+    @Test("Should not open in one player a video selected in the other")
+    func playersHaveSeparateSelections() {
+        let sut = VideosViewModel(storage: Database(models: [VideoDB.self], inMemory: true))
+        let video = VideoDB(
+            artworkURL: "",
+            current: 0,
+            duration: "01:00",
+            favorite: false,
+            likes: "",
+            pubDate: "",
+            title: "Video",
+            videoId: "a",
+            views: ""
+        )
+
+        sut.searchYouTube.selectedVideo = video
+        #expect(sut.youtube.selectedVideo == nil)
+
+        sut.searchYouTube.selectedVideo = nil
+        sut.youtube.selectedVideo = video
+        #expect(sut.searchYouTube.selectedVideo == nil)
+    }
+
+    @Test("Should save the playback position of both players in the same place")
+    func playersShareStorage() {
+        let sut = VideosViewModel(storage: Database(models: [VideoDB.self], inMemory: true))
+
+        #expect(sut.searchYouTube.context === sut.youtube.context)
     }
 }

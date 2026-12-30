@@ -55,6 +55,9 @@ public struct PodcastView: View {
                     try? await viewModel.getPodcasts()
                 }
             }
+            .onChange(of: sessionState.contentResetToken) {
+                Task { await viewModel.reload() }
+            }
             .task {
                 if viewModel.status == .idle && !sessionState.hasFetchedPodcasts {
                     try? await viewModel.getPodcasts(status: .loading)
@@ -107,8 +110,7 @@ extension PodcastView {
                     screen: AnalyticsConstants.Screen.podcast.name
                 ))
 
-                podcastPlayerManager.loadPodcast(item)
-                podcastPlayerManager.seek(to: item.current)
+                podcastPlayerManager.loadPodcast(item, using: modelContext)
             }
             .onAppear {
                 if !favorite && search.isEmpty {

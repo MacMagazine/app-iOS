@@ -263,6 +263,16 @@ struct PodcastViewModelTests {
         #expect(sut.status == .done, "Status should be done after successful fetch")
     }
 
+    @Test("reload should fetch again and finish as done")
+    func reloadFetchesAgain() async {
+        let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
+        let sut = PodcastViewModel(storage: storage, mapper: createMockNetwork())
+
+        await sut.reload()
+
+        #expect(sut.status == .done)
+    }
+
     @Test("Should update status to error on failed fetch")
     func statusUpdatesOnError() async throws {
         // Given

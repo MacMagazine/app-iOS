@@ -87,7 +87,7 @@ public enum MMWebViewUserScripts {
                 (function() {
                   var style = document.createElement('style');
                   style.innerHTML = `
-                    header, .pk-navbar, .pk-header {
+                    header, .pk-navbar, .pk-header, .cs-offcanvas {
                       display: none !important;
                     }
                     body {
@@ -95,10 +95,10 @@ public enum MMWebViewUserScripts {
                       padding-top: 0 !important;
                     }
                   `;
-                  document.head.appendChild(style);
+                  document.documentElement.appendChild(style);
                 })();
                 """,
-            injectionTime: .atDocumentEnd,
+            injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
     }
@@ -113,6 +113,188 @@ public enum MMWebViewUserScripts {
             forMainFrameOnly: true
         )
     }
+
+    /// Since iOS 27, WebKit copies YouTube's captions into a `forced` text track, which the native player
+    /// shows without any option to turn it off. A `subtitles` track can be turned on and off there.
+    @MainActor
+    public static var optionalYouTubeCaptions: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+
+                  // The player only lists captions announced here, and YouTube's list can be empty.
+                  var session = navigator.mediaSession;
+                  var list = session && Object.getOwnPropertyDescriptor(Object.getPrototypeOf(session), 'captionTracks');
+                  if (list && list.set) {
+                    Object.defineProperty(session, 'captionTracks', {
+                      get: function() { return list.get.call(session); },
+                      set: function() { list.set.call(session, [{ label: 'Automáticas', language: 'pt', enabled: false }]); }
+                    });
+                  }
+
+                  var addTextTrack = HTMLMediaElement.prototype.addTextTrack;
+                  var mode = Object.getOwnPropertyDescriptor(TextTrack.prototype, 'mode');
+                  HTMLMediaElement.prototype.addTextTrack = function(kind) {
+                    if (kind !== 'forced') return addTextTrack.apply(this, arguments);
+
+                    // Only a <track> element gets the viewer's saved caption choice applied by iOS.
+                    var video = this;
+                    if (video.mmCaptions) video.mmCaptions.remove();
+                    var element = video.mmCaptions = document.createElement('track');
+                    element.kind = 'subtitles';
+                    element.srclang = 'pt';
+                    element.label = 'Automáticas';
+                    element.src = 'data:text/vtt,WEBVTT';
+                    video.appendChild(element);
+                    var track = element.track;
+
+                    // Page scripts may turn it off, but only the viewer may turn it on.
+                    Object.defineProperty(track, 'mode', {
+                      get: function() { return mode.get.call(track); },
+                      set: function(value) { if (value === 'disabled') mode.set.call(track, value); }
+                    });
+
+                    // Cues added while disabled could never be removed, and would pile up.
+                    var addCue = track.addCue;
+                    track.addCue = function(cue) {
+                      if (mode.get.call(track) !== 'disabled') addCue.call(track, cue);
+                    };
+
+                    video.textTracks.addEventListener('change', function() {
+                      var player = video.parentElement && video.parentElement.parentElement;
+                      if (mode.get.call(track) !== 'showing' || !player || !player.loadModule) return;
+                      player.loadModule('captions');
+                      if (player.isSubtitlesOn && !player.isSubtitlesOn()) player.toggleSubtitles();
+                    });
+                    return track;
+                  };
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+
+    /// A video resumed from the middle can freeze there: WebKit has it loaded and reports it as playing, but
+    /// its time never moves. Pausing and playing again gets it going.
+    @MainActor
+    public static var unfreezeYouTube: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+
+                  var timer, attempts = 0;
+                  document.addEventListener('playing', function(event) {
+                    var video = event.target;
+                    var time = video.currentTime;
+
+                    clearTimeout(timer);
+                    timer = setTimeout(function() {
+                      if (video.currentTime !== time) {
+                        attempts = 0;
+                        return;
+                      }
+
+                      var shouldBeMoving = !video.paused && !video.ended && !video.seeking && video.readyState > 2;
+                      // While AirPlay connects, the time also stands still.
+                      if (!shouldBeMoving || video.webkitCurrentPlaybackTargetIsWireless || attempts === 5) return;
+
+                      attempts += 1;
+                      video.pause();
+                      video.play().catch(function() {});
+                    }, 500);
+                  }, true);
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+
+    /// YouTube picks the resolution for the size of the player in the page, even when the video fills the screen.
+    /// Its size in pixels is made to match the resolution that suits the connection, asked again as the video plays.
+    @MainActor
+    static var youTubeResolution: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+                  // Without controls, the video is just part of the page's design.
+                  if (/[?&]controls=0(&|$)/.test(location.search)) return;
+
+                  var pixelRatio = window.devicePixelRatio;
+                  var width, askedAt;
+                  Object.defineProperty(window, 'devicePixelRatio', {
+                    configurable: true,
+                    get: function() {
+                      var videoWidth = Math.min(window.innerWidth, window.innerHeight * 16 / 9);
+                      return width && videoWidth ? width / videoWidth : pixelRatio;
+                    }
+                  });
+
+                  function update() {
+                    askedAt = Date.now();
+                    window.webkit.messageHandlers.\(VideoResolutionMessageHandler.handlerName).postMessage(null).then(function(value) {
+                      if (value === width) return;
+                      width = value;
+                      window.dispatchEvent(new Event('resize'));
+                    });
+                  }
+
+                  update();
+                  document.addEventListener('loadstart', update, true);
+                  document.addEventListener('timeupdate', function() {
+                    if (Date.now() - askedAt > 5000) update();
+                  }, true);
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+
+    #if targetEnvironment(simulator)
+    /// The simulator claims to play AV1 and VP9, but has no decoder for AV1 and freezes when a VP9 video
+    /// starts from the middle. Without them, YouTube sends H.264, which plays.
+    @MainActor
+    public static var hideUnplayableCodecs: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  function isUnplayable(type) { return /av01|vp0?9/i.test(type || ''); }
+
+                  ['MediaSource', 'ManagedMediaSource'].forEach(function(name) {
+                    var source = window[name];
+                    if (!source) return;
+                    var isTypeSupported = source.isTypeSupported;
+                    source.isTypeSupported = function(type) {
+                      return !isUnplayable(type) && isTypeSupported.call(source, type);
+                    };
+                  });
+
+                  var canPlayType = HTMLMediaElement.prototype.canPlayType;
+                  HTMLMediaElement.prototype.canPlayType = function(type) {
+                    return isUnplayable(type) ? '' : canPlayType.call(this, type);
+                  };
+
+                  var capabilities = navigator.mediaCapabilities;
+                  if (!capabilities) return;
+                  var decodingInfo = capabilities.decodingInfo;
+                  capabilities.decodingInfo = function(configuration) {
+                    if (configuration && configuration.video && isUnplayable(configuration.video.contentType)) {
+                      return Promise.resolve({ supported: false, smooth: false, powerEfficient: false });
+                    }
+                    return decodingInfo.call(capabilities, configuration);
+                  };
+                })();
+                """,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: false
+        )
+    }
+    #endif
 
     @MainActor
     static var interceptNewWindows: WKUserScript {

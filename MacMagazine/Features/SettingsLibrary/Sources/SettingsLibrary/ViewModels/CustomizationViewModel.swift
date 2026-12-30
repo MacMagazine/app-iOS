@@ -4,7 +4,7 @@ import StorageLibrary
 
 @Observable
 final class CustomizationViewModel {
-    var tabs = AppTabs.allCases
+    var tabs = AppTabs.defaultOrder
     var social = Social.allCases
     var news = News.allCases
 
@@ -14,7 +14,7 @@ final class CustomizationViewModel {
 extension CustomizationViewModel {
     @MainActor
     func get() {
-        tabs = storage?.customization?.tabs ?? AppTabs.allCases
+        tabs = AppTabs.restored(from: storage?.customization?.tabs)
         social = storage?.customization?.social ?? Social.allCases
         news = storage?.customization?.news ?? News.allCases
     }

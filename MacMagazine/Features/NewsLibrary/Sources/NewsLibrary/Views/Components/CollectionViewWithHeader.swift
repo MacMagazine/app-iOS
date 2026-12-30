@@ -1,3 +1,4 @@
+import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
 
@@ -18,7 +19,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
     private var favorite: Bool
     private var isSearching: Bool
     private var quantity: Int
-    private var density: CardDensity { .density(using: cardWidth) }
+    private var columnCount: Int { CardGridLayout.columnCount(for: cardWidth) }
 
     private let header: (() -> Header)?
     private let retryAction: (() -> Void)?
@@ -61,12 +62,13 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
 
     public var body: some View {
         VStack {
-            LoadingAndErrorView(
-                title: title,
-                status: status,
-                favorite: favorite,
-                isSearching: isSearching,
-                quantity: quantity,
+            ListStatusView(
+                status: ListStatus(
+                    status: status,
+                    favorite: favorite,
+                    isSearching: isSearching,
+                    quantity: quantity
+                ),
                 retryAction: retryAction
             )
 
@@ -77,7 +79,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
                     }
 
                     LazyVGrid(
-                        columns: Array(repeating: grid, count: usesDensity ? density.columns : 1),
+                        columns: Array(repeating: grid, count: usesDensity ? columnCount : 1),
                         spacing: 20
                     ) {
                         content()
