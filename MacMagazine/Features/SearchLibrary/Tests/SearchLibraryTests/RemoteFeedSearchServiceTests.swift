@@ -8,26 +8,10 @@ struct RemoteFeedSearchServiceTests {
 
     // MARK: - Result Type Classification
 
-    @Test("Feed with MMTV category is classified as video")
-    func mmtvCategoryClassifiedAsVideo() {
-        let feed = FeedDB(
-            postId: "1",
-            title: "MMTV Episode",
-            categories: ["NewsCategoryMMTV", "NewsCategoryNews"]
-        )
-        let result = classifyFeed(feed)
-        #expect(result.type == .video)
-    }
-
-    @Test("Feed with YouTube rawValue category is classified as video")
-    func youtubeRawValueClassifiedAsVideo() {
-        let feed = FeedDB(
-            postId: "2",
-            title: "Video Post",
-            categories: ["Vídeos"]
-        )
-        let result = classifyFeed(feed)
-        #expect(result.type == .video)
+    @Test("Posts of the video category are articles, not YouTube videos", arguments: ["NewsCategoryMMTV", "Vídeos"])
+    func videoCategoryIsNews(category: String) {
+        let feed = FeedDB(postId: "1", title: "Article with a video", categories: ["NewsCategoryNews", category])
+        #expect(classifyFeed(feed).type == .news)
     }
 
     @Test("Feed with only news categories is classified as news")
@@ -61,17 +45,6 @@ struct RemoteFeedSearchServiceTests {
         )
         let result = classifyFeed(feed)
         #expect(result.type == .news)
-    }
-
-    @Test("Feed with mixed categories including MMTV is classified as video")
-    func mixedCategoriesWithMMTVIsVideo() {
-        let feed = FeedDB(
-            postId: "6",
-            title: "Mixed Content",
-            categories: ["NewsCategoryRumors", "NewsCategoryMMTV", "NewsCategoryReviews"]
-        )
-        let result = classifyFeed(feed)
-        #expect(result.type == .video)
     }
 
     // MARK: - Podcast Results
@@ -135,23 +108,10 @@ struct RemoteFeedSearchServiceTests {
 
 private extension RemoteFeedSearchServiceTests {
     func classifyFeed(_ feed: FeedDB) -> SearchResult {
-        let type = RemoteFeedSearchService.resultType(for: feed.categories)
-        return SearchResult(
-            id: feed.postId,
-            type: type,
-            pubDate: feed.pubDate,
-            relevanceScore: 0,
-            feedDB: feed
-        )
+        feed.toSearchResult()
     }
 
     func classifyPodcast(_ podcast: PodcastDB) -> SearchResult {
-        SearchResult(
-            id: podcast.postId,
-            type: .podcast,
-            pubDate: podcast.pubDate,
-            relevanceScore: 0,
-            podcastDB: podcast
-        )
+        podcast.toSearchResult()
     }
 }

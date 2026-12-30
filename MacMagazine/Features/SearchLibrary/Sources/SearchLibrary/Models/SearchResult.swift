@@ -71,3 +71,12 @@ extension VideoDB {
         )
     }
 }
+
+extension [SearchResult] {
+    /// An episode among the highlights is stored as news and as podcast, with the same id. Lists
+    /// can't draw two items with the same id and leave a gap in place of one of them.
+    var withoutPodcastsRepeatedAsNews: [SearchResult] {
+        let podcastIds = Set(filter { $0.type == .podcast }.map(\.id))
+        return filter { $0.type != .news || !podcastIds.contains($0.id) }
+    }
+}

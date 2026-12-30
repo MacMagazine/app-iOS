@@ -209,6 +209,7 @@ public enum AnalyticsConstants {
         case recentSearchTapped
         case recentSearchCleared
         case recentSearchRemoved
+        case searchFilterChanged(String)
 
         // MARK: Content Interactions
         case highlightCardTapped(String)
@@ -314,6 +315,7 @@ public enum AnalyticsConstants {
             case .recentSearchTapped: "recent_search_tapped"
             case .recentSearchCleared: "recent_search_cleared"
             case .recentSearchRemoved: "recent_search_removed"
+            case let .searchFilterChanged(filter): "search_filter_\(filter)"
 
             // Content Interactions
             case let .highlightCardTapped(postId): "highlight_\(postId)_tapped"

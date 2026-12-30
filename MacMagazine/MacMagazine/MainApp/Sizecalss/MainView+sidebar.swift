@@ -20,7 +20,7 @@ extension MainView {
                 )
                 .searchFocused($isSidebarSearchFocused)
                 .onSubmit(of: .search) {
-                    viewModel.searchViewModel.performSearch()
+                    viewModel.searchViewModel.performSearch(debounce: false)
                 }
                 .onChange(of: isSidebarSearchFocused) { _, isFocused in
                     if isFocused { navigateToSearch() }

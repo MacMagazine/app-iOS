@@ -1,5 +1,6 @@
 import MacMagazineLibrary
 import MacMagazineUILibrary
+import SearchLibrary
 import SettingsLibrary
 import SwiftUI
 import UIComponentsLibrary
@@ -88,6 +89,10 @@ struct MainView: View {
                     }
                 }
             }
+
+            .task {
+                await viewModel.searchViewModel.loadTrending()
+            }
     }
 
     var isSidebarVisible: Bool {
@@ -124,6 +129,7 @@ struct MainView: View {
         menuTarget?.search = {
             guard currentlayout == .sidebar else {
                 viewModel.tab = .search
+                viewModel.searchViewModel.shouldFocusSearchField = true
                 return
             }
             splitViewVisibility = .all

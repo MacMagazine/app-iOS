@@ -42,6 +42,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 ## 1. Interface e navegação
 
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
+- ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.
 - ✨ O ícone de compartilhar agora parece centralizado dentro do círculo.
 - ✨ Sobre imagens quase pretas, o botão de três pontinhos fica com vidro escuro e pontinhos brancos, para não sumir.
@@ -102,16 +103,20 @@ conexão.
 ## 5. Busca
 
 - 🆕 **Tendências da semana:** os cinco posts mais vistos entre os publicados nos últimos 7 dias.
-- ✨ O campo de busca fica sempre visível no topo, e um toque na aba já abre o teclado.
+- 🆕 **Filtros nos resultados:** Tudo, Posts, Vídeos e Podcasts. Posts e Podcasts fazem uma busca própria no site e encontram itens que não aparecem em Tudo.
+- ✨ O campo de busca fica sempre visível no topo, e o teclado só abre com um toque nele.
+- ✨ A aba já abre pronta, com o campo e as tendências no lugar, sem nada se mexer na tela.
 - ✨ Buscas recentes com novo alinhamento, e "Limpar" pede confirmação.
-- ✨ O teclado some ao rolar, ao tocar fora ou ao escolher uma busca recente.
+- ✨ O teclado some quando a busca começa, ao rolar, ao tocar fora ou ao escolher uma busca recente.
 - ✨ Posts abertos pela Busca têm botão de favoritar.
 - ✨ No iPad, a tela de busca abre assim que o campo da barra lateral é tocado.
 - 🐞 Os vídeos abrem no primeiro toque e podem ser reabertos.
+- 🐞 Fim dos espaços vazios entre os resultados, no lugar de episódios do podcast que também eram destaque e de posts com vídeo.
+- 🐞 Tocar numa busca recente, ou em Buscar no teclado, começa a busca na hora, sem 2 segundos de espera.
 - 🐞 Tocar o primeiro podcast a partir da Busca não derruba mais o app (iOS 26.1 ou superior).
 
 **Para testar:** ir direto à Busca ao abrir o app, procurar um episódio antigo e tocá-lo; abrir um
-vídeo, fechar e abrir o mesmo de novo.
+vídeo, fechar e abrir o mesmo de novo; trocar de filtro e apagar o texto, que volta para Tudo.
 
 ## 6. Vídeos
 

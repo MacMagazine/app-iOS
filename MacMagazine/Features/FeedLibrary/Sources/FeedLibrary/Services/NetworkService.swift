@@ -25,9 +25,9 @@ extension NetworkService {
         return try await network.get(url: endpoint.url, headers: [:])
     }
 
-    func search(term: String, page: Int) async throws -> Data {
+    func search(term: String, scope: FeedSearchScope, page: Int) async throws -> Data {
         do {
-            let endpoint = Endpoint.posts(paged: page, query: (APIDefinitions.search, term))
+            let endpoint = Endpoint.search(term: term, scope: scope, paged: page)
             return try await network.get(url: endpoint.url, headers: [:])
         } catch {
             throw error

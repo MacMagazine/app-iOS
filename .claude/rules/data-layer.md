@@ -55,8 +55,8 @@ User query → Tokenizer (Portuguese) → Lemmatizer → Entity Extraction
 
 WordPress search returns mixed posts — always classify, never assume all results are news:
 - `podcastURL` non-empty → `.podcast` (with full `PodcastDB` data)
-- Category contains `NewsCategoryMMTV` → `.video`
-- Otherwise → `.news`
+- Otherwise → `.news`, including posts of the site's video category (`NewsCategoryMMTV`): they are
+  articles. `.video` is only for YouTube videos (`VideoDB`)
 
 Search results are **always sorted by pubDate descending** — no relevance sorting, newest first.
 

@@ -28,7 +28,7 @@ struct SearchResultMerger: SearchResultMergerProtocol {
             resultMap[key] = result
         }
 
-        var scored = Array(resultMap.values)
+        var scored = Array(resultMap.values).withoutPodcastsRepeatedAsNews
         for index in scored.indices {
             scored[index].relevanceScore = scorer.score(result: scored[index], intent: intent)
         }
