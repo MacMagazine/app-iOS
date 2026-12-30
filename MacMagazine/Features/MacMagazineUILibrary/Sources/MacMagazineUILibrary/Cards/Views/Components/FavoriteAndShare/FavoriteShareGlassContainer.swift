@@ -17,6 +17,7 @@ public struct FavoriteShareGlassContainer<FavoriteView: View, ShareView: View>: 
             favoriteView.buttonWithGlassEffect()
             shareView.buttonWithGlassEffect()
         }
+        .imageScale(.large)
         .padding(.top, 10)
         .padding(.trailing, 10)
     }
