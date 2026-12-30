@@ -30,8 +30,12 @@ public struct FavoritesFooter: View {
 
 private extension FavoritesFooter {
     var clearButton: some View {
-        Button("Limpar os favoritos") {
+        Button {
             isConfirming = true
+        } label: {
+            Text("Limpar os favoritos")
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
         }
         .font(.subheadline)
         .buttonStyle(.glass)

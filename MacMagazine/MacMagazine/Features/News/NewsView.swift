@@ -26,7 +26,6 @@ struct NewsView: View {
             content
                 .contentMargins(.top, 20, for: .scrollContent)
                 .macContentMargins()
-                .favoritesTitle(isVisible: favorite)
         }
         .toolbar(type: toolbarType,
                  title: shouldUseSidebar ? viewModel.news.title : AppTabs.news.rawValue,

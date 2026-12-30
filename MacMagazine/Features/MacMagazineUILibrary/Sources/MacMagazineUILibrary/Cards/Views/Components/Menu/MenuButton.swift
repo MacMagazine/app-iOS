@@ -2,16 +2,18 @@ import SwiftUI
 
 public struct MenuButton: View {
     private let data: CardContent
+    private let usesDarkGlass: Bool
 
-    public init(data: CardContent) {
+    public init(data: CardContent, usesDarkGlass: Bool = false) {
         self.data = data
+        self.usesDarkGlass = usesDarkGlass
     }
 
     public var body: some View {
         Menu(content: {
             MenuContent(data: data)
         }, label: {
-            Image(systemName: "ellipsis").buttonWithGlassEffect()
+            Image(systemName: "ellipsis").buttonWithGlassEffect(usesDarkGlass: usesDarkGlass)
         })
         .accessibilityLabel("Abrir menu de opções.")
         .tooltip("Mais opções")
