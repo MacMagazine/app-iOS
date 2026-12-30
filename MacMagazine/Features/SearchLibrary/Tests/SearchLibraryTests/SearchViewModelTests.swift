@@ -14,14 +14,22 @@ private struct MockLocalSearchService: LocalSearchServiceProtocol {
     }
 }
 
-private struct MockRemoteSearchService: RemoteSearchServiceProtocol {
-    var resultsToReturn: [SearchResult] = []
+@MainActor
+private final class MockRemoteSearchService: RemoteSearchServiceProtocol {
+    var resultsToReturn: [SearchResult]
+    var resultsByScope: [FeedSearchScope: [SearchResult]] = [:]
     var errorToThrow: Error?
+    private(set) var scopes: [FeedSearchScope] = []
 
-    @MainActor
-    func search(term: String, page: Int) async throws -> [SearchResult] {
+    init(resultsToReturn: [SearchResult] = [], errorToThrow: Error? = nil) {
+        self.resultsToReturn = resultsToReturn
+        self.errorToThrow = errorToThrow
+    }
+
+    func search(term: String, scope: FeedSearchScope, page: Int) async throws -> [SearchResult] {
+        scopes.append(scope)
         if let error = errorToThrow { throw error }
-        return resultsToReturn
+        return resultsByScope[scope] ?? resultsToReturn
     }
 }
 
@@ -227,6 +235,131 @@ struct SearchViewModelTests {
 
         #expect(viewModel.recentSearches.count == countBefore - 1)
         #expect(!viewModel.recentSearches.contains { $0.query == "first query" })
+    }
+
+    // MARK: - Recent search tapped
+
+    @Test("A recent search isn't delayed by the text change that comes with it")
+    func recentSearchStartsAtOnce() async throws {
+        let viewModel = makeViewModel(remoteResults: [makeResult()])
+
+        viewModel.selectRecentSearch(RecentSearchDB(query: "ipad"))
+        viewModel.performSearch()
+        try await waitForTask()
+
+        #expect(viewModel.status == .done)
+        #expect(viewModel.results.count == 1)
+    }
+
+    // MARK: - Filters
+
+    private func makeFilterableSearch(
+        local: [SearchResult] = []
+    ) async throws -> (viewModel: SearchViewModel, remote: MockRemoteSearchService) {
+        let remote = MockRemoteSearchService()
+        remote.resultsByScope = [
+            .everything: [makeResult(id: "podcast", type: .podcast)],
+            .posts: [makeResult(id: "post")],
+            .podcasts: [makeResult(id: "podcast", type: .podcast), makeResult(id: "old podcast", type: .podcast)]
+        ]
+        let viewModel = SearchViewModel(
+            storage: Database(models: [RecentSearchDB.self], inMemory: true),
+            localSearch: MockLocalSearchService(resultsToReturn: local),
+            remoteSearch: remote,
+            merger: SearchResultMerger()
+        )
+        viewModel.searchText = "ipad"
+        viewModel.performSearch(debounce: false)
+        try await waitForTask()
+        return (viewModel, remote)
+    }
+
+    @Test("A filter asks the website for its type and shows nothing else")
+    func filterSearchesItsType() async throws {
+        let (viewModel, remote) = try await makeFilterableSearch()
+        #expect(viewModel.visibleResults.map(\.id) == ["podcast"])
+
+        viewModel.filter = .posts
+        viewModel.searchFiltered()
+        #expect(viewModel.visibleResults.isEmpty)
+        #expect(viewModel.visibleStatus == .searching)
+        try await waitForTask()
+        #expect(viewModel.visibleResults.map(\.id) == ["post"])
+        #expect(viewModel.visibleStatus == .done)
+
+        viewModel.filter = .podcast
+        viewModel.searchFiltered()
+        try await waitForTask()
+        #expect(Set(viewModel.visibleResults.map(\.id)) == ["podcast", "old podcast"])
+        #expect(remote.scopes == [.everything, .posts, .podcasts])
+    }
+
+    @Test("Going back to a filter doesn't search again, and everything stays as it was")
+    func filterIsKept() async throws {
+        let (viewModel, remote) = try await makeFilterableSearch()
+        for filter in [SearchFilter.posts, .all, .posts] {
+            viewModel.filter = filter
+            viewModel.searchFiltered()
+            try await waitForTask()
+        }
+        #expect(remote.scopes == [.everything, .posts])
+
+        viewModel.filter = .all
+        #expect(viewModel.visibleResults.map(\.id) == ["podcast"])
+    }
+
+    @Test("Videos are only searched on the device")
+    func videosFilter() async throws {
+        let video = makeResult(id: "video", type: .video)
+        let (viewModel, remote) = try await makeFilterableSearch(local: [video, makeResult(id: "stored post")])
+
+        viewModel.filter = .videos
+        viewModel.searchFiltered()
+        try await waitForTask()
+
+        #expect(viewModel.visibleResults.map(\.id) == ["video"])
+        #expect(viewModel.visibleStatus == .done)
+        #expect(remote.scopes == [.everything])
+    }
+
+    @Test("A filter that failed is tried again when chosen again")
+    func filterFailure() async throws {
+        let (viewModel, remote) = try await makeFilterableSearch()
+
+        remote.errorToThrow = URLError(.notConnectedToInternet)
+        viewModel.filter = .posts
+        viewModel.searchFiltered()
+        try await waitForTask()
+        guard case .error = viewModel.visibleStatus else {
+            Issue.record("Expected .error, got \(viewModel.visibleStatus)")
+            return
+        }
+        #expect(viewModel.status == .done)
+
+        remote.errorToThrow = nil
+        viewModel.searchFiltered()
+        try await waitForTask()
+        #expect(viewModel.visibleResults.map(\.id) == ["post"])
+    }
+
+    @Test("A new query keeps the filter, and erasing the text goes back to everything")
+    func filterAcrossSearches() async throws {
+        let (viewModel, remote) = try await makeFilterableSearch()
+        viewModel.filter = .posts
+        viewModel.searchFiltered()
+        try await waitForTask()
+
+        viewModel.searchText = "ipad mini"
+        viewModel.performSearch(debounce: false)
+        try await waitForTask()
+        #expect(viewModel.filter == .posts)
+        #expect(viewModel.visibleResults.map(\.id) == ["post"])
+        #expect(remote.scopes.count { $0 == .posts } == 2)
+
+        viewModel.searchText = ""
+        viewModel.performSearch()
+        #expect(viewModel.filter == .all)
+        #expect(viewModel.visibleResults.isEmpty)
     }
 
     // MARK: - Trending

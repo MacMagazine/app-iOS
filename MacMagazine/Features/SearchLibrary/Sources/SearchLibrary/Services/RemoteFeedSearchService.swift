@@ -1,10 +1,9 @@
 import FeedLibrary
 import Foundation
-import MacMagazineLibrary
 import StorageLibrary
 
 protocol RemoteSearchServiceProtocol {
-    @MainActor func search(term: String, page: Int) async throws -> [SearchResult]
+    @MainActor func search(term: String, scope: FeedSearchScope, page: Int) async throws -> [SearchResult]
 }
 
 struct RemoteFeedSearchService: RemoteSearchServiceProtocol {
@@ -21,44 +20,9 @@ struct RemoteFeedSearchService: RemoteSearchServiceProtocol {
     }
 
     @MainActor
-    func search(term: String, page: Int = 0) async throws -> [SearchResult] {
-        let (feedResults, podcastResults) = try await feedViewModel.search(term: term, page: page)
+    func search(term: String, scope: FeedSearchScope, page: Int = 0) async throws -> [SearchResult] {
+        let (feedResults, podcastResults) = try await feedViewModel.search(term: term, scope: scope, page: page)
 
-        var results: [SearchResult] = []
-
-        results += feedResults.map { feed in
-            let type = Self.resultType(for: feed.categories)
-            return SearchResult(
-                id: feed.postId,
-                type: type,
-                pubDate: feed.pubDate,
-                relevanceScore: 0,
-                feedDB: feed,
-                videoDB: nil
-            )
-        }
-
-        results += podcastResults.map { podcast in
-            SearchResult(
-                id: podcast.postId,
-                type: .podcast,
-                pubDate: podcast.pubDate,
-                relevanceScore: 0,
-                podcastDB: podcast
-            )
-        }
-
-        return results
-    }
-}
-
-extension RemoteFeedSearchService {
-    static func resultType(for categories: [String]) -> SearchResultType {
-        let isVideo = categories.contains { category in
-            category == NewsCategory.youtube.filterKey || category == NewsCategory.youtube.rawValue
-        }
-        if isVideo { return .video }
-
-        return .news
+        return feedResults.map { $0.toSearchResult() } + podcastResults.map { $0.toSearchResult() }
     }
 }

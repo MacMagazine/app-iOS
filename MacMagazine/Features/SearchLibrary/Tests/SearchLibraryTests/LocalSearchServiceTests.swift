@@ -41,6 +41,19 @@ struct LocalSearchServiceTests {
         #expect(Set(results.map(\.id)) == ["pod-title", "pod-sub", "vid-title"])
     }
 
+    @Test("An episode stored as news and as podcast appears only once, as a podcast")
+    func podcastRepeatedAsNews() {
+        let storage = makeStorage()
+        storage.context.insert(FeedDB(postId: "714", title: "MacMagazine no Ar"))
+        storage.context.insert(PodcastDB(postId: "714", title: "MacMagazine no Ar"))
+        storage.context.insert(FeedDB(postId: "715", title: "MacMagazine no Ar ao vivo"))
+
+        let results = service.search(intent: makeIntent("macmagazine no ar"), context: storage.context)
+
+        #expect(results.count == 2)
+        #expect(results.first { $0.id == "714" }?.type == .podcast)
+    }
+
     @Test("Should return nothing when no stored item matches")
     func noMatches() {
         let storage = makeStorage()

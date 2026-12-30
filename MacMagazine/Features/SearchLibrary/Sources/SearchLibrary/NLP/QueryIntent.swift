@@ -18,6 +18,6 @@ struct QueryIntent: Sendable {
     let entities: [String]
     let suggestedCategories: [NewsCategory]?
     let sortPreference: SortPreference
-    let contentTypes: Set<ContentType>
+    var contentTypes: Set<ContentType>
     var remoteSearchTerm: String
 }

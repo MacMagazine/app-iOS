@@ -1,3 +1,4 @@
+import FeedLibrary
 import Foundation
 @testable import SearchLibrary
 import Testing
@@ -53,6 +54,20 @@ struct SearchResultMergerTests {
 
         let merged = merger.merge(existing: local, incoming: remote, intent: intent)
         #expect(merged.count == 2)
+    }
+
+    @Test("An episode also stored as news appears only once, as a podcast")
+    func podcastRepeatedAsNews() {
+        let intent = processor.process("MacMagazine no Ar")
+        let news = FeedDB(postId: "714", title: "MacMagazine no Ar #714").toSearchResult()
+        let podcast = PodcastDB(postId: "714", title: "MacMagazine no Ar #714").toSearchResult()
+        let otherNews = FeedDB(postId: "715", title: "MacMagazine no Ar ao vivo").toSearchResult()
+
+        let merged = merger.merge(existing: [news, otherNews], incoming: [podcast], intent: intent)
+
+        #expect(merged.count == 2)
+        #expect(Set(merged.map(\.id)) == ["714", "715"])
+        #expect(merged.first { $0.id == "714" }?.type == .podcast)
     }
 
     @Test("Recency sort: newest pubDate first when recency keyword used")

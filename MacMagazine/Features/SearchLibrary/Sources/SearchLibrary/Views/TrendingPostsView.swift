@@ -13,16 +13,13 @@ struct TrendingPostsView: View {
     @Query private var storedPosts: [FeedDB]
 
     let posts: [TrendingPost]
-    let fieldInsets: SearchFieldInsets
     let onSelect: (TrendingPost) -> Void
 
     init(
         posts: [TrendingPost],
-        fieldInsets: SearchFieldInsets,
         onSelect: @escaping (TrendingPost) -> Void
     ) {
         self.posts = posts
-        self.fieldInsets = fieldInsets
         self.onSelect = onSelect
 
         let ids = posts.map(\.postId)
@@ -34,16 +31,14 @@ struct TrendingPostsView: View {
             Text("Tendências da semana")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-                .padding(.leading, fieldInsets.leading - 2)
 
             VStack(spacing: 20) {
                 ForEach(posts) { post in
                     card(for: post)
                 }
             }
-            .padding(.leading, fieldInsets.leading)
-            .padding(.trailing, fieldInsets.trailing)
         }
+        .padding(.horizontal)
     }
 }
 

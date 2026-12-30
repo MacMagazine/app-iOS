@@ -21,8 +21,9 @@ public struct SearchView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
 
     @FocusState private var isSearchFocused: Bool
-    @State private var fieldInsets = SearchFieldInsets()
     @State private var cardWidth = CGFloat.zero
+    @State private var resultsPosition = ScrollPosition()
+    @State private var topSafeArea: CGFloat?
     @State private var selectedTitle: String?
     @State private var selectedLink: String?
     @State private var showingWebView = false
@@ -40,21 +41,15 @@ public struct SearchView: View {
         @Bindable var viewModel = viewModel
 
         NavigationStack {
-            content
+            // Without a container that stays the same, the keyboard closes whenever the content changes,
+            // even while the text is being erased.
+            ZStack { content }
                 .macContentMargins()
                 .background {
                     (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
                 }
                 .navigationBarTitleDisplayMode(.inline)
                 .scrollDismissesKeyboard(.immediately)
-                .background {
-                    SearchFieldInsetsReader { fieldInsets = $0 }
-                }
-                .background {
-                    SearchActivator(isRequested: viewModel.shouldFocusSearchField) {
-                        viewModel.shouldFocusSearchField = false
-                    }
-                }
                 .trackScreen(
                     AnalyticsConstants.Screen.search.name,
                     previous: nil,
@@ -72,7 +67,13 @@ public struct SearchView: View {
                 .onChange(of: viewModel.searchText) {
                     viewModel.performSearch()
                 }
+                .onChange(of: viewModel.filter) { _, filter in
+                    viewModel.searchFiltered()
+                    resultsPosition.scrollTo(edge: .top)
+                    trackFilter(filter)
+                }
                 .onChange(of: viewModel.status) { _, newStatus in
+                    revealResults(for: newStatus)
                     trackSearchCompletion(newStatus)
                     announceSearchStatus(newStatus)
                 }
@@ -93,16 +94,26 @@ public struct SearchView: View {
                     }
                 }
                 .if(!shouldUseSidebar) { view in
-                    view.searchable(
-                        text: $viewModel.searchText,
-                        placement: .toolbar,
-                        prompt: "Buscar notícias, vídeos e podcasts"
-                    )
-                    .searchFocused($isSearchFocused)
-                    .searchToolbarBehavior(.minimize)
-                    .searchPresentationToolbarBehavior(.avoidHidingContent)
+                    view
+                        .safeAreaBar(edge: .top, spacing: 10) {
+                            SearchField(
+                                text: $viewModel.searchText,
+                                isFocused: $isSearchFocused,
+                                prompt: "Buscar notícias, vídeos e podcasts",
+                                onSubmit: { viewModel.performSearch(debounce: false) }
+                            )
+                            .padding(.horizontal)
+                            .padding(.top, fieldTopPadding)
+                        }
+                        .toolbarVisibility(.hidden, for: .navigationBar)
+                        .onChange(of: viewModel.shouldFocusSearchField, initial: true) { _, isRequested in
+                            guard isRequested else { return }
+                            viewModel.shouldFocusSearchField = false
+                            isSearchFocused = true
+                        }
                 }
         }
+        .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.top) { topSafeArea = $0 }
     }
 }
 
@@ -139,7 +150,6 @@ private extension SearchView {
                 VStack(alignment: .leading, spacing: 20) {
                     RecentSearchesView(
                         searches: viewModel.recentSearches,
-                        fieldInsets: fieldInsets,
                         onSelect: {
                             analytics.track(.buttonTap(
                                 buttonId: AnalyticsConstants.ButtonID.recentSearchTapped.id,
@@ -167,13 +177,13 @@ private extension SearchView {
                     if !viewModel.trending.isEmpty {
                         TrendingPostsView(
                             posts: viewModel.trending,
-                            fieldInsets: fieldInsets,
                             onSelect: { handleTrendingSelection($0) }
                         )
                         .transition(.opacity)
                     }
                 }
-                .padding(.vertical)
+                .padding(.top, topPadding(16))
+                .padding(.bottom)
                 .animation(.default, value: viewModel.trending)
             }
             .scrollBounceBehavior(.always)
@@ -187,7 +197,7 @@ private extension SearchView {
                 ProgressView("Buscando...")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                resultsList
+                resultsContent
             }
         }
     }
@@ -195,44 +205,78 @@ private extension SearchView {
     @ViewBuilder
     var resultsContent: some View {
         if viewModel.results.isEmpty {
-            ContentUnavailableView(
-                "Sem resultados para \"\(viewModel.searchText)\".",
-                systemImage: "magnifyingglass",
-                description: Text("Tente uma nova busca, por favor.")
-            )
+            emptyContent
         } else {
             resultsList
         }
     }
 
+    var emptyContent: some View {
+        ContentUnavailableView(
+            "Sem resultados para \"\(viewModel.searchText)\".",
+            systemImage: "magnifyingglass",
+            description: Text(viewModel.filter == .all
+                              ? "Tente uma nova busca, por favor."
+                              : "Tente outro filtro ou uma nova busca, por favor.")
+        )
+    }
+
     var resultsList: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if viewModel.status == .localResults {
+                filters
+
+                if viewModel.filter == .all, viewModel.status == .localResults {
                     ProgressView()
                         .padding(.top, 8)
                 }
 
-                LazyVGrid(
-                    columns: Array(repeating: grid, count: columnCount),
-                    spacing: 20
-                ) {
-                    SearchResultsList(
-                        results: viewModel.results,
-                        onSelectNews: { handleNewsSelection($0) },
-                        onSelectPodcast: { handlePodcastSelection($0) },
-                        selectedVideo: $api.selectedVideo,
-                        onSelectLink: { handleLinkSelection($0) }
-                    )
+                if viewModel.visibleResults.isEmpty {
+                    filterWithoutResults
+                        .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
+                } else {
+                    LazyVGrid(
+                        columns: Array(repeating: grid, count: columnCount),
+                        spacing: 20
+                    ) {
+                        SearchResultsList(
+                            results: viewModel.visibleResults,
+                            onSelectNews: { handleNewsSelection($0) },
+                            onSelectPodcast: { handlePodcastSelection($0) },
+                            selectedVideo: $api.selectedVideo,
+                            onSelectLink: { handleLinkSelection($0) }
+                        )
+                    }
+                    .padding(.horizontal)
                 }
-                .padding(.horizontal)
             }
-            .padding(.top, 10)
+            .padding(.top, topPadding(10))
         }
+        .scrollPosition($resultsPosition)
         .contentWidth { value in
             cardWidth = value
         }
         .softTopEdgeEffect()
+    }
+
+    var filters: some View {
+        @Bindable var viewModel = viewModel
+
+        return MenuView(
+            menu: SearchFilter.allCases,
+            selected: $viewModel.filter,
+            fillsWidth: !shouldUseSidebar
+        )
+        .padding(.horizontal)
+    }
+
+    @ViewBuilder
+    var filterWithoutResults: some View {
+        switch viewModel.visibleStatus {
+        case .searching, .localResults: ProgressView("Buscando...")
+        case let .error(reason): errorContent(reason: reason)
+        case .idle, .done: emptyContent
+        }
     }
 
     func errorContent(reason: String) -> some View {
@@ -247,6 +291,18 @@ private extension SearchView {
 // MARK: - Properties
 
 private extension SearchView {
+    /// Screens without a status bar at the top, as on iPhone Duo, need the distance that the system
+    /// gives to the buttons of the navigation bar.
+    var fieldTopPadding: CGFloat {
+        guard let topSafeArea, topSafeArea < 20 else { return 0 }
+        return 26 - topSafeArea
+    }
+
+    /// On iPad the content starts at the same height as the search field of the sidebar.
+    func topPadding(_ regular: CGFloat) -> CGFloat {
+        shouldUseSidebar && !ProcessInfo.processInfo.isiOSAppOnMac ? 0 : regular
+    }
+
     var grid: GridItem {
         GridItem(.flexible(minimum: 200), spacing: 20, alignment: .top)
     }
@@ -267,11 +323,19 @@ private extension SearchView {
         }
     }
 
+    /// The on-screen keyboard covers half of the results. On the Mac there is nothing to reveal, and
+    /// the field would only lose its cursor.
+    func revealResults(for status: SearchStatus) {
+        guard status == .searching || status == .localResults,
+              !ProcessInfo.processInfo.isiOSAppOnMac else { return }
+        dismissKeyboard()
+    }
+
     func handleNewsSelection(_ feed: FeedDB) {
         analytics.track(.itemSelected(
             itemId: feed.postId,
             itemType: "news",
-            position: viewModel.results.firstIndex(where: { $0.id == feed.postId }) ?? 0
+            position: viewModel.visibleResults.firstIndex(where: { $0.id == feed.postId }) ?? 0
         ))
         viewModel.storeOpenedResult(feed)
         selectedTitle = feed.title
@@ -295,7 +359,7 @@ private extension SearchView {
         analytics.track(.itemSelected(
             itemId: podcast.postId,
             itemType: "podcast",
-            position: viewModel.results.firstIndex(where: { $0.id == podcast.postId }) ?? 0
+            position: viewModel.visibleResults.firstIndex(where: { $0.id == podcast.postId }) ?? 0
         ))
         podcastPlayerManager.loadPodcast(podcast, using: modelContext)
     }
@@ -324,6 +388,13 @@ private extension SearchView {
         case .idle, .searching, .error:
             break
         }
+    }
+
+    func trackFilter(_ filter: SearchFilter) {
+        analytics.track(.buttonTap(
+            buttonId: AnalyticsConstants.ButtonID.searchFilterChanged(filter.rawValue).id,
+            screen: AnalyticsConstants.Screen.search.name
+        ))
     }
 
     func trackVideo(_ video: VideoDB?) {

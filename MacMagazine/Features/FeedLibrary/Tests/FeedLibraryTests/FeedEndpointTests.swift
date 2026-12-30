@@ -114,6 +114,18 @@ struct FeedEndpointTests {
         #expect(endpoint.queryItems?.contains { $0.name == "s" && $0.value == "iPhone" } == true)
     }
 
+    @Test("A search is limited to its scope", arguments: [
+        (FeedSearchScope.everything, nil),
+        (.posts, "-101"),
+        (.podcasts, "101")
+    ] as [(FeedSearchScope, String?)])
+    func searchScope(scope: FeedSearchScope, category: String?) {
+        let items = Endpoint.search(term: "iPhone", scope: scope).queryItems ?? []
+
+        #expect(items.first { $0.name == "s" }?.value == "iPhone")
+        #expect(items.first { $0.name == "cat" }?.value == category)
+    }
+
     @Test("posts should include both paged and category parameters")
     func postsWithPagedAndCategory() {
         // Given

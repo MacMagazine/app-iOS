@@ -7,7 +7,6 @@ struct RecentSearchesView: View {
     @State private var isConfirmingClear = false
 
     let searches: [RecentSearchDB]
-    let fieldInsets: SearchFieldInsets
     let onSelect: (RecentSearchDB) -> Void
     let onClear: () -> Void
     let onRemove: (RecentSearchDB) -> Void
@@ -31,8 +30,7 @@ struct RecentSearchesView: View {
                         }
                         .accessibilityLabel("Limpar buscas recentes")
                 }
-                .padding(.leading, fieldInsets.leading - 2)
-                .padding(.trailing, fieldInsets.trailing - 1.5)
+                .padding(.horizontal)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -42,7 +40,7 @@ struct RecentSearchesView: View {
                             } label: {
                                 Text(search.query)
                                 .lineLimit(1)
-                                .font(.headline)
+                                .font(.subheadline.weight(.medium))
                             }
                             .padding(.horizontal, 20)
                             .padding(.vertical, 10)
@@ -56,8 +54,8 @@ struct RecentSearchesView: View {
                             }
                         }
                     }
-                    .padding(.leading, fieldInsets.leading - 1)
-                    .padding(.trailing, fieldInsets.leading)
+                    .padding(.leading, 15)
+                    .padding(.trailing)
                 }
                 // Touching the edge makes the row extend under the iPad sidebar, which can
                 // shift the chips by the sidebar's width.

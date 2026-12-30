@@ -1,5 +1,6 @@
 import FeedLibrary
 import Foundation
+import MacMagazineUILibrary
 import StorageLibrary
 import SwiftData
 
@@ -17,6 +18,8 @@ public final class SearchViewModel {
     public var status: SearchStatus = .idle
     public var shouldFocusSearchField = false
     var results: [SearchResult] = []
+    var filter: SearchFilter = .all
+    private(set) var filteredSearches: [SearchFilter: FilteredSearch] = [:]
     var recentSearches: [RecentSearchDB] = []
     private(set) var trending: [TrendingPost] = []
 
@@ -32,6 +35,9 @@ public final class SearchViewModel {
     private static let maxRecentSearches = 20
     private static let debounceDuration: Duration = .milliseconds(2000)
     private var searchTask: Task<Void, Never>?
+    private var filterTasks: [SearchFilter: Task<Void, Never>] = [:]
+    private var requestedQuery: String?
+    private var intent: QueryIntent?
 
     public init(storage: Database) {
         self.storage = storage
@@ -59,15 +65,19 @@ public final class SearchViewModel {
         loadRecentSearches()
     }
 
+    /// - Parameter debounce: Waits for a pause in the typing. A query that was already requested isn't
+    ///   repeated: a recent search or the search key starts it at once, and the text change that comes
+    ///   along would make it wait.
     public func performSearch(debounce: Bool = true) {
-        searchTask?.cancel()
-
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
-            status = .idle
-            results = []
+            resetSearch()
             return
         }
+        guard !debounce || query != requestedQuery else { return }
+
+        searchTask?.cancel()
+        requestedQuery = query
 
         searchTask = Task {
             if debounce {
@@ -78,6 +88,8 @@ public final class SearchViewModel {
             status = .searching
 
             let intent = queryProcessor.process(query)
+            clearFilteredSearches()
+            self.intent = intent
 
             let localResults = localSearch.search(
                 intent: intent,
@@ -89,6 +101,7 @@ public final class SearchViewModel {
             if !localResults.isEmpty {
                 status = .localResults
             }
+            searchFiltered()
 
             await searchRemote(intent: intent)
 
@@ -102,9 +115,7 @@ public final class SearchViewModel {
 
     public func clearSearch() {
         searchText = ""
-        results = []
-        status = .idle
-        searchTask?.cancel()
+        resetSearch()
     }
 
     public func selectRecentSearch(_ search: RecentSearchDB) {
@@ -134,7 +145,7 @@ public final class SearchViewModel {
 extension SearchViewModel {
     /// Loads the most viewed posts of the week, at most once every 30 minutes (how often the
     /// website updates them). Failures are silent: the section keeps its last posts or stays hidden.
-    func loadTrending(now: Date = Date()) async {
+    public func loadTrending(now: Date = Date()) async {
         if let trendingTask { return await trendingTask.value }
         guard let trendingService else { return }
         if let trendingLoadedAt, now.timeIntervalSince(trendingLoadedAt) < Self.trendingLifetime { return }
@@ -144,10 +155,81 @@ extension SearchViewModel {
             guard let posts = try? await trendingService.trending(), !posts.isEmpty else { return }
             trending = posts
             trendingLoadedAt = now
+            ImagePreloader.preload(posts.compactMap { URL(string: $0.artworkURL) })
         }
         trendingTask = task
         await task.value
         trendingTask = nil
+    }
+}
+
+// MARK: - Filters
+
+struct FilteredSearch {
+    var results: [SearchResult]
+    var status: SearchStatus
+}
+
+extension SearchViewModel {
+    var visibleResults: [SearchResult] {
+        filteredSearches[filter]?.results ?? results.matching(filter)
+    }
+
+    var visibleStatus: SearchStatus {
+        filteredSearches[filter]?.status ?? status
+    }
+
+    /// Searches again for the chosen type only. The website returns few results at a time, so hiding
+    /// the other types could leave nothing to show even when there is more to be found.
+    func searchFiltered() {
+        let filter = filter
+        guard filter != .all, let intent else { return }
+        switch filteredSearches[filter]?.status {
+        case .searching, .done: return
+        default: break
+        }
+
+        var localIntent = intent
+        localIntent.contentTypes = []
+        let found = merger.merge(
+            existing: results,
+            incoming: localSearch.search(intent: localIntent, context: storage.sharedModelContainer.mainContext),
+            intent: intent
+        )
+        filteredSearches[filter] = FilteredSearch(results: found.matching(filter), status: .searching)
+
+        filterTasks[filter] = Task {
+            do {
+                var results = found
+                if let scope = filter.remoteScope, !intent.remoteSearchTerm.isEmpty, let remoteSearch {
+                    let incoming = try await remoteSearch.search(term: intent.remoteSearchTerm, scope: scope, page: 0)
+                    results = merger.merge(existing: found, incoming: incoming, intent: intent)
+                }
+                guard !Task.isCancelled else { return }
+                filteredSearches[filter] = FilteredSearch(results: results.matching(filter), status: .done)
+            } catch {
+                guard !Task.isCancelled else { return }
+                filteredSearches[filter]?.status = .error(reason: error.localizedDescription)
+            }
+        }
+    }
+}
+
+private extension SearchViewModel {
+    func resetSearch() {
+        searchTask?.cancel()
+        clearFilteredSearches()
+        requestedQuery = nil
+        intent = nil
+        filter = .all
+        results = []
+        status = .idle
+    }
+
+    func clearFilteredSearches() {
+        filterTasks.values.forEach { $0.cancel() }
+        filterTasks = [:]
+        filteredSearches = [:]
     }
 }
 
@@ -159,7 +241,11 @@ private extension SearchViewModel {
         guard !intent.remoteSearchTerm.isEmpty else { return }
 
         do {
-            if let feedResults = try await remoteSearch?.search(term: intent.remoteSearchTerm, page: 0) {
+            if let feedResults = try await remoteSearch?.search(
+                term: intent.remoteSearchTerm,
+                scope: .everything,
+                page: 0
+            ) {
                 guard !Task.isCancelled else { return }
                 results = merger.merge(existing: results, incoming: feedResults, intent: intent)
             }
@@ -176,9 +262,16 @@ extension SearchViewModel {
     /// lost. Stores the opened one and points its result to the stored post.
     func storeOpenedResult(_ feed: FeedDB) {
         let post = feed.stored(in: storage.sharedModelContainer.mainContext)
-        guard post !== feed,
-              let index = results.firstIndex(where: { $0.feedDB === feed }) else { return }
-        results[index] = post.toSearchResult(relevanceScore: results[index].relevanceScore)
+        guard post !== feed else { return }
+
+        func pointingToStoredPost(_ result: SearchResult) -> SearchResult {
+            guard result.type == .news, result.id == feed.postId else { return result }
+            return post.toSearchResult(relevanceScore: result.relevanceScore)
+        }
+        results = results.map(pointingToStoredPost)
+        for filter in filteredSearches.keys {
+            filteredSearches[filter]?.results = filteredSearches[filter]?.results.map(pointingToStoredPost) ?? []
+        }
     }
 }
 

@@ -33,9 +33,6 @@ extension MainView {
         }
         .podcastMiniPlayer()
         .onChange(of: viewModel.tab) { _, newTab in
-            if newTab == .search {
-                viewModel.searchViewModel.shouldFocusSearchField = true
-            }
             viewModel.analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.tabSelected(newTab.rawValue).id,
                 screen: AnalyticsConstants.Screen.news.name

@@ -32,7 +32,7 @@ struct LocalSearchService: LocalSearchServiceProtocol {
             results += searchVideos(intent: intent, context: context)
         }
 
-        var scored = results
+        var scored = results.withoutPodcastsRepeatedAsNews
         for index in scored.indices {
             scored[index].relevanceScore = scorer.score(result: scored[index], intent: intent)
         }

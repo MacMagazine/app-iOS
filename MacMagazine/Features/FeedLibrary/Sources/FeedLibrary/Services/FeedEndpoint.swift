@@ -56,6 +56,23 @@ extension Endpoint {
                         queryItems: queryItems)
     }
 
+    static func search(
+        term: String,
+        scope: FeedSearchScope,
+        paged: Int = 0
+    ) -> Self {
+        var queryItems = [
+            URLQueryItem(name: APIDefinitions.paged, value: "\(paged)"),
+            URLQueryItem(name: APIDefinitions.search, value: term)
+        ]
+        if let (name, value) = scope.query {
+            queryItems.append(URLQueryItem(name: name, value: value))
+        }
+        return Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
+                        api: APIDefinitions.feed,
+                        queryItems: queryItems)
+    }
+
     /// Posts sorted by views, the same order as "Tendências da semana" on the website.
     /// `post_views` is provided by the site's MM Post Views plugin, and `paged` goes last
     /// because WordPress redirects any other order.

@@ -152,8 +152,12 @@ extension FeedViewModel {
 // MARK: - Search (returns transient results without saving to SwiftData)
 
 extension FeedViewModel {
-    public func search(term: String, page: Int = 0) async throws -> (feed: [FeedDB], podcasts: [PodcastDB]) {
-        let data = try await networkService.search(term: term, page: page)
+    public func search(
+        term: String,
+        scope: FeedSearchScope = .everything,
+        page: Int = 0
+    ) async throws -> (feed: [FeedDB], podcasts: [PodcastDB]) {
+        let data = try await networkService.search(term: term, scope: scope, page: page)
         let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
             Self.parse(
                 data,
