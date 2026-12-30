@@ -17,6 +17,7 @@ public struct FeedHighlightsCarouselView: View {
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @State private var width: CGFloat = 300
 
@@ -51,7 +52,7 @@ public struct FeedHighlightsCarouselView: View {
         } else {
             height = isLandscape ? Layout.phoneLandscapeHeight : Layout.phonePortraitHeight
         }
-        return max(height, 100)
+        return dynamicTypeSize.isAccessibilitySize ? height * 1.5 : height
     }
 
     private var peekWidth: CGFloat {
