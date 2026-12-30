@@ -59,6 +59,10 @@ struct MainView: View {
                 menuTarget?.selectedSection = section
             }
 
+            .onChange(of: playerSection) {
+                viewModel.sessionState.isPlayingVideos = false
+            }
+
             .onChange(of: viewModel.openedPost) { _, value in
                 if value != nil, currentlayout == .sidebar, !(navigationState.selectedItem is News) {
                     navigationState.navigate(to: viewModel.news)
@@ -92,6 +96,12 @@ struct MainView: View {
 
     private var isSidebarOnScreen: Bool {
         currentlayout == .sidebar && isSidebarVisible
+    }
+
+    /// Leaving this section removes the screen that has the video player, which then never tells that
+    /// its video stopped, and podcasts are kept paused while a video is playing.
+    private var playerSection: String {
+        currentlayout == .sidebar ? id(for: navigationState.selectedItem) : viewModel.social.rawValue
     }
 
     private var currentSection: String {
