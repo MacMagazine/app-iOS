@@ -1,6 +1,7 @@
 import AnalyticsLibrary
 import FeedLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SwiftData
 import SwiftUI
 import UIComponentsLibrary
@@ -44,18 +45,28 @@ struct MiniPlayerView: View {
             .contentShape(Rectangle())
             .gesture(tapToOpen)
             .gesture(tapToDismiss)
+            .contentShape(.contextMenuPreview, Capsule())
+            .contextMenu {
+                Button("Fechar player", systemImage: "xmark", role: .destructive) {
+                    closeMiniPlayer()
+                }
+            }
             .matchedTransitionSource(id: "MINIPLAYER", in: animation)
     }
 
     private var tapToOpen: some Gesture {
         TapGesture()
             .onEnded { _ in
-                playerManager.isFullscreen.toggle()
-                analytics.track(.buttonTap(
-                    buttonId: AnalyticsConstants.ButtonID.podcastOpenFullPlayer.id,
-                    screen: AnalyticsConstants.Screen.podcastMiniPlayer.name
-                ))
+                openFullPlayer()
             }
+    }
+
+    private func openFullPlayer() {
+        playerManager.isFullscreen.toggle()
+        analytics.track(.buttonTap(
+            buttonId: AnalyticsConstants.ButtonID.podcastOpenFullPlayer.id,
+            screen: AnalyticsConstants.Screen.podcastMiniPlayer.name
+        ))
     }
 
     private var tapToDismiss: some Gesture {
@@ -82,15 +93,26 @@ private extension MiniPlayerView {
     var content: some View {
         HStack {
             HStack(spacing: 8) {
-                artwork(currentPodcast.artworkURL)
-                    .accessibilityHidden(true)
+                HStack(spacing: 8) {
+                    artwork(currentPodcast.artworkURL)
 
-                Ticker(text: currentPodcast.title, speed: 30)
-                    .frame(height: 30)
-                    .id(currentPodcast.id)
-                    .accessibilityLabel(currentPodcast.title)
+                    Ticker(text: currentPodcast.title, speed: 30)
+                        .frame(height: 30)
+                        .id(currentPodcast.id)
+                }
+                .accessibilityHidden(true)
+                // VoiceOver never reads the continuously animating ticker, so a still layer speaks for it.
+                .overlay {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityLabel(currentPodcast.title)
+                        .accessibilityHint("Abre o player")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { openFullPlayer() }
+                        .accessibilityAction(named: "Fechar mini player") { closeMiniPlayer() }
+                }
 
-                HStack(spacing: 20) {
+                HStack(spacing: 0) {
                     Button {
                         playerManager.skip(by: -15)
                         analytics.track(.buttonTap(
@@ -100,6 +122,8 @@ private extension MiniPlayerView {
                     } label: {
                         Image(systemName: "gobackward.15")
                             .font(.system(size: 20))
+                            .frame(width: 40, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Voltar 15 segundos")
@@ -115,6 +139,8 @@ private extension MiniPlayerView {
                     } label: {
                         Image(systemName: playerManager.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 24))
+                            .frame(width: 40, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(playerManager.isPlaying ? "Pausar" : "Reproduzir")
@@ -129,6 +155,8 @@ private extension MiniPlayerView {
                     } label: {
                         Image(systemName: "goforward.15")
                             .font(.system(size: 20))
+                            .frame(width: 40, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Avançar 15 segundos")
@@ -144,7 +172,7 @@ private extension MiniPlayerView {
     @ViewBuilder
     func artwork(_ artworkURL: String) -> some View {
         if let url = URL(string: artworkURL) {
-            CachedAsyncImage(image: url)
+            RetryingAsyncImage(url: url)
                 .scaledToFill()
                 .clipShape(Circle())
                 .frame(width: 30, height: 30)

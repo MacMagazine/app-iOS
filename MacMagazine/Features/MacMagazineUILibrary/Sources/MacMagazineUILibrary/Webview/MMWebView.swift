@@ -20,16 +20,13 @@ public struct MMWebView: View {
 
     private let url: String?
     private let cacheKey: String?
-    private let dismissAction: (() -> Void)?
 
     public init(
         url: String?,
-        cacheKey: String? = nil,
-        dismissAction: (() -> Void)? = nil
+        cacheKey: String? = nil
     ) {
         self.url = url
         self.cacheKey = cacheKey
-        self.dismissAction = dismissAction
     }
 
     public var body: some View {
@@ -43,23 +40,16 @@ public struct MMWebView: View {
             onColorSchemeChange: { _, newScheme in
                 await updateCookies(for: newScheme)
             },
+            retryAction: reloadFromScratch,
+            refreshAction: { page in
+                await reloadFromOrigin(page)
+            },
             page: $page,
             reloadTrigger: reloadID
         )
         .interactivePopGesture(enabled: !isGalleryOpen)
         .navigationDestination(item: $internalLinkURL) { url in
-            MMWebView(url: url.absoluteString, dismissAction: dismissAction)
-                .toolbar {
-                    if let dismissAction {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button(action: dismissAction) {
-                                Image(systemName: "xmark")
-                            }
-                            .tint(.primary)
-                            .accessibilityLabel("Fechar")
-                        }
-                    }
-                }
+            LinkedPostView(url: url)
         }
         .sheet(isPresented: Binding(get: { !commentsURL.isEmpty },
                                     set: { _ in commentsURL = "" })) {
@@ -87,12 +77,7 @@ public struct MMWebView: View {
             }
         }
         .onChange(of: removeAds) {
-            if let cacheKey {
-                WebPageCache.shared.removePage(for: cacheKey)
-            }
-            isGalleryOpen = false
-            page = nil
-            reloadID = UUID()
+            reloadFromScratch()
         }
     }
 }
@@ -100,10 +85,29 @@ public struct MMWebView: View {
 // MARK: - Setup
 
 private extension MMWebView {
+    func reloadFromScratch() {
+        if let cacheKey {
+            WebPageCache.shared.removePage(for: cacheKey)
+        }
+        isGalleryOpen = false
+        page = nil
+        reloadID = UUID()
+    }
+
     func applyColorScheme(_ scheme: ColorScheme) {
         appliedColorScheme = scheme
         isGalleryOpen = false
         page?.reload()
+    }
+
+    func reloadFromOrigin(_ page: WebPage) async {
+        do {
+            for try await event in page.reload(fromOrigin: true) {
+                if case .finished = event { return }
+            }
+        } catch {
+            return
+        }
     }
 
     func makeLoadAction() -> (@MainActor (WebPage) async throws -> Void)? {

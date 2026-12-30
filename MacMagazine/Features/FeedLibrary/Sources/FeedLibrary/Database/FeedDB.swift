@@ -71,6 +71,49 @@ extension FeedDB {
               let data = try? context.fetch(descriptor) else { return nil }
         return data.first
     }
+
+    public static func post(at permalink: PostPermalink, using context: ModelContext?) -> FeedDB? {
+        let path = permalink.path
+        let descriptor = FetchDescriptor<FeedDB>(predicate: #Predicate<FeedDB> { $0.link.contains(path) })
+        guard let context,
+              let data = try? context.fetch(descriptor) else { return nil }
+        return data.first
+    }
+
+    /// Returns the stored post with the same `postId`, inserting this one when there is none, so
+    /// favorite and read marks always have a row to live in.
+    public func stored(in context: ModelContext) -> FeedDB {
+        let postId = postId
+        let descriptor = FetchDescriptor<FeedDB>(predicate: #Predicate<FeedDB> { $0.postId == postId })
+        if let existing = (try? context.fetch(descriptor))?.first {
+            return existing
+        }
+        context.insert(self)
+        try? context.save()
+        return self
+    }
+}
+
+// MARK: - Offers
+
+extension FeedDB {
+    /// Name of the site's `mm-ofertas` tag as it comes in every feed item.
+    static let offersTag = "MM Ofertas"
+
+    public var isOffer: Bool {
+        categories.contains(NewsCategory.offers.filterKey) || categories.contains(Self.offersTag)
+    }
+}
+
+extension Array where Element == FeedDB {
+    /// Posts shown for a category. Offers have their own tab, so no other list includes them.
+    public func listed(in category: NewsCategory) -> [FeedDB] {
+        switch category {
+        case .offers: filter(\.isOffer)
+        case .all: filter { !$0.isOffer }
+        default: filter { !$0.isOffer && $0.categories.contains(category.filterKey) }
+        }
+    }
 }
 
 extension FeedDB: ModelFavoritable {

@@ -18,17 +18,14 @@ extension MainView {
             sidebar
                 .searchable(
                     text: $searchViewModel.searchText,
-                    prompt: "Buscar notícias, podcasts e vídeos"
+                    prompt: "Buscar notícias, vídeos e podcasts"
                 )
+                .searchFocused($isSidebarSearchFocused)
                 .onSubmit(of: .search) {
                     viewModel.searchViewModel.performSearch()
                 }
-                .onChange(of: viewModel.searchViewModel.searchText) { _, newValue in
-                    if newValue.isEmpty {
-                        navigateBackFromSearch()
-                    } else {
-                        navigateToSearch()
-                    }
+                .onChange(of: isSidebarSearchFocused) { _, isFocused in
+                    if isFocused { navigateToSearch() }
                 }
         } detail: {
             animateContentStackView(for: navigationState.selectedItem)
@@ -46,37 +43,24 @@ extension MainView {
             ForEach(viewModel.settingsViewModel.tabs, id: \.self) { tab in
                 switch tab {
                 case .news: news(tab: tab).id(id(for: tab))
+                case .offers: offers(tab: tab).id(id(for: tab))
                 case .social: social(tab: tab).id(id(for: tab))
                 default: EmptyView()
                 }
             }
         }
         .navigationTitle("MacMagazine")
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if viewModel.settingsViewModel.isLive {
-                ToolbarItem(placement: .bottomBar) {
-                    Button(action: { process(AppTabs.live) },
-                           label: {
-                        HStack {
-                            Image(systemName: AppTabs.live.icon)
-                            Text(AppTabs.live.rawValue)
-                        }
-                    })
-                }
-            }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
 
             ToolbarItem(placement: .bottomBar) {
                 Button(action: { process(AppTabs.settings) },
                        label: {
-                    HStack {
-                        Image(systemName: AppTabs.settings.icon)
-                        Text(AppTabs.settings.rawValue)
-                    }
+                    Image(systemName: AppTabs.settings.icon)
                 })
+                .accessibilityLabel(AppTabs.settings.rawValue)
             }
-
-            ToolbarSpacer(.flexible, placement: .bottomBar)
         }
     }
 }
@@ -108,14 +92,34 @@ private extension MainView {
 }
 
 private extension MainView {
+    func offers(tab: AppTabs) -> some View {
+        Section {
+            ForEach(OffersSection.allCases, id: \.self) { option in
+                show(
+                    destination: option,
+                    title: option.rawValue,
+                    icon: option.icon,
+                    badge: option == .posts ? viewModel.offersBadge.newPosts : 0
+                )
+                    .padding(.leading)
+            }
+        } header: {
+            Text(tab.rawValue)
+        }
+    }
+}
+
+private extension MainView {
     func show(
         destination: any CaseIterable & Equatable,
         title: String,
-        icon: String
+        icon: String,
+        badge: Int = 0
     ) -> some View {
         Button(title, systemImage: icon) {
             process(destination)
         }
+        .badge(badge)
         .listRowBackground(
             RoundedRectangle(cornerRadius: 18)
                 .fill(
@@ -137,6 +141,8 @@ private extension MainView {
             )) {
                 contentView(for: navigationState.selectedItem)
             }
+            .environment(\.newsStackID, viewModel.newsStackID)
+            .id(viewModel.newsStackID)
         }
     }
 
@@ -144,6 +150,7 @@ private extension MainView {
     func contentView(for item: any CaseIterable & Equatable) -> some View {
         switch item {
         case AppTabs.news: NewsView()
+        case AppTabs.offers, is OffersSection: OffersView()
         case AppTabs.social: SocialView()
         case AppTabs.settings: SettingsView()
         case AppTabs.search: SearchView(api: viewModel.videosViewModel.searchYouTube)
@@ -171,18 +178,11 @@ private extension MainView {
 private extension MainView {
     func navigateToSearch() {
         guard !areEqual(navigationState.selectedItem, AppTabs.search) else { return }
-        navigationState.previousItemBeforeSearch = navigationState.selectedItem
         navigationState.navigate(to: AppTabs.search)
     }
 
-    func navigateBackFromSearch() {
-        guard areEqual(navigationState.selectedItem, AppTabs.search),
-              let previous = navigationState.previousItemBeforeSearch else { return }
-        navigationState.navigate(to: previous)
-        navigationState.previousItemBeforeSearch = nil
-    }
-
     func process(_ destination: any CaseIterable & Equatable) {
+        viewModel.openedPost = nil
         viewModel.analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.sidebarItemSelected(id(for: destination)).id,
             screen: AnalyticsConstants.Screen.news.name
@@ -198,8 +198,11 @@ private extension MainView {
         case News.reviews: viewModel.news = .reviews
         case News.rumors: viewModel.news = .rumors
         case News.tutoriais: viewModel.news = .tutoriais
+        case OffersSection.posts: viewModel.offers = .posts
+        case OffersSection.feed: viewModel.offers = .feed
         default: break
         }
+        isSidebarSearchFocused = false
         navigationState.navigate(to: destination)
     }
 
@@ -207,6 +210,7 @@ private extension MainView {
         switch destination {
         case is Social: (destination as? Social)?.rawValue ?? UUID().uuidString
         case is News: (destination as? News)?.rawValue ?? UUID().uuidString
+        case is OffersSection: (destination as? OffersSection)?.rawValue ?? UUID().uuidString
         case is AppTabs: (destination as? AppTabs)?.rawValue ?? UUID().uuidString
         default: UUID().uuidString
         }

@@ -49,19 +49,14 @@ public struct VideosView: View {
         )
         .optionalCaptions()
         .reliableVideoOpening(api: viewModel.youtube)
+        .id(ObjectIdentifier(viewModel))
         .overlay {
             if isAwaitingVideos {
                 loadingCover
             }
         }
         .onAppear {
-            viewModel.youtube.update(hasFetchedVideos: Binding(
-                get: { sessionState.hasFetchedVideos },
-                set: { value in
-                    sessionState.hasFetchedVideos = value
-                    VideoThumbnailRefresher.shared.recheck()
-                }
-            ))
+            bindFetchedState()
 
             if sessionState.isPlayingPodcasts {
                 viewModel.youtube.selectedVideo = nil
@@ -70,6 +65,10 @@ public struct VideosView: View {
         }
         .task {
             await viewModel.removeUnavailableVideos()
+        }
+        .onChange(of: sessionState.contentResetToken) {
+            viewModel = viewModel.makeFresh()
+            bindFetchedState()
         }
         .onChange(of: viewModel.youtube.selectedVideo) { _, value in
             sessionState.isPlayingVideos = (value != nil)
@@ -94,6 +93,16 @@ public struct VideosView: View {
 }
 
 private extension VideosView {
+    func bindFetchedState() {
+        viewModel.youtube.update(hasFetchedVideos: Binding(
+            get: { sessionState.hasFetchedVideos },
+            set: { value in
+                sessionState.hasFetchedVideos = value
+                VideoThumbnailRefresher.shared.recheck()
+            }
+        ))
+    }
+
     var isAwaitingVideos: Bool {
         !favorite && search.isEmpty && VideosViewModel.isAwaitingVideos(
             status: viewModel.youtube.status,
