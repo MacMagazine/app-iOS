@@ -67,6 +67,12 @@ struct VideoDBExtensionsTests {
         #expect(video.favorite == false)
     }
 
+    @Test("Should give the card the playback progress")
+    func toCardContentProgress() {
+        #expect(makeVideo().toCardContent(using: nil, analytics: nil).playbackProgress == nil)
+        #expect(makeVideo(current: 30).toCardContent(using: nil, analytics: nil).playbackProgress?.fraction == 0.5)
+    }
+
     // MARK: - deleteNonFavorites
 
     @Test("Should delete only non-favorite videos")
@@ -107,6 +113,23 @@ struct VideoDBExtensionsTests {
         #expect(Set(remaining.map(\.title)) == ["newest", "solo"])
     }
 
+    @Test("Should keep the playback position saved only in an older duplicate")
+    func deduplicateKeepsProgress() throws {
+        let storage = Database(models: [VideoDB.self], inMemory: true)
+        storage.context.insert(makeVideo(videoId: "dup", current: 42, modifiedAt: Date(timeIntervalSince1970: 100)))
+        storage.context.insert(makeVideo(videoId: "dup", modifiedAt: Date(timeIntervalSince1970: 200)))
+        storage.context.insert(makeVideo(videoId: "both", current: 42, modifiedAt: Date(timeIntervalSince1970: 100)))
+        storage.context.insert(makeVideo(videoId: "both", current: 7, modifiedAt: Date(timeIntervalSince1970: 200)))
+        try storage.context.save()
+
+        VideoDB.deduplicate(using: storage.context)
+
+        let remaining = try storage.context.fetch(FetchDescriptor<VideoDB>())
+        #expect(remaining.count == 2)
+        #expect(remaining.first { $0.videoId == "dup" }?.current == 42)
+        #expect(remaining.first { $0.videoId == "both" }?.current == 7)
+    }
+
     @Test("Should leave distinct videos alone when deduplicating")
     func deduplicateNoDuplicates() throws {
         let storage = Database(models: [VideoDB.self], inMemory: true)
@@ -130,6 +153,7 @@ struct VideoDBExtensionsTests {
 private func makeVideo(
     videoId: String = "id",
     title: String = "Title",
+    current: Double = 0,
     favorite: Bool = false,
     views: String = "10",
     likes: String = "5",
@@ -138,7 +162,7 @@ private func makeVideo(
 ) -> VideoDB {
     VideoDB(
         artworkURL: "https://example.com/\(videoId).jpg",
-        current: 0,
+        current: current,
         duration: duration,
         favorite: favorite,
         likes: likes,

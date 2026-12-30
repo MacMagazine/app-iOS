@@ -17,7 +17,7 @@ extension MainView {
             ForEach(viewModel.settingsViewModel.tabs, id: \.self) { tab in
                 Tab(value: tab, role: .none) {
                     if tab == .search {
-                        SearchView(api: viewModel.videosViewModel.youtube)
+                        SearchView(api: viewModel.videosViewModel.searchYouTube)
                     } else {
                         NavigationStack {
                             contentView(for: tab)
@@ -67,7 +67,7 @@ extension MainView {
         case .offers: OffersView()
         case .social: SocialView()
         case .settings: SettingsView()
-        case .search: SearchView(api: viewModel.videosViewModel.youtube)
+        case .search: SearchView(api: viewModel.videosViewModel.searchYouTube)
         case .live:
             MMWebView(
                 url: "https://macmagazine.com.br/live",
