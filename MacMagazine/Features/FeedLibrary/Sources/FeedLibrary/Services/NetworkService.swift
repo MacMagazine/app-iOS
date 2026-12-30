@@ -33,4 +33,8 @@ extension NetworkService {
             throw error
         }
     }
+
+    func fetchMostViewed(page: Int) async throws -> Data {
+        try await network.get(url: Endpoint.mostViewed(paged: page).url, headers: [:])
+    }
 }
