@@ -8,11 +8,15 @@ struct MacMagazineWidget: Widget {
 
     private var supportedFamilies: [WidgetFamily] {
 #if os(iOS)
-        return [.accessoryRectangular,
-                .accessoryInline,
-                .systemSmall,
-                .systemMedium,
-                .systemLarge]
+        var families: [WidgetFamily] = [.accessoryRectangular,
+                                        .accessoryInline,
+                                        .systemSmall,
+                                        .systemMedium,
+                                        .systemLarge]
+        if #available(iOS 27.0, *) {
+            families.append(.systemExtraLargePortrait)
+        }
+        return families
 #else
         return [.systemSmall,
                 .systemMedium]
@@ -20,7 +24,11 @@ struct MacMagazineWidget: Widget {
     }
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: MacMagazineTimelineProvider()) { entry in
+        AppIntentConfiguration(
+            kind: kind,
+            intent: MacMagazineWidgetIntent.self,
+            provider: MacMagazineTimelineProvider()
+        ) { entry in
             WidgetView(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
                 .environmentObject(analytics)
