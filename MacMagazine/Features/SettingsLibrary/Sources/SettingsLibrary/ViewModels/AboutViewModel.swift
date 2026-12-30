@@ -1,5 +1,7 @@
 import MacMagazineLibrary
 import MessageUI
+import SwiftUI
+import UIComponentsLibrary
 import UserNotifications
 
 final class AboutViewModel {
@@ -31,6 +33,12 @@ final class AboutViewModel {
 extension AboutViewModel {
     static let supportAddress = "contato@macmagazine.com.br"
 
+    /// Opens the report over whatever is on screen, for the menu bar.
+    @MainActor
+    static func presentReport() {
+        topViewController()?.present(UIHostingController(rootView: ProblemReportFlow()), animated: true)
+    }
+
     @MainActor
     func send(_ report: ProblemReport) async {
         let device = await Self.currentDevice()
@@ -49,7 +57,8 @@ extension AboutViewModel {
         composeVC.mailComposeDelegate = Self.delegate
         composeVC.setSubject(subject)
         composeVC.setToRecipients([Self.supportAddress])
-        composeVC.setMessageBody(report.body, isHTML: false)
+        let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
+        composeVC.setMessageBody(isOnMac ? report.htmlBody : report.body, isHTML: isOnMac)
         composeVC.addAttachmentData(Data(attachment.utf8),
                                     mimeType: "text/plain",
                                     fileName: ProblemDiagnostics.fileName)
@@ -64,7 +73,7 @@ extension AboutViewModel {
             appVersion: info?["CFBundleShortVersionString"] as? String ?? "desconhecida",
             build: info?["CFBundleVersion"] as? String ?? "?",
             model: machineIdentifier,
-            systemVersion: UIDevice.current.systemVersion,
+            system: system,
             language: Locale.preferredLanguages.first ?? "?",
             notifications: settings.authorizationStatus.description
         )
@@ -76,11 +85,29 @@ private extension AboutViewModel {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] {
             return "\(simulated) (simulador)"
         }
+        if ProcessInfo.processInfo.isiOSAppOnMac { return macModel }
         var system = utsname()
         uname(&system)
         return withUnsafePointer(to: &system.machine) {
             $0.withMemoryRebound(to: CChar.self, capacity: Int(_SYS_NAMELEN)) { String(cString: $0) }
         }
+    }
+
+    /// Everything else tells an iPad app that it runs on an iPad, even on a Mac.
+    static var macModel: String {
+        var size = 0
+        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else { return "Mac" }
+        var model = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("hw.model", &model, &size, nil, 0) == 0 else { return "Mac" }
+        return String(bytes: model.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), encoding: .utf8) ?? "Mac"
+    }
+
+    static var system: String {
+        guard ProcessInfo.processInfo.isiOSAppOnMac else {
+            return "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"
+        }
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
     }
 
     @MainActor

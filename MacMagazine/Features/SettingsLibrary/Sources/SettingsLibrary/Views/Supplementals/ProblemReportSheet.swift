@@ -9,6 +9,8 @@ struct ProblemReportSheet: View {
     @FocusState private var isEditing: Bool
     @State private var editorFrame = CGRect.zero
 
+    private let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
+
     let onSubmit: (ProblemReport) -> Void
 
     var body: some View {
@@ -18,13 +20,16 @@ struct ProblemReportSheet: View {
                 screenSection
                 frequencySection
             }
-            .scrollContentBackground(.hidden)
+            .scrollContentBackground(isOnMac ? .automatic : .hidden)
+            .scrollEdgeEffectHidden(isOnMac)
+            .contentMargins(.top, isOnMac ? 20 : nil, for: .scrollContent)
             .background((theme.main.background.color ?? Color.secondary).ignoresSafeArea())
             .navigationTitle("Relatar problema")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(isOnMac ? .inline : .large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Continuar") {
@@ -88,7 +93,7 @@ private extension ProblemReportSheet {
             Text("Isso acontece…")
         } footer: {
             Text("""
-            O e-mail seguirá com um anexo técnico: versão do app, modelo do aparelho, versão do iOS e os \
+            O e-mail seguirá com um anexo técnico: versão do app, modelo do aparelho, versão do sistema e os \
             últimos registros do app. Nenhum dado pessoal é incluído e você poderá revisar tudo antes de enviar.
             """)
         }

@@ -146,6 +146,7 @@ private extension ManagedWebView {
         if let page, isActive, webViewReadyToRender {
             content(for: page)
                 .safeAreaInset()
+                .macSoftTopEdge()
         }
     }
 

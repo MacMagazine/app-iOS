@@ -1,4 +1,5 @@
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SettingsLibrary
 import SwiftUI
 import UIComponentsLibrary
@@ -14,11 +15,13 @@ struct MainView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.iPad) private var iPad
-    @Environment(\.theme) private var theme: ThemeColor
+    @Environment(\.theme) var theme: ThemeColor
+    @Environment(\.macWindowState) private var macWindowState
     @Environment(MainViewModel.self) var viewModel
 
-    @FocusState var isSidebarSearchFocused: Bool
+    @Environment(\.menuTarget) private var menuTarget
 
+    @FocusState var isSidebarSearchFocused: Bool
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
     @State private var currentlayout: LayoutType = .tabbar
@@ -44,6 +47,22 @@ struct MainView: View {
                 }
             }
 
+            .onChange(of: isSidebarOnScreen, initial: true) { _, isOnScreen in
+                macWindowState?.buttonsShareRow = isOnScreen
+            }
+
+            .onChange(of: currentlayout == .sidebar ? isSidebarVisible : nil, initial: true) { _, isVisible in
+                menuTarget?.isSidebarVisible = isVisible
+            }
+
+            .onChange(of: currentSection, initial: true) { _, section in
+                menuTarget?.selectedSection = section
+            }
+
+            .onChange(of: playerSection) {
+                viewModel.sessionState.isPlayingVideos = false
+            }
+
             .onChange(of: viewModel.openedPost) { _, value in
                 if value != nil, currentlayout == .sidebar, !(navigationState.selectedItem is News) {
                     navigationState.navigate(to: viewModel.news)
@@ -51,6 +70,7 @@ struct MainView: View {
             }
 
             .onAppear {
+                connectMenu()
                 currentlayout = shouldUseSidebar ? .sidebar : .tabbar
                 viewModel.settingsViewModel.updateTabs(currentTab: $bindableViewModel.tab)
                 viewModel.pushNotification.resetBadge()
@@ -68,6 +88,59 @@ struct MainView: View {
                     }
                 }
             }
+    }
+
+    var isSidebarVisible: Bool {
+        splitViewVisibility == .all || splitViewVisibility == .doubleColumn
+    }
+
+    private var isSidebarOnScreen: Bool {
+        currentlayout == .sidebar && isSidebarVisible
+    }
+
+    /// Leaving this section removes the screen that has the video player, which then never tells that
+    /// its video stopped, and podcasts are kept paused while a video is playing.
+    private var playerSection: String {
+        currentlayout == .sidebar ? id(for: navigationState.selectedItem) : viewModel.social.rawValue
+    }
+
+    private var currentSection: String {
+        guard currentlayout == .tabbar else { return id(for: navigationState.selectedItem) }
+        return switch viewModel.tab {
+        case .news: viewModel.news.rawValue
+        case .offers: viewModel.offers.rawValue
+        case .social: viewModel.social.rawValue
+        default: viewModel.tab.rawValue
+        }
+    }
+
+    // MARK: - Menu bar
+
+    private func connectMenu() {
+        menuTarget?.navigate = navigateFromMenu
+        menuTarget?.toggleSidebar = {
+            withAnimation { splitViewVisibility = isSidebarVisible ? .detailOnly : .all }
+        }
+        menuTarget?.search = {
+            guard currentlayout == .sidebar else {
+                viewModel.tab = .search
+                return
+            }
+            splitViewVisibility = .all
+            isSidebarSearchFocused = true
+        }
+    }
+
+    private func navigateFromMenu(to destination: any CaseIterable & Equatable) {
+        process(destination)
+        guard currentlayout == .tabbar else { return }
+        switch destination {
+        case is News: viewModel.tab = .news
+        case is OffersSection: viewModel.tab = .offers
+        case is Social: viewModel.tab = .social
+        case let tab as AppTabs: viewModel.tab = tab
+        default: break
+        }
     }
 
     private var isShowingOffers: Bool {

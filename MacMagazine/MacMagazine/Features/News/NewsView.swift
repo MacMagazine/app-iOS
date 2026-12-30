@@ -25,11 +25,14 @@ struct NewsView: View {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
                 .contentMargins(.top, 20, for: .scrollContent)
+                .macContentMargins()
                 .favoritesTitle(isVisible: favorite)
         }
         .toolbar(type: toolbarType,
+                 title: shouldUseSidebar ? viewModel.news.title : AppTabs.news.rawValue,
                  menu: favoriteButton,
                  options: categoriesButton)
+        .favoritesFilterCommand(isOn: favorite) { toggleFavorites() }
         .onChange(of: viewModel.news) { _, newValue in
             let newCategory = newValue.toNewsCategory
             guard newsCategory != newCategory else { return }
@@ -96,15 +99,18 @@ private extension NewsView {
     }
 
     var favoriteButton: some View {
-        Button(action: {
-            withAnimation {
-                favorite.toggle()
-            }
-        }, label: {
+        Button(action: toggleFavorites, label: {
             Image(systemName: "star\(favorite ? ".fill" : "")")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")
+        .tooltip(favorite ? "Ocultar Favoritos" : "Mostrar Favoritos")
         .minimumTouchTarget()
+    }
+
+    func toggleFavorites() {
+        withAnimation {
+            favorite.toggle()
+        }
     }
 
     @ViewBuilder

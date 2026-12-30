@@ -50,6 +50,7 @@ private final class BridgeView: UIView {
         guard let webView = closestWebView() else { return }
         let scrollView = webView.scrollView
         scrollView.topEdgeEffect.style = .soft
+        scrollView.topEdgeEffect.isHidden = ProcessInfo.processInfo.isiOSAppOnMac
         applyTopInset(hostingSafeAreaTop, to: scrollView)
         observeReloads(of: webView)
     }

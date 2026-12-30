@@ -19,6 +19,11 @@ public struct LinkedPostView: View {
     public var body: some View {
         MMWebView(url: url.absoluteString)
             .toolbar(favourite: favoriteView, share: shareView)
+            .favoritePostCommand(
+                isOn: linkedPosts?.isFavorite(url) == true,
+                isAvailable: linkedPosts?.isFavorite(url) != nil,
+                toggle: toggleFavorite
+            )
             .task {
                 markAsRead()
             }
@@ -49,19 +54,22 @@ private extension LinkedPostView {
 // MARK: - Toolbar
 
 private extension LinkedPostView {
+    func toggleFavorite() {
+        guard let linkedPosts else { return }
+        Task {
+            do {
+                try await linkedPosts.toggleFavorite(url)
+            } catch {
+                isShowingFavoriteError = true
+            }
+        }
+    }
+
     @ViewBuilder
     var favoriteView: some View {
-        if let linkedPosts, let isFavorite = linkedPosts.isFavorite(url) {
-            FavoriteButton(favorite: isFavorite) {
-                Task {
-                    do {
-                        try await linkedPosts.toggleFavorite(url)
-                    } catch {
-                        isShowingFavoriteError = true
-                    }
-                }
-            }
-            .minimumTouchTarget()
+        if let isFavorite = linkedPosts?.isFavorite(url) {
+            FavoriteButton(favorite: isFavorite, action: toggleFavorite)
+                .minimumTouchTarget()
         }
     }
 

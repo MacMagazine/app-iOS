@@ -1,5 +1,6 @@
 import FeedLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
 import UtilityLibrary
@@ -45,7 +46,7 @@ struct OfferFeedCard: View {
     private var thumbnail: some View {
         if let imageURL = item.imageURL {
             CachedAsyncImage(image: imageURL, contentMode: .fit)
-                .frame(width: 100, height: 100)
+                .frame(width: 100 * ContentScale.factor, height: 100 * ContentScale.factor)
                 .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
                 .accessibilityHidden(true)
         }
@@ -55,7 +56,7 @@ struct OfferFeedCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 4) {
                 Text(item.title)
-                    .font(.headline)
+                    .font(.headline.contentScaled)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Color.clear
@@ -64,10 +65,10 @@ struct OfferFeedCard: View {
             }
             if !item.details.isEmpty {
                 Text(item.details)
-                    .font(.subheadline)
+                    .font(.subheadline.contentScaled)
             }
             Label(item.date.toTimeAgoDisplay(showTime: true), systemImage: "calendar")
-                .font(.caption2)
+                .font(.caption2.contentScaled)
                 .foregroundStyle(.secondary)
                 .padding(.top, 6)
         }

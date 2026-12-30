@@ -88,6 +88,15 @@ struct ProblemReport: Equatable {
         """
     }
 
+    /// The mail composer of macOS joins the lines of a plain text body.
+    var htmlBody: String {
+        body
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\n", with: "<br>")
+    }
+
     static func subject(version: String?) -> String {
         "Relato de problema no app MacMagazine \(version ?? "versão desconhecida")"
     }

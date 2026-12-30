@@ -48,9 +48,7 @@ public struct OfferFeedView: View {
                 Task { await viewModel.load() }
             }
         )
-        .refreshable {
-            await viewModel.load()
-        }
+        .contentRefreshable { await viewModel.load() }
         .task {
             await viewModel.load()
         }

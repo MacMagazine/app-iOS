@@ -14,9 +14,16 @@ import SwiftUI
 struct MacMagazineApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
+    init() {
+        MacWindowRestoration.turnOff()
+    }
+
     var body: some Scene {
         WindowGroup {
             EmptyView()
+        }
+        .commands {
+            AppCommands()
         }
     }
 }
@@ -26,6 +33,8 @@ struct SceneView: View {
     @State var shortcutManager = ShortcutManager.shared
     @State var viewModel: MainViewModel
     @State var pushNotification: PushNotification
+
+    @Environment(\.menuTarget) private var menuTarget
 
     init(
         appDelegate: AppDelegate? = nil,
@@ -76,6 +85,7 @@ struct SceneView: View {
                     viewModel.tab = value
                 }
             }
+            .onAppear { menuTarget?.player = podcastPlayerManager }
             .task {
                 openPendingNotification()
                 shortcutManager.context = viewModel.storage.sharedModelContainer.mainContext
@@ -107,7 +117,7 @@ private extension SceneView {
             .environment(viewModel.sessionState)
             .environment(viewModel.offersBadge)
             .environmentObject(viewModel.analytics)
-            .preferredColorScheme(viewModel.settingsViewModel.colorSchema)
+            .windowColorScheme(viewModel.settingsViewModel.colorSchema)
     }
 
     func openPendingNotification() {

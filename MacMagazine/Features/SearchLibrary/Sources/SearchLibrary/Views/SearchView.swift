@@ -41,6 +41,7 @@ public struct SearchView: View {
 
         NavigationStack {
             content
+                .macContentMargins()
                 .background {
                     (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
                 }
@@ -79,6 +80,7 @@ public struct SearchView: View {
                     details
                 }
                 .player(api: api, action: $action)
+                .highDefinitionOnMac()
                 .optionalCaptions()
                 .reliableVideoOpening(api: api)
                 .onChange(of: api.selectedVideo) { _, value in
@@ -175,6 +177,7 @@ private extension SearchView {
                 .animation(.default, value: viewModel.trending)
             }
             .scrollBounceBehavior(.always)
+            .softTopEdgeEffect()
         }
     }
 
@@ -211,7 +214,7 @@ private extension SearchView {
                 }
 
                 LazyVGrid(
-                    columns: Array(repeating: grid, count: CardGridLayout.columnCount(for: cardWidth)),
+                    columns: Array(repeating: grid, count: columnCount),
                     spacing: 20
                 ) {
                     SearchResultsList(
@@ -229,7 +232,7 @@ private extension SearchView {
         .contentWidth { value in
             cardWidth = value
         }
-        .scrollEdgeEffectStyle(.soft, for: .top)
+        .softTopEdgeEffect()
     }
 
     func errorContent(reason: String) -> some View {
@@ -246,6 +249,10 @@ private extension SearchView {
 private extension SearchView {
     var grid: GridItem {
         GridItem(.flexible(minimum: 200), spacing: 20, alignment: .top)
+    }
+
+    var columnCount: Int {
+        CardGridLayout.columnCount(for: ContentScale.layoutWidth(for: cardWidth - 2 * ContentMargin.extra(for: cardWidth)))
     }
 }
 

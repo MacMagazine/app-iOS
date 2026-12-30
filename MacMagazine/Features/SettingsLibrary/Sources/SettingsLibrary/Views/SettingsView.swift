@@ -19,8 +19,8 @@ public struct SettingsView: View {
 
     public var body: some View {
         settingsContent
-            .sheet(isPresented: Binding(get: { presentingContent != .none },
-                                        set: { _ in presentingContent = .none })) {
+            .windowSheet(isPresented: Binding(get: { presentingContent != .none },
+                                              set: { _ in presentingContent = .none })) {
                 ContentSheet(
                     url: presentingContent.url,
                     title: "",
@@ -29,7 +29,7 @@ public struct SettingsView: View {
                 )
             }
 
-            .sheet(isPresented: $isPresentingLoginPatrao) {
+            .windowSheet(isPresented: $isPresentingLoginPatrao) {
                 PatronLoginSheet(
                     onLoginSuccess: {
                         isPatrao = true
@@ -57,6 +57,7 @@ private extension SettingsView {
                 AboutView(presentingContent: $presentingContent)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
+            .defaultButtonAtEnd(fitsWindow: true)
             .navigationTitle(AppTabs.settings.rawValue)
         }
         .contentMargins(.top, 20, for: .scrollContent)
@@ -78,6 +79,7 @@ private extension SettingsView {
                 PostsVisibilityView()
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
+            .defaultButtonAtEnd()
             .navigationTitle("Posts")
             .navigationBarTitleDisplayMode(.inline)
             .environment(\.editMode, $editMode)
@@ -101,6 +103,7 @@ private extension SettingsView {
                 CustomSocialView()
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
+            .defaultButtonAtEnd()
             .navigationTitle("Aparência")
             .navigationBarTitleDisplayMode(.inline)
             .environment(\.editMode, $editMode)
@@ -148,11 +151,13 @@ private struct ContentSheet: View {
             )
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .webPageToolbar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: onDismiss,
                            label: { Image(systemName: "xmark") })
                     .tint(.primary)
+                    .keyboardShortcut(.cancelAction)
                     .accessibilityLabel("Fechar")
                 }
             }
@@ -200,11 +205,13 @@ private struct PatronLoginSheet: View {
             )
             .navigationTitle("Login para patrões")
             .navigationBarTitleDisplayMode(.inline)
+            .webPageToolbar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(action: onDismiss,
                            label: { Image(systemName: "xmark") })
                     .tint(.primary)
+                    .keyboardShortcut(.cancelAction)
                     .accessibilityLabel("Fechar")
                 }
             }
@@ -218,6 +225,29 @@ private struct PatronLoginSheet: View {
             MMWebViewUserScripts.removeBackToBlog
         )
         return WebPage(configuration: configuration)
+    }
+}
+
+// MARK: - Web Page Toolbar
+
+private extension View {
+    func webPageToolbar() -> some View {
+        modifier(WebPageToolbarModifier())
+    }
+}
+
+/// The settings window of the Mac paints its bars like the lists, not like the pages of the site.
+private struct WebPageToolbarModifier: ViewModifier {
+    @Environment(\.theme) private var theme: ThemeColor
+
+    func body(content: Content) -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            content
+                .toolbarBackground(theme.web.background.color ?? Color.secondary, for: .navigationBar)
+                .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+        } else {
+            content
+        }
     }
 }
 

@@ -14,6 +14,7 @@ public struct MenuButton: View {
             Image(systemName: "ellipsis").buttonWithGlassEffect()
         })
         .accessibilityLabel("Abrir menu de opções.")
+        .tooltip("Mais opções")
     }
 }
 

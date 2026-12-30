@@ -24,6 +24,7 @@ enum PodcastBackgroundGradientStyle {
 // MARK: - Accessibility Sort Priority -
 
 enum PlayerAccessibilityPriority {
+    static let closeButton: Double = 13
     static let favoriteButton: Double = 12
     static let shareButton: Double = 11
     static let podcastTitle: Double = 10
@@ -42,6 +43,8 @@ enum PlayerAccessibilityPriority {
 
 struct FullPlayerView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.iPad) private var iPad
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Bindable private var playerManager: PodcastPlayerManager
@@ -72,17 +75,46 @@ struct FullPlayerView: View {
     // MARK: - Body
 
     var body: some View {
-        player
+        playerWithChapters
             .trackScreen(AnalyticsConstants.Screen.podcastFullPlayer.name, analytics: analytics)
-            .sheet(isPresented: $isShowingChapterDialog) {
-                ChaptersView(
-                    playerManager: playerManager,
-                    backgroundGradientStyle: backgroundGradientStyle,
-                    isShowingChapterDialog: $isShowingChapterDialog
-                )
-                .presentationDragIndicator(.visible)
-                .environmentObject(analytics)
-            }
+            .presentationDragIndicator(iPad ? .hidden : .visible)
+    }
+
+    /// A Mac only fades the sheets of iPad apps in and out, so there the chapters slide over the player themselves.
+    @ViewBuilder
+    private var playerWithChapters: some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            player
+                .accessibilityHidden(isShowingChapterDialog)
+                .overlay {
+                    ZStack {
+                        if isShowingChapterDialog {
+                            chapters
+                                .background(.background)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityAction(.escape) { isShowingChapterDialog = false }
+                                .transition(reduceMotion ? .opacity : .move(edge: .bottom))
+                        }
+                    }
+                    .animation(.smooth(duration: 0.4), value: isShowingChapterDialog)
+                }
+                .preferredColorScheme(isDarkBackground ? .dark : .light)
+        } else {
+            player
+                .sheet(isPresented: $isShowingChapterDialog) {
+                    chapters
+                        .presentationDragIndicator(iPad ? .hidden : .visible)
+                        .environmentObject(analytics)
+                }
+        }
+    }
+
+    private var chapters: some View {
+        ChaptersView(
+            playerManager: playerManager,
+            backgroundGradientStyle: backgroundGradientStyle,
+            isShowingChapterDialog: $isShowingChapterDialog
+        )
     }
 
     var player: some View {
@@ -126,6 +158,7 @@ struct FullPlayerView: View {
 
                     VStack(spacing: 20) {
                         HStack(spacing: 0) {
+                            closeButton
                             Spacer()
                             actions
                         }
@@ -148,6 +181,7 @@ struct FullPlayerView: View {
                 // Layout A - Vertical (iPhone portrait medium + iPad centered)
                 VStack(spacing: 16) {
                     HStack(spacing: 0) {
+                        closeButton
                         Spacer()
                         actions
                     }
@@ -175,6 +209,13 @@ struct FullPlayerView: View {
 }
 
 private extension FullPlayerView {
+    var closeButton: some View {
+        PlayerCloseButton(respondsToEscape: !isShowingChapterDialog) {
+            playerManager.isFullscreen = false
+        }
+            .accessibilitySortPriority(PlayerAccessibilityPriority.closeButton)
+    }
+
     @ViewBuilder
     var actions: some View {
         if let podcast = playerManager.currentPodcast?.toCardContent(
@@ -338,6 +379,7 @@ private extension FullPlayerView {
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Capítulo anterior")
+                .tooltip("Capítulo anterior")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.previousChapter)
 
                 Slider(
@@ -378,6 +420,7 @@ private extension FullPlayerView {
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Próximo capítulo")
+                .tooltip("Próximo capítulo")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.nextChapter)
             }
 
@@ -428,6 +471,7 @@ private extension FullPlayerView {
         }
         .font(.system(size: 52))
         .accessibilityLabel(playerManager.isPlaying ? "Pausar" : "Reproduzir")
+        .tooltip(playerManager.isPlaying ? "Pausar" : "Reproduzir")
     }
 
     @ViewBuilder
@@ -437,6 +481,7 @@ private extension FullPlayerView {
         }
         .font(.system(size: 28))
         .accessibilityLabel(label)
+        .tooltip(label)
     }
 }
 
@@ -463,6 +508,7 @@ private extension FullPlayerView {
             })
             .font(.system(size: 24))
             .accessibilityLabel("Lista de capítulos")
+            .tooltip("Lista de capítulos")
         }
     }
 }

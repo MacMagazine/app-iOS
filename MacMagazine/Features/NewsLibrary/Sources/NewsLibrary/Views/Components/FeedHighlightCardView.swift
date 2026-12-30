@@ -42,6 +42,7 @@ struct FeedHighlightCardView: View {
                 buttons: (highlightPostRead ? [.read] : []) + [.favorite, .share],
                 hint: "Duplo toque para abrir a notícia."
             )
+            .draggablePost(data)
             .peekAndPop(
                 item: post,
                 open: onTap,

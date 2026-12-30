@@ -1,16 +1,25 @@
+import MacMagazineLibrary
 import SwiftUI
 @preconcurrency import WebKit
 
 // MARK: - Disqus Sheet
 
 struct DisqusSheet: View {
+    /// The size the system gives to a form, times the zoom of the content, so that larger content does not get
+    /// less room.
+    static var size: CGSize {
+        CGSize(width: 620 * ContentScale.factor, height: 695 * ContentScale.factor)
+    }
+
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.iPad) private var iPad
 
     @State private var viewStatus = WebViewStatus.idle
     @State private var newWindowHandler = DisqusNewWindowHandler()
     @State private var page: WebPage?
     @State private var loginURL: URL?
 
+    private let zoom = ContentZoom.shared
     let commentsURL: String
     let onDismiss: () -> Void
 
@@ -32,11 +41,13 @@ struct DisqusSheet: View {
                     Button(action: { onDismiss() },
                            label: { Image(systemName: "xmark") })
                     .tint(.primary)
+                    .keyboardShortcut(loginURL == nil ? .cancelAction : nil)
                     .accessibilityLabel("Fechar")
                 }
             }
         }
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(iPad ? .hidden : .visible)
+        .presentationSizing(.form)
         .task {
             configureNewWindowHandler()
             await setupPage()
@@ -45,6 +56,7 @@ struct DisqusSheet: View {
         .onChange(of: colorScheme) {
             reloadPage()
         }
+        .onChange(of: zoom.level) { page?.applyPageScale() }
         .sheet(isPresented: Binding(
             get: { loginURL != nil },
             set: { if !$0 { loginURL = nil } }
@@ -100,6 +112,7 @@ private extension DisqusSheet {
         let contentController = configuration.userContentController
         contentController.addUserScript(MMWebViewUserScripts.interceptNewWindows)
         contentController.add(newWindowHandler, name: "newWindowHandler")
+        contentController.addPageScale()
 
         page = WebPage(configuration: configuration)
     }
@@ -120,12 +133,32 @@ private extension DisqusSheet {
         do {
             for try await event in page.load(html: html, baseURL: pageURL) {
                 if case .finished = event {
+                    page.applyPageScale()
                     viewStatus = .done
                     return
                 }
             }
         } catch {
             viewStatus = .error(WebViewFailure(error))
+        }
+    }
+}
+
+// MARK: - Page Scale
+
+private extension WKUserContentController {
+    func addPageScale() {
+        guard ContentZoom.isAvailable else { return }
+        addUserScript(MMWebViewUserScripts.pageScale(level: ContentScale.factor))
+    }
+}
+
+private extension WebPage {
+    /// The page can be reloaded after the level changed, so its initial script is not enough.
+    func applyPageScale() {
+        guard ContentZoom.isAvailable else { return }
+        Task {
+            _ = try? await callJavaScript(MMWebViewUserScripts.pageScaleSource(level: ContentScale.factor))
         }
     }
 }
@@ -145,6 +178,7 @@ private struct DisqusLoginWebView: View {
             .task {
                 var configuration = WebPage.Configuration()
                 configuration.websiteDataStore = dataStore
+                configuration.userContentController.addPageScale()
                 let page = WebPage(configuration: configuration)
                 loginPage = page
                 page.load(URLRequest(url: url))

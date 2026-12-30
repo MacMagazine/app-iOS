@@ -136,7 +136,7 @@ import UIKit
 private extension Cookies {
     @MainActor
     static var fontSizeUserAgent: String {
-        let contentSize: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory
+        let contentSize = UIApplication.shared.preferredContentSizeCategory
         if contentSize == .unspecified {
             return "large"
         }

@@ -9,7 +9,7 @@ enum ProblemDiagnostics {
         var appVersion: String
         var build: String
         var model: String
-        var systemVersion: String
+        var system: String
         var language: String
         var notifications: String
     }
@@ -34,7 +34,7 @@ enum ProblemDiagnostics {
         == App e aparelho ==
         Versão: \(device.appVersion) (\(device.build))
         Aparelho: \(device.model)
-        iOS: \(device.systemVersion)
+        Sistema: \(device.system)
         Idioma: \(device.language)
         Notificações: \(device.notifications)
 

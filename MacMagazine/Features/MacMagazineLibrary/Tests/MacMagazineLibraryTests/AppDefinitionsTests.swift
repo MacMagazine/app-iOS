@@ -50,6 +50,13 @@ struct AppTabsTests {
 
 @Suite("News Tests")
 struct NewsTests {
+    @Test("The screen should be named after the category, except for the one with every post")
+    func title() {
+        #expect(News.all.title == "Notícias")
+        for news in News.allCases where news != .all {
+            #expect(news.title == news.rawValue)
+        }
+    }
 
     @Test("Should be Codable - encode and decode round trip")
     func codableRoundTrip() throws {

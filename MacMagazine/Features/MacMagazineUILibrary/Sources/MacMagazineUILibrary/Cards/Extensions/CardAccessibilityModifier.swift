@@ -52,7 +52,7 @@ private extension Array where Element == CardButton {
             case .read:
                 ReadButton(read: data.read, action: data.readAction)
             case .favorite:
-                FavoriteButton(favorite: data.favorite, action: data.favoriteAction)
+                FavoriteButton(favorite: data.favorite, showsTitle: true, action: data.favoriteAction)
             case .share:
                 Button("Compartilhar") {
                     guard let url = URL(string: data.urlToShare) else { return }

@@ -20,6 +20,7 @@ public struct NewsCard: View {
         Button(action: { onSelect() },
                label: { content })
         .opacity(data.read && highlightPostRead ? 0.6 : 1)
+        .draggablePost(data)
     }
 }
 

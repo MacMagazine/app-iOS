@@ -17,6 +17,8 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Namespace private var animation
 
+    @State private var bottomSafeArea: CGFloat = 0
+
     public init() {}
 
     public func body(content: Content) -> some View {
@@ -39,7 +41,11 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
                         .frame(height: 60)
                         .padding(.horizontal, 20)
                         .glassEffect(.regular)
+                        .expandingPlayerSource(isExpanded: manager.isFullscreen)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, MiniPlayerLayout.bottomPadding(forSafeArea: bottomSafeArea))
                 }
+                .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomSafeArea = $0 }
         } else {
             content
         }
@@ -85,19 +91,23 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
 }
 
 private extension View {
+    @ViewBuilder
     func fullPlayerSheet(manager: PodcastPlayerManager, analytics: AnalyticsManager) -> some View {
-        self.sheet(
-            isPresented: Binding(
-                get: { manager.isFullscreen },
-                set: { manager.isFullscreen = $0 }
-            )
-        ) {
-            FullPlayerView(
-                playerManager: manager,
-                backgroundGradientStyle: .fourTone
-            )
-            .presentationDragIndicator(.visible)
-            .environmentObject(analytics)
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            modifier(ExpandingPlayerModifier(manager: manager, analytics: analytics))
+        } else {
+            sheet(
+                isPresented: Binding(
+                    get: { manager.isFullscreen },
+                    set: { manager.isFullscreen = $0 }
+                )
+            ) {
+                FullPlayerView(
+                    playerManager: manager,
+                    backgroundGradientStyle: .fourTone
+                )
+                .environmentObject(analytics)
+            }
         }
     }
 }

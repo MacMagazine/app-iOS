@@ -1,5 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
 
@@ -35,7 +36,7 @@ private extension AboutView {
 
             SocialNetworksView()
         }
-        .padding(.bottom)
+        .padding(.bottom, ProcessInfo.processInfo.isiOSAppOnMac ? 0 : nil)
     }
 }
 
@@ -71,7 +72,7 @@ private extension AboutView {
             Text("Relatar problema/bug no app")
                 .foregroundStyle(theme.main.tint.color ?? .blue)
         })
-        .sheet(isPresented: $isPresentingReport, onDismiss: sendPendingReport) {
+        .windowSheet(isPresented: $isPresentingReport, onDismiss: sendPendingReport) {
             ProblemReportSheet { pendingReport = $0 }
         }
 

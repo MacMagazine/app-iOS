@@ -69,6 +69,15 @@ struct ProblemReportTests {
         #expect(body.contains(ProblemDiagnostics.fileName))
     }
 
+    @Test("Should keep the lines and escape the text in the HTML body")
+    func htmlBody() {
+        var sut = ProblemReport()
+        sut.whatHappened = "Título <b> & texto\nsegunda linha"
+
+        #expect(sut.htmlBody.contains("Título &lt;b&gt; &amp; texto<br>segunda linha"))
+        #expect(!sut.htmlBody.contains("\n"))
+    }
+
     @Test("Should expose a unique title for each option")
     func uniqueTitles() {
         let screens = ProblemReport.Screen.allCases.map(\.title)
@@ -85,7 +94,7 @@ struct ProblemDiagnosticsTests {
     private let device = ProblemDiagnostics.Device(appVersion: "5.1.4",
                                                    build: "120",
                                                    model: "iPhone19,7",
-                                                   systemVersion: "26.2",
+                                                   system: "iOS 26.2",
                                                    language: "pt-BR",
                                                    notifications: "autorizadas")
 

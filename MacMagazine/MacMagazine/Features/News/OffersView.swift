@@ -38,6 +38,7 @@ struct OffersView: View {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
                 .contentMargins(.top, 20, for: .scrollContent)
+                .macContentMargins()
                 .favoritesTitle(isVisible: isShowingFavorites)
         }
         .navigation(shouldUseSidebar: shouldUseSidebar,
@@ -52,6 +53,7 @@ struct OffersView: View {
                 favoriteButton
             }
         }
+        .favoritesFilterCommand(isOn: favorite, isAvailable: viewModel.offers == .posts) { toggleFavorites() }
         .trackScreen(
             AnalyticsConstants.Screen.offers.name,
             previous: nil,
@@ -98,14 +100,17 @@ private extension OffersView {
     }
 
     var favoriteButton: some View {
-        Button(action: {
-            withAnimation {
-                favorite.toggle()
-            }
-        }, label: {
+        Button(action: toggleFavorites, label: {
             Image(systemName: "star\(favorite ? ".fill" : "")")
         })
         .accessibilityLabel(favorite ? "Mostrar tudo" : "Mostrar Favoritos")
+        .tooltip(favorite ? "Ocultar Favoritos" : "Mostrar Favoritos")
         .disabled(viewModel.offers == .feed)
+    }
+
+    func toggleFavorites() {
+        withAnimation {
+            favorite.toggle()
+        }
     }
 }

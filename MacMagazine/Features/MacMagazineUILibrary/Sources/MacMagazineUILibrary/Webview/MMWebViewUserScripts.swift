@@ -21,6 +21,58 @@ public enum MMWebViewUserScripts {
         )
     }
 
+    /// Scales the root font size, which every text of the site derives from. CSS `zoom` would enlarge the images
+    /// and margins of a post but not its text. A separate style keeps the size the site picks for Dynamic Type.
+    static func zoomSource(level: CGFloat) -> String {
+        """
+        (function() {
+          var style = document.getElementById('mm-zoom');
+          if (!style) {
+            style = document.createElement('style');
+            style.id = 'mm-zoom';
+            document.documentElement.appendChild(style);
+          }
+          style.textContent = '';
+          var size = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+          style.textContent = 'html { font-size: ' + size * \(level) + 'px !important; }';
+        })();
+        """
+    }
+
+    @MainActor
+    static func zoom(level: CGFloat) -> WKUserScript {
+        WKUserScript(
+            source: zoomSource(level: level),
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+    }
+
+    /// Unlike the font size of `zoomSource`, the scale of the page also reaches content embedded from other
+    /// sites. Leaving the width out makes the page fit the space that is left at that scale.
+    static func pageScaleSource(level: CGFloat) -> String {
+        """
+        (function() {
+          var viewport = document.querySelector('meta[name="viewport"]');
+          if (!viewport) {
+            viewport = document.createElement('meta');
+            viewport.name = 'viewport';
+            document.head.appendChild(viewport);
+          }
+          viewport.content = 'initial-scale=\(level), minimum-scale=\(level), maximum-scale=\(level), user-scalable=no';
+        })();
+        """
+    }
+
+    @MainActor
+    static func pageScale(level: CGFloat) -> WKUserScript {
+        WKUserScript(
+            source: pageScaleSource(level: level),
+            injectionTime: .atDocumentEnd,
+            forMainFrameOnly: true
+        )
+    }
+
     @MainActor
     static var disableGallery: WKUserScript {
         WKUserScript(
@@ -99,6 +151,27 @@ public enum MMWebViewUserScripts {
                 })();
                 """,
             injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        )
+    }
+
+    /// The margins of the site are the ones of a phone, too narrow for a window.
+    @MainActor
+    static var wideMargins: WKUserScript {
+        WKUserScript(
+            source: """
+                (function() {
+                  var style = document.createElement('style');
+                  style.innerHTML = `
+                    .cs-site-content > .cs-container {
+                      padding-left: \(ContentMargin.css) !important;
+                      padding-right: \(ContentMargin.css) !important;
+                    }
+                  `;
+                  document.head.appendChild(style);
+                })();
+                """,
+            injectionTime: .atDocumentEnd,
             forMainFrameOnly: true
         )
     }

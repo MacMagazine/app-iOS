@@ -9,7 +9,7 @@ public struct MetadataDuration: View {
 
     public var body: some View {
         Text(text)
-            .font(.caption)
+            .font(.caption.contentScaled)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .foregroundColor(.white)

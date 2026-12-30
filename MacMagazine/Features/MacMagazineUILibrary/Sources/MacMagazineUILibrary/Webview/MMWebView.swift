@@ -7,6 +7,8 @@ public struct MMWebView: View {
     @Environment(\.removeAds) private var removeAds
     @Environment(\.colorScheme) var colorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isPresented) private var isPresented
 
     @State private var commentsURL = ""
     @State private var internalLinkURL: URL?
@@ -16,8 +18,10 @@ public struct MMWebView: View {
     @State private var galleryStateHandler = GalleryStateMessageHandler()
     @State private var isGalleryOpen = false
     @State private var reloadID = UUID()
+    @State private var hasLoaded = false
     @State private var appliedColorScheme: ColorScheme?
 
+    private let zoom = ContentZoom.shared
     private let url: String?
     private let cacheKey: String?
 
@@ -51,12 +55,13 @@ public struct MMWebView: View {
         .navigationDestination(item: $internalLinkURL) { url in
             LinkedPostView(url: url)
         }
-        .sheet(isPresented: Binding(get: { !commentsURL.isEmpty },
-                                    set: { _ in commentsURL = "" })) {
+        .slidingSheet(isPresented: !commentsURL.isEmpty,
+                      size: DisqusSheet.size,
+                      onDismiss: { commentsURL = "" }, content: {
             DisqusSheet(commentsURL: commentsURL) {
                 commentsURL = ""
             }
-        }
+        })
         .sheet(isPresented: Binding(get: { walletPassURL != nil },
                                     set: { _ in walletPassURL = nil })) {
             if let walletPassURL {
@@ -76,6 +81,12 @@ public struct MMWebView: View {
                 applyColorScheme(colorScheme)
             }
         }
+        .refreshCommand { refresh() }
+        .pageCommands(url: url, title: page?.title ?? "", goBack: isPresented ? { dismiss() } : nil)
+        .onChange(of: zoom.level) { applyZoom() }
+        .onChange(of: page?.isLoading) { _, isLoading in
+            if isLoading == false { applyZoom() }
+        }
         .onChange(of: removeAds) {
             reloadFromScratch()
         }
@@ -91,6 +102,7 @@ private extension MMWebView {
         }
         isGalleryOpen = false
         page = nil
+        hasLoaded = false
         reloadID = UUID()
     }
 
@@ -98,6 +110,23 @@ private extension MMWebView {
         appliedColorScheme = scheme
         isGalleryOpen = false
         page?.reload()
+    }
+
+    /// There is nothing to reload in a page whose first load failed or was interrupted.
+    func refresh() {
+        if hasLoaded || cacheKey.map(WebPageCache.shared.isLoaded) == true {
+            page?.reload()
+        } else {
+            reloadID = UUID()
+        }
+    }
+
+    /// The page can be cached or reloaded after the level changed, so its initial script is not enough.
+    func applyZoom() {
+        guard ContentZoom.isAvailable, let page else { return }
+        Task {
+            _ = try? await page.callJavaScript(MMWebViewUserScripts.zoomSource(level: ContentScale.factor))
+        }
     }
 
     func reloadFromOrigin(_ page: WebPage) async {
@@ -112,7 +141,7 @@ private extension MMWebView {
 
     func makeLoadAction() -> (@MainActor (WebPage) async throws -> Void)? {
         guard let cacheKey else { return urlLoadAction() }
-        if WebPageCache.shared.hasPage(for: cacheKey) {
+        if WebPageCache.shared.isLoaded(for: cacheKey) {
             return nil
         }
         return urlLoadAction()
@@ -123,6 +152,8 @@ private extension MMWebView {
             guard let url = self.url, let requestURL = URL(string: url) else { return }
             for try await event in page.load(URLRequest(url: requestURL)) {
                 if case .finished = event {
+                    hasLoaded = true
+                    if let cacheKey { WebPageCache.shared.markAsLoaded(for: cacheKey) }
                     try? await Task.sleep(for: .milliseconds(50))
                     return
                 }
@@ -173,7 +204,13 @@ private extension MMWebView {
         let configuration = WebPage.Configuration()
         let contentController = configuration.userContentController
 
+        if ContentZoom.isAvailable {
+            contentController.addUserScript(MMWebViewUserScripts.zoom(level: ContentScale.factor))
+        }
         contentController.addUserScript(MMWebViewUserScripts.hideSiteHeader)
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            contentController.addUserScript(MMWebViewUserScripts.wideMargins)
+        }
         contentController.addUserScript(MMWebViewUserScripts.disableGallery)
         contentController.addUserScript(MMWebViewUserScripts.disableNewGallery)
         contentController.addUserScript(MMWebViewUserScripts.removeBackToBlog)

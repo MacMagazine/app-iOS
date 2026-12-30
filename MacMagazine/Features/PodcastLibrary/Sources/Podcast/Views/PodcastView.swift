@@ -46,7 +46,7 @@ public struct PodcastView: View {
 
     public var body: some View {
         content
-            .refreshable {
+            .contentRefreshable {
                 if search.isEmpty {
                     analytics.track(.buttonTap(
                         buttonId: AnalyticsConstants.ButtonID.pullToRefresh("podcast").id,

@@ -17,6 +17,7 @@ public struct AdaptivePodcastCardView: View {
 
     public var body: some View {
         content
+            .draggablePost(podcast)
             .cardAccessibility(
                 data: podcast,
                 labels: [.title, .date, .duration],

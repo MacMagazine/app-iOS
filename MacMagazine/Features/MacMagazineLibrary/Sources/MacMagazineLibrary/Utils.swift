@@ -2,7 +2,18 @@ import Foundation
 import SwiftUI
 
 public class Utils {
-    static public let userAgent = "/MacMagazine"
+    static public let userAgent = userAgent(onMac: ProcessInfo.processInfo.isiOSAppOnMac)
+
+    /// The web engine of iPad apps on a Mac lacks Media Source, the only way YouTube has to play above 360p, except
+    /// for HLS (up to 1080p), which it only offers to Safari on a Mac. The engine does not introduce itself as such.
+    static public let safariUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+        + "(KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+
+    /// The site looks for the name of the app.
+    static func userAgent(onMac: Bool) -> String {
+        let name = "/MacMagazine"
+        return onMac ? "\(safariUserAgent) \(name)" : name
+    }
 
     static public var hardwareIdentifier: String {
 #if targetEnvironment(simulator)

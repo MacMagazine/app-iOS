@@ -70,6 +70,9 @@ private extension ChaptersView {
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .top, alignment: .leading, spacing: 0) {
+            PlayerCloseButton { isShowingChapterDialog = false }
+        }
     }
 
     func chapterRow(_ chapter: PodcastChapter) -> some View {

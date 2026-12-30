@@ -5,14 +5,12 @@ import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
+import UIComponentsLibrary
 import VideosLibrary
 
 extension MainView {
     var sideBarContentView: some View {
         @Bindable var searchViewModel = viewModel.searchViewModel
-
-        let isSidebarVisible =
-        splitViewVisibility == .all || splitViewVisibility == .doubleColumn
 
         return NavigationSplitView(columnVisibility: $splitViewVisibility) {
             sidebar
@@ -27,6 +25,7 @@ extension MainView {
                 .onChange(of: isSidebarSearchFocused) { _, isFocused in
                     if isFocused { navigateToSearch() }
                 }
+                .macSidebarWidth()
         } detail: {
             animateContentStackView(for: navigationState.selectedItem)
                 .environment(\.isSidebarVisible, isSidebarVisible)
@@ -49,18 +48,69 @@ extension MainView {
                 }
             }
         }
+        .macSidebarDensity()
         .navigationTitle("MacMagazine")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarSpacer(.flexible, placement: .bottomBar)
 
             ToolbarItem(placement: .bottomBar) {
-                Button(action: { process(AppTabs.settings) },
+                Button(action: openSettings,
                        label: {
                     Image(systemName: AppTabs.settings.icon)
                 })
+                .tooltip(AppTabs.settings.rawValue)
                 .accessibilityLabel(AppTabs.settings.rawValue)
             }
+        }
+    }
+}
+
+@MainActor
+private enum SidebarMetrics {
+    static let isOnMac = ProcessInfo.processInfo.isiOSAppOnMac
+    static let macRowHeight: CGFloat = 41.5
+    static let macWidth: CGFloat = 360
+    static let selectionRadius: CGFloat = isOnMac ? 10 : 18
+}
+
+private extension View {
+    /// Rows as close together as in the apps that come with macOS, since there is no touch on a Mac.
+    @ViewBuilder
+    func macSidebarDensity() -> some View {
+        if SidebarMetrics.isOnMac {
+            environment(\.defaultMinListRowHeight, SidebarMetrics.macRowHeight)
+                .listSectionSpacing(.compact)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func macSidebarRow() -> some View {
+        if SidebarMetrics.isOnMac {
+            listRowInsets(EdgeInsets(top: 0, leading: 26, bottom: 0, trailing: 8))
+        } else {
+            padding(.leading)
+        }
+    }
+
+    @ViewBuilder
+    func macSidebarIcon(_ color: Color?) -> some View {
+        if SidebarMetrics.isOnMac, let color {
+            foregroundStyle(color)
+        } else {
+            self
+        }
+    }
+
+    /// Leaves room for the title next to the window buttons, which sit over the sidebar on a Mac.
+    @ViewBuilder
+    func macSidebarWidth() -> some View {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            navigationSplitViewColumnWidth(SidebarMetrics.macWidth)
+        } else {
+            self
         }
     }
 }
@@ -70,7 +120,7 @@ private extension MainView {
         Section {
             ForEach(viewModel.settingsViewModel.social, id: \.self) { option in
                 show(destination: option, title: option.rawValue, icon: option.icon)
-                    .padding(.leading)
+                    .macSidebarRow()
             }
         } header: {
             Text(tab.rawValue)
@@ -83,7 +133,7 @@ private extension MainView {
         Section {
             ForEach(viewModel.settingsViewModel.news, id: \.self) { option in
                 show(destination: option, title: option.rawValue, icon: option.icon)
-                    .padding(.leading)
+                    .macSidebarRow()
             }
         } header: {
             Text(tab.rawValue)
@@ -101,7 +151,7 @@ private extension MainView {
                     icon: option.icon,
                     badge: option == .posts ? viewModel.offersBadge.newPosts : 0
                 )
-                    .padding(.leading)
+                    .macSidebarRow()
             }
         } header: {
             Text(tab.rawValue)
@@ -116,14 +166,22 @@ private extension MainView {
         icon: String,
         badge: Int = 0
     ) -> some View {
-        Button(title, systemImage: icon) {
+        let isSelected = areEqual(navigationState.selectedItem, destination)
+
+        return Button {
             process(destination)
+        } label: {
+            Label {
+                Text(title).fontWeight(SidebarMetrics.isOnMac && isSelected ? .semibold : nil)
+            } icon: {
+                Image(systemName: icon).macSidebarIcon(theme.button.primary.color)
+            }
         }
         .badge(badge)
         .listRowBackground(
-            RoundedRectangle(cornerRadius: 18)
+            RoundedRectangle(cornerRadius: SidebarMetrics.selectionRadius)
                 .fill(
-                    areEqual(navigationState.selectedItem, destination) ? Color.accentColor.opacity(0.2) : Color.clear
+                    isSelected ? Color.accentColor.opacity(0.2) : Color.clear
                 )
         )
     }
@@ -176,11 +234,22 @@ private extension MainView {
 }
 
 private extension MainView {
+    func openSettings() {
+        if ProcessInfo.processInfo.isiOSAppOnMac {
+            SettingsWindow.open()
+        } else {
+            process(AppTabs.settings)
+        }
+    }
+
     func navigateToSearch() {
         guard !areEqual(navigationState.selectedItem, AppTabs.search) else { return }
         navigationState.navigate(to: AppTabs.search)
     }
 
+}
+
+extension MainView {
     func process(_ destination: any CaseIterable & Equatable) {
         viewModel.openedPost = nil
         viewModel.analytics.track(.buttonTap(

@@ -55,6 +55,7 @@ public struct VideosView: View {
                 loadingCover
             }
         }
+        .refreshCommand { try? await viewModel.youtube.getVideos() }
         .onAppear {
             startOverIfNeeded()
             bindFetchedState()

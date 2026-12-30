@@ -4,6 +4,7 @@ import SwiftUI
 
 struct CustomSocialView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
+    @Environment(\.iPad) private var iPad
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(SettingsViewModel.self) private var settingsViewModel
     @State private var viewModel = CustomizationViewModel()
@@ -36,7 +37,11 @@ private extension CustomSocialView {
 
     var optionsView: some View {
         ForEach($viewModel.social, id: \.self) { $social in
-            Text(social.rawValue)
+            if iPad {
+                Label(social.rawValue, systemImage: social.icon)
+            } else {
+                Text(social.rawValue)
+            }
         }
         .onMove(perform: moveItems)
     }
