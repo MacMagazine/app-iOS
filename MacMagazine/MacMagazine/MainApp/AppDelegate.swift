@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
             LogFile.trim(in: documents)
         }
         configureFirebaseIfAvailable()
+        pushNotification.configureDelegate()
 
         if let launchOptions {
             logger.debug(launchOptions)

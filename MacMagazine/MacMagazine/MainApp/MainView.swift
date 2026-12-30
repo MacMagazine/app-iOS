@@ -17,6 +17,8 @@ struct MainView: View {
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(MainViewModel.self) var viewModel
 
+    @FocusState var isSidebarSearchFocused: Bool
+
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
     @State private var currentlayout: LayoutType = .tabbar
@@ -27,6 +29,9 @@ struct MainView: View {
         content
             .tint(theme.tertiary.background.color)
             .id(currentlayout.rawValue)
+            .background {
+                OffersBadgeObserver(isShowingOffers: isShowingOffers)
+            }
 
             .onChange(of: horizontalSizeClass) { old, new in
                 if iPad && viewModel.sessionState.notPlaying {
@@ -36,6 +41,12 @@ struct MainView: View {
                         to: new,
                         viewModel: viewModel
                     )
+                }
+            }
+
+            .onChange(of: viewModel.openedPost) { _, value in
+                if value != nil, currentlayout == .sidebar, !(navigationState.selectedItem is News) {
+                    navigationState.navigate(to: viewModel.news)
                 }
             }
 
@@ -50,11 +61,20 @@ struct MainView: View {
                         navigationState.selectedItem = viewModel.social
                     case .news:
                         navigationState.selectedItem = viewModel.news
+                    case .offers:
+                        navigationState.selectedItem = viewModel.offers
                     default:
                         navigationState.selectedItem = viewModel.tab
                     }
                 }
             }
+    }
+
+    private var isShowingOffers: Bool {
+        switch currentlayout {
+        case .sidebar: navigationState.selectedItem as? OffersSection == .posts
+        case .tabbar: viewModel.tab == .offers
+        }
     }
 
     // MARK: - Layout root
@@ -79,5 +99,6 @@ struct MainView: View {
     MainView()
         .environment(\.theme, ThemeColor())
         .environment(viewModel)
+        .environment(viewModel.offersBadge)
 }
 #endif

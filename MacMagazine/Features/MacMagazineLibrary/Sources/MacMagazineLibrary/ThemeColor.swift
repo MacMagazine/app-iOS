@@ -23,6 +23,7 @@ public struct ThemeColor: Themeable {
 									destructive: "TabascoDracula")
 
     public let web = SecondaryColor(background: "MMWeb")
+    public let progress = SecondaryColor(background: "MMRed")
 
     public init() {}
 }

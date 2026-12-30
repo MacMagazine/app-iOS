@@ -1,3 +1,4 @@
+import FeedLibrary
 import Foundation
 import StorageLibrary
 import SwiftData
@@ -14,14 +15,20 @@ public enum SearchStatus: Equatable {
 public final class SearchViewModel {
     public var searchText: String = ""
     public var status: SearchStatus = .idle
+    public var shouldFocusSearchField = false
     var results: [SearchResult] = []
     var recentSearches: [RecentSearchDB] = []
+    private(set) var trending: [TrendingPost] = []
 
     private let queryProcessor: QueryProcessor
     private let localSearch: any LocalSearchServiceProtocol
     private let merger: any SearchResultMergerProtocol
     private let storage: Database
     private var remoteSearch: (any RemoteSearchServiceProtocol)?
+    private let trendingService: (any TrendingServiceProtocol)?
+    private var trendingLoadedAt: Date?
+    private var trendingTask: Task<Void, Never>?
+    private static let trendingLifetime: TimeInterval = 30 * 60
     private static let maxRecentSearches = 20
     private static let debounceDuration: Duration = .milliseconds(2000)
     private var searchTask: Task<Void, Never>?
@@ -32,6 +39,7 @@ public final class SearchViewModel {
         self.localSearch = LocalSearchService()
         self.merger = SearchResultMerger()
         self.remoteSearch = RemoteFeedSearchService(storage: storage)
+        self.trendingService = TrendingService(storage: storage)
         loadRecentSearches()
     }
 
@@ -39,13 +47,15 @@ public final class SearchViewModel {
         storage: Database,
         localSearch: some LocalSearchServiceProtocol,
         remoteSearch: (some RemoteSearchServiceProtocol)?,
-        merger: some SearchResultMergerProtocol
+        merger: some SearchResultMergerProtocol,
+        trendingService: (any TrendingServiceProtocol)? = nil
     ) {
         self.storage = storage
         self.queryProcessor = QueryProcessor()
         self.localSearch = localSearch
         self.merger = merger
         self.remoteSearch = remoteSearch
+        self.trendingService = trendingService
         loadRecentSearches()
     }
 
@@ -119,6 +129,28 @@ public final class SearchViewModel {
     }
 }
 
+// MARK: - Trending
+
+extension SearchViewModel {
+    /// Loads the most viewed posts of the week, at most once every 30 minutes (how often the
+    /// website updates them). Failures are silent: the section keeps its last posts or stays hidden.
+    func loadTrending(now: Date = Date()) async {
+        if let trendingTask { return await trendingTask.value }
+        guard let trendingService else { return }
+        if let trendingLoadedAt, now.timeIntervalSince(trendingLoadedAt) < Self.trendingLifetime { return }
+
+        // Not tied to the caller, so leaving the tab halfway doesn't throw the download away.
+        let task = Task {
+            guard let posts = try? await trendingService.trending(), !posts.isEmpty else { return }
+            trending = posts
+            trendingLoadedAt = now
+        }
+        trendingTask = task
+        await task.value
+        trendingTask = nil
+    }
+}
+
 // MARK: - Remote Search
 
 private extension SearchViewModel {
@@ -134,6 +166,19 @@ private extension SearchViewModel {
         } catch {
             status = .error(reason: error.localizedDescription)
         }
+    }
+}
+
+// MARK: - Opened Results
+
+extension SearchViewModel {
+    /// Results that came from the website aren't stored, so their favorite and read marks would be
+    /// lost. Stores the opened one and points its result to the stored post.
+    func storeOpenedResult(_ feed: FeedDB) {
+        let post = feed.stored(in: storage.sharedModelContainer.mainContext)
+        guard post !== feed,
+              let index = results.firstIndex(where: { $0.feedDB === feed }) else { return }
+        results[index] = post.toSearchResult(relevanceScore: results[index].relevanceScore)
     }
 }
 

@@ -2,7 +2,10 @@ import AVFoundation
 import FeedLibrary
 import Foundation
 @testable import PodcastLibrary
+import StorageLibrary
+import SwiftData
 import Testing
+import UIKit
 
 @Suite("PodcastPlayerManager Tests")
 @MainActor
@@ -326,6 +329,146 @@ struct PodcastPlayerManagerTests {
         manager.toPreviousChapter()
 
         #expect(manager.currentChapter == manager.chapters[0])
+    }
+}
+
+@Suite("PodcastPlayerManager Progress Tests")
+@MainActor
+struct PodcastPlayerManagerProgressTests {
+    private let storage = Database(models: [PodcastDB.self], inMemory: true)
+    private let manager = PodcastPlayerManager()
+
+    private func episode(_ postId: String, current: Double = 0) -> PodcastDB {
+        let podcast = PodcastDB(
+            postId: postId,
+            podcastURL: "file:///missing-\(postId).mp3",
+            duration: "50:00",
+            current: current
+        )
+        storage.context.insert(podcast)
+        return podcast
+    }
+
+    /// Loads an episode as if it were already playing, without waiting for the player.
+    private func play(_ podcast: PodcastDB, until time: TimeInterval) {
+        manager.loadPodcast(podcast, using: storage.context)
+        manager.seek(to: time)
+    }
+
+    @Test("Should open the episode at the saved position")
+    func opensAtSavedPosition() {
+        manager.loadPodcast(episode("1", current: 600), using: storage.context)
+
+        #expect(manager.currentTime == 600)
+        #expect(manager.isPlaying)
+    }
+
+    @Test("Should save on any pause, such as the ones from the lock screen or from a video")
+    func pause() {
+        let podcast = episode("1")
+        play(podcast, until: 25)
+        #expect(podcast.current == 0)
+
+        manager.pause()
+
+        #expect(podcast.current == 25)
+    }
+
+    @Test("Should save and clear the player when closing it")
+    func close() {
+        let podcast = episode("1")
+        play(podcast, until: 25)
+
+        manager.close()
+
+        #expect(podcast.current == 25)
+        #expect(manager.currentPodcast == nil)
+        #expect(!manager.isPlaying)
+    }
+
+    @Test("Should save the previous episode when switching, and keep the position of the new one")
+    func switching() {
+        let first = episode("1")
+        let second = episode("2", current: 100)
+        play(first, until: 25)
+
+        manager.loadPodcast(second, using: storage.context)
+
+        #expect(first.current == 25)
+        #expect(second.current == 100)
+        #expect(manager.currentTime == 100)
+    }
+
+    @Test("Should save the end, and not the beginning, when the episode finishes")
+    func finishing() throws {
+        let podcast = episode("1")
+        play(podcast, until: 2_999)
+
+        manager.handlePlaybackEnd()
+        manager.saveProgress()
+
+        #expect(try #require(podcast.playbackProgress).isFinished)
+        #expect(manager.currentTime == 0)
+        #expect(!manager.isPlaying)
+    }
+
+    @Test("Should restart a finished episode without losing the mark")
+    func replay() throws {
+        let podcast = episode("1", current: 3_000)
+
+        manager.loadPodcast(podcast, using: storage.context)
+        manager.close()
+
+        #expect(manager.currentTime == 0)
+        #expect(try #require(podcast.playbackProgress).isFinished)
+    }
+
+    @Test("Should toggle the current episode without moving it")
+    func toggling() {
+        let podcast = episode("1", current: 100)
+        play(podcast, until: 500)
+
+        manager.loadPodcast(podcast, using: storage.context)
+        #expect(!manager.isPlaying)
+        #expect(manager.currentTime == 500)
+        #expect(podcast.current == 500)
+
+        manager.loadPodcast(podcast, using: storage.context)
+        #expect(manager.isPlaying)
+        #expect(manager.currentTime == 500)
+    }
+
+    @Test("Should save when moving a paused episode")
+    func seekWhilePaused() {
+        let podcast = episode("1")
+        play(podcast, until: 25)
+        manager.pause()
+
+        manager.seek(to: 900)
+
+        #expect(podcast.current == 900)
+    }
+
+    @Test("Should ignore the time reported before the player reaches the new position")
+    func ignoresStaleTime() {
+        let podcast = episode("1", current: 600)
+        manager.loadPodcast(podcast, using: storage.context)
+
+        manager.playbackAdvanced(to: 3)
+        manager.pause()
+
+        #expect(manager.currentTime == 600)
+        #expect(podcast.current == 600)
+    }
+
+    @Test("Should save when the app is closed")
+    func termination() {
+        let podcast = episode("1")
+        play(podcast, until: 25)
+
+        NotificationCenter.default.post(name: UIApplication.willTerminateNotification, object: nil)
+
+        #expect(podcast.current == 25)
     }
 }
 

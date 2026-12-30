@@ -39,8 +39,14 @@ public struct MenuContent: View {
         }
 
         if let url = URL(string: data.urlToShare) {
-            ShareLink(item: url, subject: Text(data.title)) {
-                Label("Compartilhar", systemImage: "square.and.arrow.up")
+            Button("Compartilhar", systemImage: "square.and.arrow.up") {
+                SharePresenter.present(url: url, title: data.title)
+            }
+        }
+
+        if let url = data.youTubeURL {
+            Link(destination: url) {
+                Label("Ver no YouTube", systemImage: "play.rectangle")
             }
         }
     }

@@ -5,14 +5,16 @@ public enum AppTabs: String, CaseIterable, Codable, Equatable {
 
     case live = "MM Live"
     case news = "Notícias"
+    case offers = "Ofertas"
     case social = "Mídias"
-    case settings = "Ajustes"
     case search = "Busca"
+    case settings = "Ajustes"
 
     public var icon: String {
         switch self {
         case .live: "antenna.radiowaves.left.and.right"
         case .news: "newspaper"
+        case .offers: "tag"
         case .social: "point.3.filled.connected.trianglepath.dotted"
         case .settings: "gearshape"
         case .search: "magnifyingglass"
@@ -24,8 +26,20 @@ public enum AppTabs: String, CaseIterable, Codable, Equatable {
         case .settings: return .settings
         case .live: return .live
         case .search: return .search
+        case .offers: return .offers
         case .news, .social: return nil
         }
+    }
+
+    /// MM Live is not a tab: it shows as a banner on the news screen.
+    public static var defaultOrder: [AppTabs] {
+        allCases.filter { $0 != .live }
+    }
+
+    /// Returns the saved tab order, or the default one when it predates the Ofertas tab.
+    public static func restored(from saved: [AppTabs]?) -> [AppTabs] {
+        guard let saved, saved.contains(.offers) else { return defaultOrder }
+        return saved.filter { $0 != .live }
     }
 }
 
