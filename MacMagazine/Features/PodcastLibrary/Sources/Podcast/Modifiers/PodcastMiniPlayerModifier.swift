@@ -42,6 +42,7 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
                         .padding(.horizontal, 20)
                         .glassEffect(.regular)
                         .expandingPlayerSource(isExpanded: manager.isFullscreen)
+                        .padding(.horizontal, 16)
                         .padding(.bottom, MiniPlayerLayout.bottomPadding(forSafeArea: bottomSafeArea))
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomSafeArea = $0 }
