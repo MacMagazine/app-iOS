@@ -119,9 +119,15 @@ private extension NewsView {
             MenuView(
                 menu: viewModel.settingsViewModel.news,
                 selected: $bindableViewModel.news
-            ).padding(.horizontal)
+            )
+            .padding(.horizontal)
+            .padding(.top, viewModel.settingsViewModel.isLive ? 0 : -toolbarGap)
         }
     }
+
+    /// Empty space the toolbar leaves below its buttons. Added to the top margin, it would leave the categories
+    /// farther from the button that opens them than from the posts.
+    var toolbarGap: CGFloat { 9 }
 
     @ViewBuilder
     var header: some View {

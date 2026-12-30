@@ -43,6 +43,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
+- ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.
 - ✨ O ícone de compartilhar agora parece centralizado dentro do círculo.
 - ✨ Sobre imagens quase pretas, o botão de três pontinhos fica com vidro escuro e pontinhos brancos, para não sumir.
