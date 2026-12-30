@@ -32,7 +32,6 @@ struct SocialView: View {
         ZStack {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
-                .favoritesTitle(isVisible: isShowingFavorites)
         }
         .contentMargins(.top, 20, for: .scrollContent)
         .macContentMargins()
@@ -54,10 +53,6 @@ struct SocialView: View {
 }
 
 private extension SocialView {
-    var isShowingFavorites: Bool {
-        favorite && viewModel.social != .instagram
-    }
-
     @ViewBuilder
     var optionsView: some View {
         @Bindable var bindableViewModel = viewModel

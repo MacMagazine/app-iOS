@@ -11,12 +11,18 @@ public struct RetryingAsyncImage: View {
 
     let url: URL
     let contentMode: SwiftUI.ContentMode
+    let onLoad: ((UIImage) -> Void)?
 
     @State private var recovery = ImageLoadRecovery()
 
-    public init(url: URL, contentMode: SwiftUI.ContentMode = .fit) {
+    public init(
+        url: URL,
+        contentMode: SwiftUI.ContentMode = .fit,
+        onLoad: ((UIImage) -> Void)? = nil
+    ) {
         self.url = url
         self.contentMode = contentMode
+        self.onLoad = onLoad
     }
 
     public var body: some View {
@@ -24,7 +30,10 @@ public struct RetryingAsyncImage: View {
             .placeholder { ProgressView() }
             .cacheOriginalImage()
             .retry(maxCount: Retry.maxCount, interval: .seconds(Retry.interval))
-            .onSuccess { _ in recovery.recordSuccess() }
+            .onSuccess { result in
+                recovery.recordSuccess()
+                onLoad?(result.image)
+            }
             .onFailure { _ in recovery.recordFailure() }
             .fade(duration: 0.25)
             .resizable()

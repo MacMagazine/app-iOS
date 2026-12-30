@@ -7,12 +7,16 @@ import UtilityLibrary
 @MainActor
 public struct GlassCardView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Namespace var namespace
 
     let data: CardContent
 
     @State private var cardWidth: CGFloat = .zero
+    @State private var cardSize: CGSize = .zero
+    @State private var artwork: UIImage?
+    @State private var isOverDarkArtwork = false
 
     private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
     private let statisticsSpacing: CGFloat = 14
@@ -24,13 +28,49 @@ public struct GlassCardView: View {
     public var body: some View {
         ZStack(alignment: .topTrailing) {
             content
-            MenuButton(data: data).padding([.top, .trailing], 10)
+            MenuButton(data: data, usesDarkGlass: isOverDarkArtwork && colorScheme == .light)
+                .padding([.top, .trailing], MenuMetrics.margin)
         }
         .overlay(alignment: .bottom) { progressBar }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentWidth { value in
             cardWidth = value
         }
+        .onGeometryChange(for: CGSize.self) { proxy in
+            proxy.size
+        } action: { size in
+            cardSize = size
+        }
+        .task(id: ArtworkSample(artwork: artwork, cardSize: cardSize)) {
+            await updateMenuTone()
+        }
+    }
+}
+
+// MARK: - Menu over the artwork -
+
+private extension GlassCardView {
+    enum MenuMetrics {
+        static let side: CGFloat = 44
+        static let margin: CGFloat = 10
+    }
+
+    struct ArtworkSample: Equatable {
+        let artwork: UIImage?
+        let cardSize: CGSize
+    }
+
+    func updateMenuTone() async {
+        guard let artwork, cardSize != .zero else { return }
+        let menu = CGRect(
+            x: cardSize.width - MenuMetrics.margin - MenuMetrics.side,
+            y: MenuMetrics.margin,
+            width: MenuMetrics.side,
+            height: MenuMetrics.side
+        )
+        let isDark = await ArtworkTone.isDark(artwork, behind: menu, in: cardSize)
+        guard !Task.isCancelled else { return }
+        isOverDarkArtwork = isDark
     }
 }
 
@@ -80,14 +120,14 @@ private extension GlassCardView {
     func thumbnail(_ imageUrl: URL) -> some View {
         if let ratio = data.aspectRatio {
             GeometryReader { geo in
-                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill) { artwork = $0 }
                     .frame(height: geo.size.width / ratio)
                     .cornerRadius(12)
             }
             .aspectRatio(ratio, contentMode: .fit)
         } else {
             GeometryReader { geo in
-                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill) { artwork = $0 }
                     .frame(width: geo.size.width, height: geo.size.height)
             }
         }

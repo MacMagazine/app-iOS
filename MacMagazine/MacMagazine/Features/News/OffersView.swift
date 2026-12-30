@@ -39,7 +39,6 @@ struct OffersView: View {
             content
                 .contentMargins(.top, 20, for: .scrollContent)
                 .macContentMargins()
-                .favoritesTitle(isVisible: isShowingFavorites)
         }
         .navigation(shouldUseSidebar: shouldUseSidebar,
                     title: viewModel.offers.title)
@@ -63,10 +62,6 @@ struct OffersView: View {
 }
 
 private extension OffersView {
-    var isShowingFavorites: Bool {
-        favorite && viewModel.offers == .posts
-    }
-
     @ViewBuilder
     var content: some View {
         switch viewModel.offers {
