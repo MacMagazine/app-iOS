@@ -44,6 +44,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.
 - ✨ O ícone de compartilhar agora parece centralizado dentro do círculo.
+- ✨ Sobre imagens quase pretas, o botão de três pontinhos fica com vidro escuro e pontinhos brancos, para não sumir.
 - ✨ A quantidade de colunas de cards depende do espaço de cada card, e não só da largura da tela. No iPhone Duo e no iPad mini, os títulos deixam de ser cortados (#348).
 - ✨ Cards ao lado de um destaque preenchem a altura da linha, sem sobra em branco, e mostram o título inteiro quando há espaço.
 - ✨ No iPad, o título de Notícias tem o mesmo tamanho do de Mídias. Antes ele não encolhia e ficava por cima dos cards.
@@ -158,7 +159,6 @@ segunda notificação com outro post já aberto.
 ## 9. Favoritos
 
 - 🆕 Botão "Limpar os favoritos", com confirmação. Limpa só a lista que está na tela.
-- ✨ Um aviso "Favoritos" mostra quando a lista está filtrada, igual em todas as seções.
 - ✨ Mensagens próprias quando não há favoritos, conforme a lista. Vale também para Ofertas.
 - 🆕 Favoritos iguais no iPhone e no Apple Watch (veja a seção 11).
 
@@ -249,9 +249,12 @@ Não interessa aos testers nem à App Store.
 
 Conferir antes do beta externo:
 
-- [ ] Vídeos em 4K no iPhone.
-- [ ] Barra de progresso dos podcasts, incluindo tela bloqueada, Central de Controle e fones.
-- [ ] Correção do travamento ao abrir a Busca, visto durante o desenvolvimento.
+- [ ] Vídeos em 4K no iPhone (imagem muito boa na 6.0.0.6; resolução exata não medida).
+- [x] Barra de progresso dos podcasts, incluindo tela bloqueada, Central de Controle e fones (sem problemas na 6.0.0.6).
+- [x] Correção do travamento ao abrir a Busca, visto durante o desenvolvimento (sem problemas na 6.0.0.6).
 - [ ] Imagens que falham: player de podcast e Apple Watch.
-- [ ] Mac: rodadas finais (vídeo centralizado, controles e restauração da janela).
+- [x] Mac: rodadas finais (vídeo centralizado, controles e restauração da janela), sem problemas na 6.0.0.6 pelo TestFlight.
+- [x] Favoritos entre o Apple Watch e o iPhone, nos dois sentidos (6.0.0.6).
 - [ ] Redefinir ajustes: efeito nos outros aparelhos pelo iCloud.
+- [x] Relato de problema: envio completo por e-mail (6.0.0.6).
+- [x] Notificações (6.0.0.6).
