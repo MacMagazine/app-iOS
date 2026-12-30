@@ -78,14 +78,14 @@ private extension GlassCardView {
     func thumbnail(_ imageUrl: URL) -> some View {
         if let ratio = data.aspectRatio {
             GeometryReader { geo in
-                CachedAsyncImage(image: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
                     .frame(height: geo.size.width / ratio)
                     .cornerRadius(12)
             }
             .aspectRatio(ratio, contentMode: .fit)
         } else {
             GeometryReader { geo in
-                CachedAsyncImage(image: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
                     .frame(width: geo.size.width, height: geo.size.height)
             }
         }

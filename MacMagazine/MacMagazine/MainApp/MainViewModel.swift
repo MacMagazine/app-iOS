@@ -18,6 +18,9 @@ class MainViewModel {
     var settingsViewModel: SettingsViewModel
     var tab: AppTabs {
         didSet {
+            if oldValue == tab {
+                tabReselectedTrigger = tab
+            }
             if oldValue == previousTab {
                 scrollToTopTrigger = tab
             }
@@ -29,6 +32,7 @@ class MainViewModel {
     var social: Social
     var news: News
     var scrollToTopTrigger: AppTabs?
+    var tabReselectedTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
     var deepLinkPostURL: String?
 

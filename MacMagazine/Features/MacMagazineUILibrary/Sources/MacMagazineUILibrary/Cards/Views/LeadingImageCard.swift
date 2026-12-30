@@ -58,7 +58,7 @@ private extension LeadingImageCard {
     @ViewBuilder
     var thumbnail: some View {
         if let artworkUrl = URL(string: data.artworkUrl) {
-            CachedAsyncImage(image: artworkUrl, contentMode: .fill)
+            RetryingAsyncImage(url: artworkUrl, contentMode: .fill)
                 .frame(width: typeSize.usesPrimaryCardLayout ? 100 : nil, height: typeSize.usesPrimaryCardLayout ? 100 : 180)
                 .frame(maxWidth: typeSize.usesPrimaryCardLayout ? nil : .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))

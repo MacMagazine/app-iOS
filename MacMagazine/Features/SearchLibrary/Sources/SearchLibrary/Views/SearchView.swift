@@ -163,7 +163,7 @@ private extension SearchView {
                 }
 
                 LazyVGrid(
-                    columns: Array(repeating: grid, count: density.columns),
+                    columns: Array(repeating: grid, count: CardGridLayout.columnCount(for: cardWidth)),
                     spacing: 20
                 ) {
                     SearchResultsList(
@@ -195,11 +195,7 @@ private extension SearchView {
 
 private extension SearchView {
     var grid: GridItem {
-        GridItem(.adaptive(minimum: 280), spacing: 20, alignment: .top)
-    }
-
-    var density: CardDensity {
-        .density(using: cardWidth)
+        GridItem(.flexible(minimum: 200), spacing: 20, alignment: .top)
     }
 }
 
