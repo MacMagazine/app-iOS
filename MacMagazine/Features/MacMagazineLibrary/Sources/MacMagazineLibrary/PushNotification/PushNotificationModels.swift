@@ -5,6 +5,11 @@ public enum PushPreference: String, Codable {
     case all = "all_posts"
     case none = "none"
 
+    /// The preference in effect: a permission denied in iOS wins over the saved choice.
+    public init(saved: String?, status: PushPermissionStatus) {
+        self = status == .denied ? .none : saved.flatMap(PushPreference.init(rawValue:)) ?? .all
+    }
+
     public var accessibilityText: String {
         switch self {
         case .all: "Receber notificações para todos os posts."

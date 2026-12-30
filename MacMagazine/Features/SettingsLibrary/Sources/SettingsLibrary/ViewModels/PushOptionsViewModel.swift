@@ -18,12 +18,9 @@ final class PushOptionsViewModel {
 
 extension PushOptionsViewModel {
     func get() async {
-        isDenied = await authorizationStatus() == .denied
-        if isDenied {
-            type = .none
-        } else {
-            type = PushPreference(rawValue: storage?.settings?.notification ?? "") ?? .all
-        }
+        let status = await authorizationStatus()
+        isDenied = status == .denied
+        type = PushPreference(saved: storage?.settings?.notification, status: status)
     }
 
     func change(_ type: PushPreference) async {

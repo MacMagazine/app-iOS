@@ -95,10 +95,10 @@ public enum MMWebViewUserScripts {
                       padding-top: 0 !important;
                     }
                   `;
-                  document.head.appendChild(style);
+                  document.documentElement.appendChild(style);
                 })();
                 """,
-            injectionTime: .atDocumentEnd,
+            injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
     }
