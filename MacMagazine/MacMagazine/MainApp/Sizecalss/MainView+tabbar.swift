@@ -22,6 +22,8 @@ extension MainView {
                         NavigationStack {
                             contentView(for: tab)
                         }
+                        .environment(\.newsStackID, viewModel.newsStackID)
+                        .id(tab == .news ? viewModel.newsStackID : nil)
                     }
                 } label: {
                     tabLabel(for: tab)

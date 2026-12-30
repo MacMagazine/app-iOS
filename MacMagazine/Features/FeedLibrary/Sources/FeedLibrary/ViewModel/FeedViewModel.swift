@@ -87,19 +87,63 @@ public class FeedViewModel {
         }
     }
 
+}
+
+// MARK: - Watch
+
+extension FeedViewModel {
+    /// Downloads the latest posts and drops the older ones, so the list never has a gap in it.
+    ///
+    /// - Parameter openPostId: The post being read, kept even when it's no longer in the list.
     @discardableResult
-    public func getWatchFeed() async throws -> [FeedDB] {
+    public func getWatchFeed(keeping openPostId: String? = nil) async throws -> [FeedDB] {
         do {
             status = .loading
-            let feed = try await fetch(category: .all, page: 0, parseFullContent: true)
-            let watchData = Array(feed.prefix(10)).toFeedDB
-            storage.save(feed: watchData)
+            let feed = try await fetch(category: .all, page: 0, parseFullContent: true).toFeedDB
+            storage.save(feed: feed)
+            storage.removePosts(notIn: feed, keeping: openPostId)
             status = .done
-            return watchData
+            return feed
         } catch {
             status = .error(reason: (error as? NetworkAPIError)?.description ?? error.localizedDescription)
             return []
         }
+    }
+
+    /// Downloads the posts that come before the ones already listed. The first page is `getWatchFeed`.
+    public func getWatchFeed(page: Int) async throws -> [FeedDB] {
+        let feed = try await fetch(category: .all, page: page, parseFullContent: true).toFeedDB
+        storage.save(feed: feed)
+        return feed
+    }
+}
+
+// MARK: - Single post
+
+extension FeedViewModel {
+    private static let maximumPagesPerDay = 3
+
+    /// Downloads a post by its address and saves it, returning `nil` when the site doesn't list it.
+    public func storePost(at permalink: PostPermalink) async throws -> FeedDB? {
+        for page in 1...Self.maximumPagesPerDay {
+            let data = try await networkService.fetch(publishedWith: permalink, page: page)
+            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
+                Self.parse(
+                    data,
+                    category: NewsCategory.news.filterKey,
+                    numberOfPosts: -1,
+                    parseFullContent: false,
+                    continuation: continuation
+                )
+            }
+            guard !posts.isEmpty else { return nil }
+
+            if let post = posts.first(where: { permalink.matches($0.link) }) {
+                storage.save(feed: [post].toFeedDB)
+                return FeedDB.post(at: permalink, using: storage.sharedModelContainer.mainContext)
+            }
+        }
+        return nil
     }
 }
 

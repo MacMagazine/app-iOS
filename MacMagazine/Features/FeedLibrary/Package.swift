@@ -17,6 +17,7 @@ let package = Package(
         .target(name: "FeedLibrary",
 				dependencies: [
                     "MacMagazineLibrary",
+                    .product(name: "Logger", package: "Libraries"),
                     .product(name: "Network", package: "Libraries"),
                     .product(name: "Storage", package: "Libraries")
                 ]),

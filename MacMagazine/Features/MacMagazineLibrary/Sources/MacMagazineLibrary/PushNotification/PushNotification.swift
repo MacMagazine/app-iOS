@@ -11,13 +11,7 @@ public enum PushPermissionStatus: String, Codable {
 @MainActor
 @Observable
 public class PushNotification: NSObject, @unchecked Sendable {
-    public static let shared: PushNotification = {
-        let push = PushNotification()
-#if os(iOS) || os(visionOS)
-        push.configureDelegate()
-#endif
-        return push
-    }()
+    public static let shared = PushNotification()
 
     public var pendingNotificationURL: String?
     public var shouldReloadContent = false

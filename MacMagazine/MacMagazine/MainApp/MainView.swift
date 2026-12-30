@@ -41,6 +41,12 @@ struct MainView: View {
                 }
             }
 
+            .onChange(of: viewModel.openedPost) { _, value in
+                if value != nil, currentlayout == .sidebar, !(navigationState.selectedItem is News) {
+                    navigationState.navigate(to: viewModel.news)
+                }
+            }
+
             .onAppear {
                 currentlayout = shouldUseSidebar ? .sidebar : .tabbar
                 viewModel.settingsViewModel.updateTabs(currentTab: $bindableViewModel.tab)
