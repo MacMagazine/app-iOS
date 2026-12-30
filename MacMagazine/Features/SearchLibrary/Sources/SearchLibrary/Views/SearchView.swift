@@ -16,6 +16,8 @@ public struct SearchView: View {
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @EnvironmentObject private var analytics: AnalyticsManager
 
+    @FocusState private var isSearchFocused: Bool
+    @State private var fieldInsets = SearchFieldInsets()
     @State private var cardWidth = CGFloat.zero
     @State private var selectedTitle: String?
     @State private var selectedLink: String?
@@ -39,8 +41,16 @@ public struct SearchView: View {
                 .background {
                     (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
                 }
-                .navigationTitle("Busca")
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(.inline)
+                .scrollDismissesKeyboard(.immediately)
+                .background {
+                    SearchFieldInsetsReader { fieldInsets = $0 }
+                }
+                .background {
+                    SearchActivator(isRequested: viewModel.shouldFocusSearchField) {
+                        viewModel.shouldFocusSearchField = false
+                    }
+                }
                 .trackScreen(
                     AnalyticsConstants.Screen.search.name,
                     previous: nil,
@@ -63,8 +73,11 @@ public struct SearchView: View {
                 .if(!shouldUseSidebar) { view in
                     view.searchable(
                         text: $viewModel.searchText,
+                        placement: .toolbar,
                         prompt: "Buscar notícias, podcasts e vídeos"
                     )
+                    .searchFocused($isSearchFocused)
+                    .searchToolbarBehavior(.minimize)
                     .searchPresentationToolbarBehavior(.avoidHidingContent)
                 }
         }
@@ -80,6 +93,8 @@ private extension SearchView {
         switch viewModel.status {
         case .idle:
             idleContent
+                .contentShape(Rectangle())
+                .onTapGesture { isSearchFocused = false }
         case .searching:
             searchingContent
         case .localResults, .done:
@@ -102,11 +117,13 @@ private extension SearchView {
                 VStack(alignment: .leading, spacing: 20) {
                     RecentSearchesView(
                         searches: viewModel.recentSearches,
+                        fieldInsets: fieldInsets,
                         onSelect: {
                             analytics.track(.buttonTap(
                                 buttonId: AnalyticsConstants.ButtonID.recentSearchTapped.id,
                                 screen: AnalyticsConstants.Screen.search.name
                             ))
+                            isSearchFocused = false
                             viewModel.selectRecentSearch($0)
                         },
                         onClear: {
@@ -127,6 +144,7 @@ private extension SearchView {
                 }
                 .padding(.top)
             }
+            .scrollBounceBehavior(.always)
         }
     }
 
@@ -176,6 +194,7 @@ private extension SearchView {
                 }
                 .padding(.horizontal)
             }
+            .padding(.top, 10)
         }
         .contentWidth { value in
             cardWidth = value
