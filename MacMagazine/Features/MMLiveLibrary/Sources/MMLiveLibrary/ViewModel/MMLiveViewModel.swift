@@ -9,7 +9,11 @@ public class MMLiveViewModel {
     let networkService: NetworkService
     let hours24: TimeInterval = 86400 // 24 hours
 
-    var pushNotification: PushNotificationProtocol?
+    private var injectedPushNotification: PushNotificationProtocol?
+
+    var pushNotification: PushNotificationProtocol {
+        injectedPushNotification ?? PushNotification.shared
+    }
 
     public init(
         network: Network? = nil,
@@ -17,7 +21,6 @@ public class MMLiveViewModel {
     ) {
         self.storage = storage ?? DefaultStorage("MMLive", clean: false)
         self.networkService = NetworkService(network: network)
-        self.pushNotification = PushNotification.shared
     }
 
     public func isLive() async -> Bool {
@@ -25,14 +28,14 @@ public class MMLiveViewModel {
               let lastChecked = event.lastChecked,
               Date() > lastChecked.addingTimeInterval(hours24) else {
             guard let event = try? await fetch() else { return false }
-            pushNotification?.setLocalNotification(for: event)
+            pushNotification.setLocalNotification(for: event)
             return isLive(event: event)
         }
         return isLive(event: event)
     }
 
     func set(pushNotification: PushNotificationProtocol) {
-        self.pushNotification = pushNotification
+        injectedPushNotification = pushNotification
     }
 }
 
