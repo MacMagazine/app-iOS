@@ -5,11 +5,11 @@ public enum PushPreference: String, Codable {
     case all = "all_posts"
     case none = "none"
 
-    public func accessibilityText(selected: Bool) -> String {
+    public var accessibilityText: String {
         switch self {
-        case .all: "Receber notificações para todos os posts.\(selected ? " Selecionado." : "")"
-        case .featured: "Receber notificações somente para posts em destaque.\(selected ? " Selecionado." : "")"
-        case .none: "Não receber nenhuma notificações.\(selected ? " Selecionado." : "")"
+        case .all: "Receber notificações para todos os posts."
+        case .featured: "Receber notificações somente para posts em destaque."
+        case .none: "Não receber nenhuma notificação."
         }
     }
 }
