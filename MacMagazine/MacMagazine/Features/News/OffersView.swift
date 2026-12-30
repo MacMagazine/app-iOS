@@ -38,6 +38,7 @@ struct OffersView: View {
             (theme.main.background.color ?? Color.secondary).ignoresSafeArea()
             content
                 .contentMargins(.top, 20, for: .scrollContent)
+                .favoritesTitle(isVisible: isShowingFavorites)
         }
         .navigation(shouldUseSidebar: shouldUseSidebar,
                     title: viewModel.offers.title)
@@ -60,6 +61,10 @@ struct OffersView: View {
 }
 
 private extension OffersView {
+    var isShowingFavorites: Bool {
+        favorite && viewModel.offers == .posts
+    }
+
     @ViewBuilder
     var content: some View {
         switch viewModel.offers {

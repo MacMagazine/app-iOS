@@ -155,6 +155,7 @@ private extension ManagedWebView {
                 style.backForwardGesturesDisabled ? .disabled : .enabled
             )
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .webViewSoftTopEdgeEffect()
             .ignoresSafeArea(.container, edges: style.ignoredSafeAreaEdges)
             .opacity(viewStatus == .done ? 1 : 0)
             .background {

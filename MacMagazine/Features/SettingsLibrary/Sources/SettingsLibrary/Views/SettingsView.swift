@@ -56,6 +56,7 @@ private extension SettingsView {
                 posts
                 AboutView(presentingContent: $presentingContent)
             }
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .navigationTitle(AppTabs.settings.rawValue)
         }
         .contentMargins(.top, 20, for: .scrollContent)
@@ -76,6 +77,7 @@ private extension SettingsView {
                 OffersPreferencesView()
                 PostsVisibilityView()
             }
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .navigationTitle("Posts")
             .navigationBarTitleDisplayMode(.inline)
             .environment(\.editMode, $editMode)
@@ -98,6 +100,7 @@ private extension SettingsView {
                 CustomTabView()
                 CustomSocialView()
             }
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .navigationTitle("Aparência")
             .navigationBarTitleDisplayMode(.inline)
             .environment(\.editMode, $editMode)

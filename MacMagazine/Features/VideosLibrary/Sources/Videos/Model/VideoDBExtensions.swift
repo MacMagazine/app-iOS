@@ -34,8 +34,7 @@ public extension VideoDB {
             playbackProgress: self.playbackProgress,
             favoriteAction: { [weak self] in
                 guard let self, let context else { return }
-                self.favorite.toggle()
-                self.modifiedAt = Date()
+                self.toggleFavorite()
                 try? context.save()
                 analytics?.track(.buttonTap(
                     buttonId: AnalyticsConstants.ButtonID.videoFavorite.id,
@@ -53,6 +52,11 @@ extension VideoDB: @retroactive ModelFavoritable {
               let data = try? context.fetch(descriptor) else { return }
         data.forEach { context.delete($0) }
         try? context.save()
+    }
+
+    public func toggleFavorite() {
+        favorite.toggle()
+        modifiedAt = Date()
     }
 }
 

@@ -85,29 +85,51 @@ extension PodcastView {
             scrollPosition: $scrollPosition,
             favorite: favorite,
             isSearching: !search.isEmpty,
-            quantity: search.isEmpty ? podcasts.count : 0,
+            // `FavoritesFooter` has its own empty message, so the list must not add another.
+            quantity: favorite ? max(podcasts.count, 1) : (search.isEmpty ? podcasts.count : 0),
             content: {
-                PaginatedForEach(podcasts) { index, item in
-                    AdaptivePodcastCardView(podcast: item.toCardContent(
-                        using: modelContext,
-                        analytics: analytics,
-                        screen: nil
-                    )) {
-                        analytics.track(.buttonTap(
-                            buttonId: AnalyticsConstants.ButtonID.podcastStarted(postId: Int(item.postId) ?? 0).id,
-                            screen: AnalyticsConstants.Screen.podcast.name
-                        ))
-
-                        podcastPlayerManager.loadPodcast(item, using: modelContext)
-                    }
-                    .onAppear {
-                        if !favorite && search.isEmpty {
-                            viewModel.loadMoreIfNeeded(index: index)
-                        }
-                    }
+                Section {
+                    podcastCards
+                } footer: {
+                    favoritesFooter
                 }
             },
             retryAction: favorite ? nil : retryAction
         )
+    }
+
+    private var podcastCards: some View {
+        PaginatedForEach(podcasts) { index, item in
+            AdaptivePodcastCardView(podcast: item.toCardContent(
+                using: modelContext,
+                analytics: analytics,
+                screen: nil
+            )) {
+                analytics.track(.buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.podcastStarted(postId: Int(item.postId) ?? 0).id,
+                    screen: AnalyticsConstants.Screen.podcast.name
+                ))
+
+                podcastPlayerManager.loadPodcast(item, using: modelContext)
+            }
+            .onAppear {
+                if !favorite && search.isEmpty {
+                    viewModel.loadMoreIfNeeded(index: index)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var favoritesFooter: some View {
+        if favorite {
+            FavoritesFooter(kind: .podcasts, quantity: podcasts.count) {
+                analytics.track(.buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
+                    screen: AnalyticsConstants.Screen.podcast.name
+                ))
+                PodcastDB.clearFavorites(in: podcasts, using: modelContext)
+            }
+        }
     }
 }

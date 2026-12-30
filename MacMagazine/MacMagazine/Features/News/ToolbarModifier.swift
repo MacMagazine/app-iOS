@@ -1,3 +1,4 @@
+import MacMagazineLibrary
 import SwiftUI
 
 enum ToolbarType: Equatable {
@@ -27,12 +28,14 @@ private struct ToolbarModifier<Menu: View, Options: View>: ViewModifier {
     let menu: Menu
     let options: Options
 
+    @Environment(\.isSidebarVisible) private var isSidebarVisible
+
     func body(content: Content) -> some View {
         switch type {
         case .compact:
             content
                 .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(isSidebarVisible ? .inline : .large)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         menu

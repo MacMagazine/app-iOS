@@ -166,6 +166,7 @@ public enum AnalyticsConstants {
         // MARK: Share & Favorite (Common)
         case share
         case favoriteButton
+        case clearFavorites
 
         // MARK: Settings - Appearance
         case theme(String)
@@ -195,6 +196,7 @@ public enum AnalyticsConstants {
         case rateApp
         case termsConditions
         case privacyPolicy
+        case socialNetwork(String)
 
         // MARK: Navigation
         case tabSelected(String)
@@ -269,6 +271,7 @@ public enum AnalyticsConstants {
             // Share & Favorite
             case .share: "share"
             case .favoriteButton: "favorite_button"
+            case .clearFavorites: "clear_favorites"
 
             // Settings - Appearance
             case let .theme(scheme): "tema \(scheme)"
@@ -298,6 +301,7 @@ public enum AnalyticsConstants {
             case .rateApp: "rate_app"
             case .termsConditions: "terms_conditions"
             case .privacyPolicy: "privacy_policy"
+            case let .socialNetwork(network): "social_network_\(network)"
 
             // Navigation
             case let .tabSelected(tab): "tab_\(tab)"

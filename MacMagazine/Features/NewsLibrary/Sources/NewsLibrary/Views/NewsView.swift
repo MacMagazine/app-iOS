@@ -152,7 +152,8 @@ extension NewsView {
             scrollPosition: $scrollPosition,
             favorite: favorite,
             isSearching: !search.isEmpty,
-            quantity: search.isEmpty ? news.count : 0,
+            // `FavoritesFooter` has its own empty message, below the filters, so the list must not add one above them.
+            quantity: favorite ? max(news.count, 1) : (search.isEmpty ? news.count : 0),
             header: {
                 filters
                 if shouldShowHighlights {
@@ -170,7 +171,11 @@ extension NewsView {
                 }
             },
             content: {
-                newsCards
+                Section {
+                    newsCards
+                } footer: {
+                    favoritesFooter
+                }
             },
             retryAction: favorite ? nil : retryAction
         )
@@ -208,6 +213,33 @@ extension NewsView {
             .onAppear {
                 if !favorite && search.isEmpty {
                     viewModel.loadMoreIfNeeded(index: index)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Favorites
+
+extension NewsView {
+    private var favoritesKind: FavoritesKind {
+        switch category {
+        case .all: .posts
+        case .offers: .offers
+        default: .categoryPosts
+        }
+    }
+
+    @ViewBuilder
+    private var favoritesFooter: some View {
+        if favorite {
+            FavoritesFooter(kind: favoritesKind, quantity: news.count) {
+                analytics.track(.buttonTap(
+                    buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
+                    screen: AnalyticsConstants.Screen.news.name
+                ))
+                withAnimation {
+                    FeedDB.clearFavorites(in: news, using: modelContext)
                 }
             }
         }
@@ -261,7 +293,8 @@ extension NewsView {
             ShareButton(
                 title: title,
                 url: url
-            )
+            )?
+            .opticallyCentered()
             .minimumTouchTarget()
         }
     }

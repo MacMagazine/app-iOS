@@ -229,6 +229,7 @@ private extension SearchView {
         .contentWidth { value in
             cardWidth = value
         }
+        .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     func errorContent(reason: String) -> some View {

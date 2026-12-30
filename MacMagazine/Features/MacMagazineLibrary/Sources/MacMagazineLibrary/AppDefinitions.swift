@@ -15,7 +15,7 @@ public enum AppTabs: String, CaseIterable, Codable, Equatable {
         case .live: "antenna.radiowaves.left.and.right"
         case .news: "newspaper"
         case .offers: "tag"
-        case .social: "point.3.filled.connected.trianglepath.dotted"
+        case .social: "play.square.stack"
         case .settings: "gearshape"
         case .search: "magnifyingglass"
         }
@@ -57,8 +57,8 @@ public enum News: String, CaseIterable, Codable, Equatable {
         case .news: "megaphone"
         case .highlights: "medal.star.fill"
         case .appletv: "appletv"
-        case .reviews: "checklist"
-        case .rumors: "person.fill.questionmark"
+        case .reviews: "list.star"
+        case .rumors: "questionmark.bubble"
         case .tutoriais: "long.text.page.and.pencil"
         case .all: "newspaper"
         }
