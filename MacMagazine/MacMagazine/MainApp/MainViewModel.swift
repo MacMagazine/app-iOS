@@ -22,18 +22,12 @@ class MainViewModel {
             if oldValue == tab {
                 tabReselectedTrigger = tab
             }
-            if oldValue == previousTab {
-                scrollToTopTrigger = tab
-            }
-            previousTab = tab
         }
     }
-    private var previousTab: AppTabs?
 
     var social: Social
     var news: News
     var offers = OffersSection.posts
-    var scrollToTopTrigger: AppTabs?
     var tabReselectedTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
     var openedPost: OpenedPost?
@@ -95,7 +89,6 @@ class MainViewModel {
         self.videosViewModel = videosViewModel
 
         self.tab = settingsViewModel.tabs.first ?? .news
-        self.scrollToTopTrigger = settingsViewModel.tabs.first
         self.social = settingsViewModel.social.first ?? .videos
         self.news = settingsViewModel.filter ?? settingsViewModel.news.first ?? .all
 

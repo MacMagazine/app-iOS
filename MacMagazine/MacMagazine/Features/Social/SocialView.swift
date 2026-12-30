@@ -18,13 +18,12 @@ struct SocialView: View {
 
     var body: some View {
         socialContent
-        .onChange(of: viewModel.scrollToTopTrigger) { _, newValue in
-            if newValue == .social {
-                withAnimation {
-                    scrollPosition.scrollTo(edge: .top)
-                }
-                viewModel.scrollToTopTrigger = nil
+        .onChange(of: viewModel.tabReselectedTrigger) { _, newValue in
+            guard newValue == .social else { return }
+            withAnimation {
+                scrollPosition.scrollTo(edge: .top)
             }
+            viewModel.tabReselectedTrigger = nil
         }
     }
 

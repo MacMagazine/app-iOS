@@ -51,6 +51,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 - ✨ No iPad com barra lateral, o título da tela acompanha a categoria escolhida.
 - 🆕 No iPad, barra de menus completa: seções, busca, favoritos, ações do post e do podcast, com atalhos de teclado.
 - 🆕 No iPad, zoom do conteúdo pelo menu (Ampliar, Reduzir e Tamanho Real).
+- 🐞 Trocar para a aba Mídias não rola mais a lista de vídeos ou de podcasts para o topo. Como nas outras abas, isso só acontece ao tocar de novo na aba já aberta.
 - 🐞 A folha de compartilhamento não fica mais fora de lugar ao voltar de outro app, como o Instagram (#349).
 
 **Para testar:** claro e escuro, letras grandes, iPhone Duo aberto e fechado, iPad com a barra lateral
