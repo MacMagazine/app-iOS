@@ -50,6 +50,7 @@ private extension PushOptionsView {
         .pickerStyle(.segmented)
         .disabled(viewModel.isDenied)
         .onChange(of: viewModel.type) { _, value in
+            guard !viewModel.isDenied else { return }
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.pushNotifications("\(value)").id,
                 screen: AnalyticsConstants.Screen.settingsPosts.name
