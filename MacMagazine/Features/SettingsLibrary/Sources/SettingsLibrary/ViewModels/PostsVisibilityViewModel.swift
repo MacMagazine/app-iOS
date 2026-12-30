@@ -105,7 +105,7 @@ private extension PostsVisibilityViewModel {
     @MainActor
     func resetSettings() async {
         let hadAlternativeIcon = storage?.settings?.icon == .alternative
-        let preference: PushPreference = await dependencies.pushAuthorization() == .denied ? .none : .all
+        let preference = PushPreference(saved: nil, status: await dependencies.pushAuthorization())
         storage?.resetSettings(notification: preference.rawValue)
         await dependencies.updatePushPreference(preference)
         if hadAlternativeIcon {
