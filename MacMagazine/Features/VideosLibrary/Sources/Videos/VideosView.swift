@@ -56,6 +56,7 @@ public struct VideosView: View {
             }
         }
         .onAppear {
+            startOverIfNeeded()
             bindFetchedState()
 
             if sessionState.isPlayingPodcasts {
@@ -93,6 +94,15 @@ public struct VideosView: View {
 }
 
 private extension VideosView {
+    func startOverIfNeeded() {
+        guard viewModel.youtube.selectedVideo == nil,
+              VideosViewModel.needsFreshStart(
+                status: viewModel.youtube.status,
+                hasFetched: sessionState.hasFetchedVideos
+              ) else { return }
+        viewModel = viewModel.makeFresh()
+    }
+
     func bindFetchedState() {
         viewModel.youtube.update(hasFetchedVideos: Binding(
             get: { sessionState.hasFetchedVideos },

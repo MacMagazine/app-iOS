@@ -25,4 +25,19 @@ struct VideosLoadingTests {
     func showsRealFailures(status: APIStatus) {
         #expect(!VideosViewModel.isAwaitingVideos(status: status, hasFetched: true, visibleCount: 0, storedCount: 0))
     }
+
+    @Test("Starts over when the cache was cleared and no fetch is left to run", arguments: [APIStatus.error(reason: "cancelled"), .done])
+    func startsOverAfterClearing(status: APIStatus) {
+        #expect(VideosViewModel.needsFreshStart(status: status, hasFetched: false))
+    }
+
+    @Test("Leaves a fetch about to run or running alone", arguments: [APIStatus.idle, .loading])
+    func keepsPendingFetch(status: APIStatus) {
+        #expect(!VideosViewModel.needsFreshStart(status: status, hasFetched: false))
+    }
+
+    @Test("Never starts over once the videos were fetched", arguments: [APIStatus.error(reason: "offline"), .done])
+    func keepsFetchedVideos(status: APIStatus) {
+        #expect(!VideosViewModel.needsFreshStart(status: status, hasFetched: true))
+    }
 }
