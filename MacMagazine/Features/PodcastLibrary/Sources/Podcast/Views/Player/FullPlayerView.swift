@@ -10,6 +10,7 @@ import UIComponentsLibrary
 
 enum Constants {
     static let coverURL = "https://macmagazine.com.br/wp-content/uploads/powerpress/capa.png"
+    static let podcastName = "MacMagazine no Ar"
 }
 
 // MARK: - Gradient background styles -
@@ -57,6 +58,7 @@ struct FullPlayerView: View {
     @State private var isDarkBackground = false
     @State private var hasAppeared = false
     @State private var scrubbingTime: TimeInterval = 0
+    @State private var portraitHeight: CGFloat = 0
 
     private var speedOptions: [Double] {
         [0.75, 1.0, 1.25, 1.5, 2.0]
@@ -130,7 +132,7 @@ struct FullPlayerView: View {
             hasAppeared = true
         }
         .onDisappear {
-            playerManager.currentPodcast?.save(current: playerManager.currentTime, using: modelContext)
+            playerManager.saveProgress()
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.podcastCloseFullPlayer.id,
                 screen: AnalyticsConstants.Screen.podcastFullPlayer.name
@@ -163,7 +165,7 @@ struct FullPlayerView: View {
 
                         Spacer()
 
-                        podcastTitle(podcast.title)
+                        episodeHeader(podcast)
 
                         Spacer()
 
@@ -187,18 +189,20 @@ struct FullPlayerView: View {
 
                     artworkView
                         .layoutPriority(-1)
-                    podcastTitle(podcast.title)
 
                     Spacer(minLength: 8)
 
+                    episodeHeader(podcast)
                     progressSlider
                         .padding(.bottom, 16)
                     playbackControls
                         .padding(.bottom, 16)
                     volumeSlider
-                        .padding(.bottom, 16)
+                        .padding(.bottom, PlayerLayout.bottomSpacing(forHeight: portraitHeight))
                 }
                 .padding(.horizontal)
+                .frame(maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { portraitHeight = $0 }
             }
         }
     }
@@ -220,16 +224,17 @@ private extension FullPlayerView {
             screen: "Podcast Full-player"
         ) {
             let favoriteButton = FavoriteButton(
-                name: podcast.title,
                 favorite: podcast.favorite,
                 action: podcast.favoriteAction
             )
+            .labelStyle(.iconOnly)
             .accessibilitySortPriority(PlayerAccessibilityPriority.favoriteButton)
 
             let shareButton = ShareButton(
                 title: podcast.title,
                 url: podcast.urlToShare
-            )
+            )?
+            .opticallyCentered()
             .accessibilitySortPriority(PlayerAccessibilityPriority.shareButton)
 
             FavoriteShareGlassContainer(
@@ -270,13 +275,34 @@ private extension FullPlayerView {
     }
 
     @ViewBuilder
-    func podcastTitle(_ title: String) -> some View {
-        Ticker(text: title, speed: 30)
-            .bold()
-            .frame(height: 40)
-            .accessibilityLabel(title)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilitySortPriority(PlayerAccessibilityPriority.podcastTitle)
+    func episodeHeader(_ podcast: PodcastDB) -> some View {
+        let date = PlayerFormatting.episodeDate(podcast.pubDate)
+        let fade: CGFloat = 8
+
+        VStack(alignment: .leading, spacing: 2) {
+            Text(date)
+                .font(.footnote)
+                .foregroundStyle(.primary.opacity(0.6))
+
+            Ticker(text: podcast.title, speed: 30, fadeWidth: fade, startPause: 2)
+                .bold()
+                .frame(height: 28)
+                .padding(.horizontal, -fade)
+
+            Text(Constants.podcastName)
+                .foregroundStyle(.primary.opacity(0.6))
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHidden(true)
+        // VoiceOver never reads the continuously animating ticker, so a still layer speaks for it.
+        .overlay {
+            Color.clear
+                .accessibilityElement()
+                .accessibilityLabel("\(podcast.title), \(Constants.podcastName), \(date)")
+                .accessibilityAddTraits(.isHeader)
+                .accessibilitySortPriority(PlayerAccessibilityPriority.podcastTitle)
+        }
     }
 
     @ViewBuilder
@@ -338,7 +364,7 @@ private extension FullPlayerView {
         let remainingTime: TimeInterval = max(0, safeDuration - displayTime)
 
         VStack(spacing: 0) {
-            HStack(spacing: 20) {
+            HStack(spacing: 4) {
                 Button(action: {
                     playerManager.toPreviousChapter()
                     analytics.track(.buttonTap(
@@ -348,6 +374,8 @@ private extension FullPlayerView {
                 },
                        label: {
                     Image(systemName: "backward.end")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Capítulo anterior")
@@ -387,6 +415,8 @@ private extension FullPlayerView {
                 },
                        label: {
                     Image(systemName: "forward.end")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 })
                 .font(.system(size: 20))
                 .accessibilityLabel("Próximo capítulo")
@@ -401,7 +431,7 @@ private extension FullPlayerView {
             }
             .font(.caption)
             .foregroundColor(.primary.opacity(0.6))
-            .padding(.horizontal, 40)
+            .padding(.horizontal, 48)
             .accessibilityHidden(true)
         }
     }
@@ -432,7 +462,6 @@ private extension FullPlayerView {
     var playPauseButton: some View {
         Button {
             playerManager.togglePlayPause()
-            playerManager.currentPodcast?.save(current: playerManager.currentTime, using: modelContext)
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.podcastTogglePlayPause.id,
                 screen: AnalyticsConstants.Screen.podcastFullPlayer.name
@@ -474,6 +503,8 @@ private extension FullPlayerView {
                 Image(systemName: "music.note.list")
                     .opacity(0.6)
                     .font(.system(size: 15))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             })
             .font(.system(size: 24))
             .accessibilityLabel("Lista de capítulos")
@@ -510,10 +541,11 @@ private extension FullPlayerView {
                     x: 0,
                     y: 0
                 )
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .accessibilityLabel("Velocidade de reprodução")
         .accessibilityValue(PlayerFormatting.accessibleSpeedValue(currentSpeed))
-        .accessibilityAddTraits(.allowsDirectInteraction)
         .accessibilityAdjustableAction { direction in
             let currentSpeed = Double(playerManager.playbackRate)
             switch direction {
@@ -606,6 +638,7 @@ private extension FullPlayerView {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(abs(speed - Double(playerManager.playbackRate)) < 0.001 ? .isSelected : [])
             }
         }
         .frame(width: 200)

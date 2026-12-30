@@ -21,7 +21,7 @@ struct MainView: View {
 
     @Environment(\.menuTarget) private var menuTarget
 
-    @FocusState var isSearchFocused: Bool
+    @FocusState var isSidebarSearchFocused: Bool
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
     @State private var currentlayout: LayoutType = .tabbar
@@ -32,6 +32,9 @@ struct MainView: View {
         content
             .tint(theme.tertiary.background.color)
             .id(currentlayout.rawValue)
+            .background {
+                OffersBadgeObserver(isShowingOffers: isShowingOffers)
+            }
 
             .onChange(of: horizontalSizeClass) { old, new in
                 if iPad && viewModel.sessionState.notPlaying {
@@ -56,6 +59,12 @@ struct MainView: View {
                 menuTarget?.selectedSection = section
             }
 
+            .onChange(of: viewModel.openedPost) { _, value in
+                if value != nil, currentlayout == .sidebar, !(navigationState.selectedItem is News) {
+                    navigationState.navigate(to: viewModel.news)
+                }
+            }
+
             .onAppear {
                 connectMenu()
                 currentlayout = shouldUseSidebar ? .sidebar : .tabbar
@@ -68,6 +77,8 @@ struct MainView: View {
                         navigationState.selectedItem = viewModel.social
                     case .news:
                         navigationState.selectedItem = viewModel.news
+                    case .offers:
+                        navigationState.selectedItem = viewModel.offers
                     default:
                         navigationState.selectedItem = viewModel.tab
                     }
@@ -87,6 +98,7 @@ struct MainView: View {
         guard currentlayout == .tabbar else { return id(for: navigationState.selectedItem) }
         return switch viewModel.tab {
         case .news: viewModel.news.rawValue
+        case .offers: viewModel.offers.rawValue
         case .social: viewModel.social.rawValue
         default: viewModel.tab.rawValue
         }
@@ -105,7 +117,7 @@ struct MainView: View {
                 return
             }
             splitViewVisibility = .all
-            isSearchFocused = true
+            isSidebarSearchFocused = true
         }
     }
 
@@ -114,9 +126,17 @@ struct MainView: View {
         guard currentlayout == .tabbar else { return }
         switch destination {
         case is News: viewModel.tab = .news
+        case is OffersSection: viewModel.tab = .offers
         case is Social: viewModel.tab = .social
         case let tab as AppTabs: viewModel.tab = tab
         default: break
+        }
+    }
+
+    private var isShowingOffers: Bool {
+        switch currentlayout {
+        case .sidebar: navigationState.selectedItem as? OffersSection == .posts
+        case .tabbar: viewModel.tab == .offers
         }
     }
 
@@ -142,5 +162,6 @@ struct MainView: View {
     MainView()
         .environment(\.theme, ThemeColor())
         .environment(viewModel)
+        .environment(viewModel.offersBadge)
 }
 #endif

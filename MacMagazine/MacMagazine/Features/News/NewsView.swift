@@ -9,6 +9,7 @@ import UIComponentsLibrary
 
 struct NewsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.newsStackID) private var newsStackID
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(MainViewModel.self) private var viewModel
@@ -16,6 +17,7 @@ struct NewsView: View {
     @State private var favorite = false
     @State private var showCategoryFilter = false
     @State private var scrollPosition = ScrollPosition()
+    @State private var highlightsScrollPosition = ScrollPosition()
     @State private var newsCategory = NewsCategory.all
 
     var body: some View {
@@ -46,13 +48,40 @@ struct NewsView: View {
             previous: nil,
             analytics: viewModel.analytics
         )
+        .onChange(of: viewModel.tabReselectedTrigger) { _, newValue in
+            guard newValue == .news else { return }
+            withAnimation {
+                highlightsScrollPosition.scrollTo(edge: .leading)
+            }
+            viewModel.tabReselectedTrigger = nil
+        }
         .onAppear {
             newsCategory = viewModel.news.toNewsCategory
+        }
+        .navigationDestination(item: openedPost) { post in
+            LinkedPostView(url: post.url)
+                .id(post.id)
+                .trackScreen(
+                    AnalyticsConstants.Screen.deepLinkDetail.name,
+                    previous: nil,
+                    analytics: viewModel.analytics
+                )
         }
     }
 }
 
 private extension NewsView {
+    /// A stack being replaced still reports that its post was closed, which must not close the new one.
+    var openedPost: Binding<OpenedPost?> {
+        Binding(
+            get: { viewModel.openedPost },
+            set: { post in
+                guard newsStackID == viewModel.newsStackID else { return }
+                viewModel.openedPost = post
+            }
+        )
+    }
+
     var categoriesButton: some View {
         Button(action: {
             withAnimation(.easeInOut(duration: 0.4)) {
@@ -95,13 +124,22 @@ private extension NewsView {
         }
     }
 
+    @ViewBuilder
+    var header: some View {
+        if viewModel.settingsViewModel.isLive {
+            MMLiveBanner().padding(.horizontal)
+        }
+        categories
+    }
+
     var content: some View {
         NewsLibrary.NewsView(
             storage: viewModel.storage,
             favorite: $favorite,
             category: $newsCategory,
-            filters: categories,
-            scrollPosition: $scrollPosition
+            filters: header,
+            scrollPosition: $scrollPosition,
+            highlightsScrollPosition: $highlightsScrollPosition
         )
     }
 }

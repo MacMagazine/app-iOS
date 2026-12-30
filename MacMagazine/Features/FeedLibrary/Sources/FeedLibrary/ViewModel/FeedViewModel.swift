@@ -47,6 +47,7 @@ public class FeedViewModel {
                 async let reviews = self.fetch(category: .reviews, page: page)
                 async let tutoriais = self.fetch(category: .tutorials, page: page)
                 async let rumors = self.fetch(category: .rumors, page: page)
+                async let offers = self.fetch(category: .offers, page: page)
                 async let news = self.fetch(category: .news, page: page)
 
                 let groups: [(category: NewsCategory, posts: [FeedDB])] = [
@@ -55,6 +56,7 @@ public class FeedViewModel {
                     (.reviews, try await reviews.toFeedDB),
                     (.tutorials, try await tutoriais.toFeedDB),
                     (.rumors, try await rumors.toFeedDB),
+                    (.offers, try await offers.toFeedDB),
                     (.news, try await news.toFeedDB)
                 ]
                 self.storage.save(feed: groups)
@@ -87,19 +89,63 @@ public class FeedViewModel {
         }
     }
 
+}
+
+// MARK: - Watch
+
+extension FeedViewModel {
+    /// Downloads the latest posts and drops the older ones, so the list never has a gap in it.
+    ///
+    /// - Parameter openPostId: The post being read, kept even when it's no longer in the list.
     @discardableResult
-    public func getWatchFeed() async throws -> [FeedDB] {
+    public func getWatchFeed(keeping openPostId: String? = nil) async throws -> [FeedDB] {
         do {
             status = .loading
-            let feed = try await fetch(category: .all, page: 0, parseFullContent: true)
-            let watchData = Array(feed.prefix(10)).toFeedDB
-            storage.save(feed: watchData)
+            let feed = try await fetch(category: .all, page: 0, parseFullContent: true).toFeedDB
+            storage.save(feed: feed)
+            storage.removePosts(notIn: feed, keeping: openPostId)
             status = .done
-            return watchData
+            return feed
         } catch {
             status = .error(reason: (error as? NetworkAPIError)?.description ?? error.localizedDescription)
             return []
         }
+    }
+
+    /// Downloads the posts that come before the ones already listed. The first page is `getWatchFeed`.
+    public func getWatchFeed(page: Int) async throws -> [FeedDB] {
+        let feed = try await fetch(category: .all, page: page, parseFullContent: true).toFeedDB
+        storage.save(feed: feed)
+        return feed
+    }
+}
+
+// MARK: - Single post
+
+extension FeedViewModel {
+    private static let maximumPagesPerDay = 3
+
+    /// Downloads a post by its address and saves it, returning `nil` when the site doesn't list it.
+    public func storePost(at permalink: PostPermalink) async throws -> FeedDB? {
+        for page in 1...Self.maximumPagesPerDay {
+            let data = try await networkService.fetch(publishedWith: permalink, page: page)
+            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
+                Self.parse(
+                    data,
+                    category: NewsCategory.news.filterKey,
+                    numberOfPosts: -1,
+                    parseFullContent: false,
+                    continuation: continuation
+                )
+            }
+            guard !posts.isEmpty else { return nil }
+
+            if let post = posts.first(where: { permalink.matches($0.link) }) {
+                storage.save(feed: [post].toFeedDB)
+                return FeedDB.post(at: permalink, using: storage.sharedModelContainer.mainContext)
+            }
+        }
+        return nil
     }
 }
 
@@ -120,6 +166,41 @@ extension FeedViewModel {
         let podcastPosts = posts.filter { !$0.podcastURL.isEmpty }
         let feedPosts = posts.filter { $0.podcastURL.isEmpty }
         return (feed: feedPosts.toFeedDB, podcasts: podcastPosts.toPodcastDB)
+    }
+}
+
+// MARK: - Trending (returns transient results without saving to SwiftData)
+
+extension FeedViewModel {
+    private static let trendingPeriod: TimeInterval = 7 * 24 * 60 * 60
+    private static let trendingPages = [0, 2, 3]
+
+    /// Most viewed posts among those published in the last 7 days, best first.
+    ///
+    /// The feed ranks posts of any age, so older ones are skipped and further pages are
+    /// only fetched while there are fewer than `limit` recent posts.
+    public func trending(limit: Int = 5, now: Date = Date()) async throws -> [TrendingPost] {
+        let oldestDate = now.addingTimeInterval(-Self.trendingPeriod)
+        var trending: [TrendingPost] = []
+
+        for page in Self.trendingPages where trending.count < limit {
+            let data = try await networkService.fetchMostViewed(page: page)
+            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
+                Self.parse(
+                    data,
+                    category: NewsCategory.news.filterKey,
+                    numberOfPosts: -1,
+                    parseFullContent: false,
+                    continuation: continuation
+                )
+            }
+            for post in posts.toTrendingPosts
+            where post.pubDate >= oldestDate && !trending.contains(where: { $0.id == post.id }) {
+                trending.append(post)
+            }
+        }
+
+        return Array(trending.prefix(limit))
     }
 }
 

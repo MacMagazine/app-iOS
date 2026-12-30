@@ -42,7 +42,11 @@ struct LeadingImageCard: View {
 private extension LeadingImageCard {
     @ViewBuilder
     var content: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let layout = typeSize.usesPrimaryCardLayout
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+
+        layout {
             thumbnail
             metadataContent
         }
@@ -57,18 +61,26 @@ private extension LeadingImageCard {
     @ViewBuilder
     var thumbnail: some View {
         if let artworkUrl = URL(string: data.artworkUrl) {
-            Color.clear
-                .frame(width: CardMetrics.thumbnail)
-                .frame(
-                    minHeight: CardMetrics.thumbnail,
-                    idealHeight: CardMetrics.thumbnail,
-                    maxHeight: typeSize.isAccessibilitySize ? CardMetrics.thumbnail : .infinity
-                )
-                .overlay {
-                    CachedAsyncImage(image: artworkUrl, contentMode: .fill)
+            Group {
+                if typeSize.usesPrimaryCardLayout {
+                    Color.clear
+                        .frame(width: CardMetrics.thumbnail)
+                        .frame(
+                            minHeight: CardMetrics.thumbnail,
+                            idealHeight: CardMetrics.thumbnail,
+                            maxHeight: .infinity
+                        )
+                        .overlay {
+                            RetryingAsyncImage(url: artworkUrl, contentMode: .fill)
+                        }
+                } else {
+                    RetryingAsyncImage(url: artworkUrl, contentMode: .fill)
+                        .frame(height: 180)
+                        .frame(maxWidth: .infinity)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
-                .accessibilityHidden(true)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
+            .accessibilityHidden(true)
         }
     }
 }
@@ -79,7 +91,11 @@ private extension LeadingImageCard {
     var metadataContent: some View {
         VStack(alignment: .leading, spacing: 6) {
             titleRow
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            let detailsLayout = typeSize.usesPrimaryCardLayout
+                ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+
+            detailsLayout {
                 dateRow
                 authorRow
             }
@@ -101,7 +117,7 @@ private extension LeadingImageCard {
     /// the visible title uses all of that height instead of being cut at the limit.
     var title: some View {
         Text(data.title)
-            .if(data.titleLines > 0) { view in
+            .if(data.titleLines > 0 && typeSize.usesPrimaryCardLayout) { view in
                 view.lineLimit(data.titleLines, reservesSpace: true)
             }
             .hidden()

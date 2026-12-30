@@ -6,6 +6,10 @@ import MacMagazineUILibrary
 import SwiftData
 
 public extension PodcastDB {
+    var playbackProgress: PlaybackProgress? {
+        PlaybackProgress(current: current, duration: duration)
+    }
+
     func toCardContent(
         using context: ModelContext?,
         analytics: AnalyticsManager?,
@@ -20,6 +24,7 @@ public extension PodcastDB {
             artworkUrl: self.artworkURL,
             urlToShare: self.link,
             favorite: self.favorite,
+            playbackProgress: self.playbackProgress,
             favoriteAction: { [weak self] in
                 guard let self, let context else { return }
                 self.toggleFavorite()
@@ -30,11 +35,5 @@ public extension PodcastDB {
                 ))
             }
         )
-    }
-
-    func save(current: Double, using context: ModelContext?) {
-        guard let context else { return }
-        updateProgress(current)
-        try? context.save()
     }
 }

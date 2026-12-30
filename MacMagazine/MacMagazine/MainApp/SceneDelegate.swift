@@ -1,3 +1,4 @@
+import FeedLibrary
 import LoggerLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
@@ -29,6 +30,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let viewModel = MainViewModel(pushNotification: pushNotification)
         self.viewModel = viewModel
+        viewModel.dismissPresentedScreens = { [weak self] in
+            self?.window?.rootViewController?.dismiss(animated: true)
+        }
         let menuTarget = MenuTarget(viewModel: viewModel)
         self.menuTarget = menuTarget
         AppMenu.shared.target = menuTarget
@@ -52,6 +56,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         openDeepLink(from: connectionOptions.urlContexts)
         openUniversalLink(from: connectionOptions.userActivities)
+        openHandoff(from: connectionOptions.userActivities)
     }
 
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
@@ -60,6 +65,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         openUniversalLink(from: [userActivity])
+        openHandoff(from: [userActivity])
     }
 
     func windowScene(_ windowScene: UIWindowScene,
@@ -174,5 +180,12 @@ private extension SceneDelegate {
             .first(where: { $0.activityType == NSUserActivityTypeBrowsingWeb })?
             .webpageURL else { return }
         viewModel?.openDeepLink(url, source: "universal_link")
+    }
+
+    func openHandoff(from activities: Set<NSUserActivity>) {
+        guard let url = activities
+            .first(where: { $0.activityType == ReadingActivity.type })?
+            .webpageURL else { return }
+        viewModel?.openDeepLink(url, source: "handoff")
     }
 }

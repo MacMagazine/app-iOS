@@ -32,7 +32,7 @@ public struct NewsView<Filter: View>: View {
     @Binding private var favorite: Bool
     @Binding private var category: NewsCategory
     @Binding var scrollPosition: ScrollPosition
-    @State private var highlightsScrollPosition = ScrollPosition()
+    @Binding var highlightsScrollPosition: ScrollPosition
     @State private var search: String = ""
     @State private var readingNews = false
 
@@ -48,13 +48,15 @@ public struct NewsView<Filter: View>: View {
         favorite: Binding<Bool>,
         category: Binding<NewsCategory>,
         filters: Filter,
-        scrollPosition: Binding<ScrollPosition>
+        scrollPosition: Binding<ScrollPosition>,
+        highlightsScrollPosition: Binding<ScrollPosition>
     ) {
         self.viewModel = NewsViewModel(storage: storage)
         self.filters = filters
         _favorite = favorite
         _category = category
         _scrollPosition = scrollPosition
+        _highlightsScrollPosition = highlightsScrollPosition
 
         let isFavorite = favorite.wrappedValue
 
@@ -115,8 +117,13 @@ public struct NewsView<Filter: View>: View {
                     }
                 }
             }
+            .onChange(of: sessionState.contentResetToken) {
+                Task { await viewModel.reload() }
+            }
             .task {
-                if viewModel.status == .idle && !sessionState.hasFetchedFeed {
+                let shouldReloadContent = pushNotification.shouldReloadContent
+                pushNotification.shouldReloadContent = false
+                if viewModel.status == .idle && (!sessionState.hasFetchedFeed || shouldReloadContent) {
                     try? await viewModel.getNews(status: .loading)
                     sessionState.hasFetchedFeed = true
                 }
@@ -139,7 +146,7 @@ extension NewsView {
         }
 
         CollectionViewWithHeader(
-            title: "Notícias",
+            title: category == .offers ? NewsCategory.offers.rawValue : "Notícias",
             status: viewModel.status,
             usesDensity: true,
             scrollPosition: $scrollPosition,
@@ -215,10 +222,18 @@ extension NewsView {
 // MARK: - Favorites
 
 extension NewsView {
+    private var favoritesKind: FavoritesKind {
+        switch category {
+        case .all: .posts
+        case .offers: .offers
+        default: .categoryPosts
+        }
+    }
+
     @ViewBuilder
     private var favoritesFooter: some View {
         if favorite {
-            FavoritesFooter(kind: category == .all ? .posts : .categoryPosts, quantity: news.count) {
+            FavoritesFooter(kind: favoritesKind, quantity: news.count) {
                 analytics.track(.buttonTap(
                     buttonId: AnalyticsConstants.ButtonID.clearFavorites.id,
                     screen: AnalyticsConstants.Screen.news.name
@@ -303,19 +318,15 @@ extension NewsView {
 
     /// Filtered highlights from allNews
     private var highlights: [FeedDB] {
-        let highlights = allNews.filter { $0.categories.contains(NewsCategory.highlights.filterKey) }
-        return Array(highlights.prefix(highlightsLimit))
+        Array(allNews.listed(in: .highlights).prefix(highlightsLimit))
     }
 
     /// Filtered news based on category
     private var news: [FeedDB] {
-        if category != .all {
-            return allNews.filter { $0.categories.contains(category.filterKey) }
-        } else if shouldShowHighlights {
-            let highlightIDs = Set(highlights.map(\.postId))
-            return allNews.filter { !highlightIDs.contains($0.postId) }
-        }
-        return allNews
+        let posts = allNews.listed(in: category)
+        guard shouldShowHighlights else { return posts }
+        let highlightIDs = Set(highlights.map(\.postId))
+        return posts.filter { !highlightIDs.contains($0.postId) }
     }
 
     /// Show highlights only when not filtering and category is "all"

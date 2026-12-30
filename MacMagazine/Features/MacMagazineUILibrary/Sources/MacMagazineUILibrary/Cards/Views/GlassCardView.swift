@@ -15,6 +15,7 @@ public struct GlassCardView: View {
     @State private var cardWidth: CGFloat = .zero
 
     private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
+    private let statisticsSpacing: CGFloat = 14
 
     public init(data: CardContent) {
         self.data = data
@@ -25,6 +26,7 @@ public struct GlassCardView: View {
             content
             MenuButton(data: data).padding([.top, .trailing], 10)
         }
+        .overlay(alignment: .bottom) { progressBar }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentWidth { value in
             cardWidth = value
@@ -78,16 +80,27 @@ private extension GlassCardView {
     func thumbnail(_ imageUrl: URL) -> some View {
         if let ratio = data.aspectRatio {
             GeometryReader { geo in
-                CachedAsyncImage(image: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
                     .frame(height: geo.size.width / ratio)
                     .cornerRadius(12)
             }
             .aspectRatio(ratio, contentMode: .fit)
         } else {
             GeometryReader { geo in
-                CachedAsyncImage(image: imageUrl, contentMode: .fill)
+                RetryingAsyncImage(url: imageUrl, contentMode: .fill)
                     .frame(width: geo.size.width, height: geo.size.height)
             }
+        }
+    }
+}
+
+// MARK: - Playback progress -
+
+private extension GlassCardView {
+    @ViewBuilder
+    var progressBar: some View {
+        if let progress = data.playbackProgress {
+            PlaybackProgressBar(progress: progress)
         }
     }
 }
@@ -114,7 +127,8 @@ private extension GlassCardView {
             .fontWeight(style == .highlight ? .bold : .regular)
             .multilineTextAlignment(.leading)
             .if(data.titleLines > 0) { view in
-                view.lineLimit(density.titleLineLimit(style: style))
+                // The highlight card grows at accessibility sizes, so its title can use the extra room.
+                view.lineLimit(density.titleLineLimit(style: style) + (style == .highlight && typeSize.isAccessibilitySize ? 2 : 0))
             }
             .foregroundStyle(.white)
     }
@@ -141,7 +155,10 @@ private extension GlassCardView {
         layout {
             dateRow
             authorRow
-            Spacer(minLength: 0)
+            // Stacked vertically, a spacer would take the height the title needs.
+            if typeSize < .accessibility3 {
+                Spacer(minLength: 0)
+            }
             duration
         }
         .font(.caption2.contentScaled)
@@ -160,7 +177,7 @@ private extension GlassCardView {
         case .xLarge...:
             AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
         default:
-            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: statisticsSpacing))
         }
 
         layout {
@@ -172,6 +189,7 @@ private extension GlassCardView {
             duration
         }
         .font(.caption2.contentScaled)
+        .labelIconToTitleSpacing(4)
     }
 
     var dateRow: some View {
@@ -212,7 +230,7 @@ private extension GlassCardView {
     var statistics: some View {
         if let views = data.type.views,
            let likes = data.type.likes {
-            HStack(spacing: 8) {
+            HStack(spacing: statisticsSpacing) {
                 MetadataContent(image: "chart.bar", text: views)
                 MetadataContent(image: "hand.thumbsup", text: likes)
             }

@@ -130,6 +130,7 @@ private struct SectionButtons: View {
     private func items(of tab: AppTabs) -> [(title: String, destination: any CaseIterable & Equatable)] {
         switch tab {
         case .news: (settings?.news ?? []).map { ($0.rawValue, $0) }
+        case .offers: OffersSection.allCases.map { ($0.rawValue, $0) }
         case .social: (settings?.social ?? []).map { ($0.rawValue, $0) }
         default: []
         }

@@ -1,12 +1,16 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
 
 struct AboutView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.theme) private var theme: ThemeColor
+    @Environment(\.openURL) private var openURL
     private let viewModel = AboutViewModel()
+    @State private var isPresentingReport = false
+    @State private var pendingReport: ProblemReport?
 
     @Binding var presentingContent: AboutViewModel.ButtonAction
 
@@ -37,6 +41,12 @@ private extension AboutView {
 }
 
 private extension AboutView {
+    func sendPendingReport() {
+        guard let report = pendingReport else { return }
+        pendingReport = nil
+        Task { await viewModel.send(report) }
+    }
+
     var headerView: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Sobre")
@@ -52,7 +62,7 @@ private extension AboutView {
     @ViewBuilder
     var optionsView: some View {
         Button(action: {
-            viewModel.composeMessage()
+            isPresentingReport = true
             analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.reportProblem.id,
                 screen: AnalyticsConstants.Screen.settings.name
@@ -60,6 +70,23 @@ private extension AboutView {
         },
                label: {
             Text("Relatar problema/bug no app")
+                .foregroundStyle(theme.main.tint.color ?? .blue)
+        })
+        .windowSheet(isPresented: $isPresentingReport, onDismiss: sendPendingReport) {
+            ProblemReportSheet { pendingReport = $0 }
+        }
+
+        Button(action: {
+            if let url = URL(string: URLs.writeReview) {
+                openURL(url)
+            }
+            analytics.track(.buttonTap(
+                buttonId: AnalyticsConstants.ButtonID.rateApp.id,
+                screen: AnalyticsConstants.Screen.settings.name
+            ))
+        },
+               label: {
+            Text("Classificar na App Store")
                 .foregroundStyle(theme.main.tint.color ?? .blue)
         })
 

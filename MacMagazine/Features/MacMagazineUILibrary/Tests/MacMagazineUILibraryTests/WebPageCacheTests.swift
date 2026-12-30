@@ -44,4 +44,28 @@ struct WebPageCacheTests {
 
         #expect(!cache.isLoaded(for: key))
     }
+
+    @Test("Clearing the cache should make every page load again")
+    func removeAll() {
+        let keys = ["first", "second"]
+        keys.forEach {
+            _ = makePage(for: $0)
+            cache.markAsLoaded(for: $0)
+        }
+
+        cache.removeAll()
+
+        #expect(!keys.contains(where: cache.isLoaded))
+    }
+
+    @Test("A page created after clearing the cache should be a new one")
+    func pageAfterRemoveAll() {
+        let key = "cleared"
+        defer { cache.removePage(for: key) }
+        let page = makePage(for: key)
+
+        cache.removeAll()
+
+        #expect(makePage(for: key) !== page)
+    }
 }

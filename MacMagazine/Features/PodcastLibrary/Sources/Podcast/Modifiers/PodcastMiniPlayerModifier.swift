@@ -22,42 +22,70 @@ private struct PodcastMiniPlayerModifier: ViewModifier {
     public init() {}
 
     public func body(content: Content) -> some View {
+        if shouldUseSidebar {
+            sidebarContent(content)
+                .fullPlayerSheet(manager: manager, analytics: analytics)
+        } else {
+            tabBarContent(content)
+                .fullPlayerSheet(manager: manager, analytics: analytics)
+        }
+    }
+
+    @ViewBuilder
+    private func sidebarContent(_ content: Content) -> some View {
         if let current = manager.currentPodcast {
-            if shouldUseSidebar {
-                content
-                    .safeAreaInset(edge: .bottom, spacing: 16) {
-                        MiniPlayerView(
-                            playerManager: manager,
-                            currentPodcast: current,
-                            colorScheme: colorScheme
-                        )
+            content
+                .safeAreaInset(edge: .bottom, spacing: 16) {
+                    miniPlayer(for: current)
                         .frame(maxWidth: 480, alignment: .center)
                         .frame(height: 60)
                         .padding(.horizontal, 20)
                         .glassEffect(.regular)
                         .expandingPlayerSource(isExpanded: manager.isFullscreen)
                         .padding(.bottom, MiniPlayerLayout.bottomPadding(forSafeArea: bottomSafeArea))
-                    }
-                    .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomSafeArea = $0 }
-                    .fullPlayerSheet(manager: manager, analytics: analytics)
-            } else {
-                content
-                    .tabBarMinimizeBehavior(.onScrollDown)
-                    .tabViewBottomAccessory {
-                        MiniPlayerView(
-                            playerManager: manager,
-                            currentPodcast: current,
-                            colorScheme: colorScheme
-                        )
-                        .matchedTransitionSource(id: "MINIPLAYER", in: animation)
-                        .padding(.horizontal, 8)
-                    }
-                    .fullPlayerSheet(manager: manager, analytics: analytics)
-            }
+                }
+                .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomSafeArea = $0 }
         } else {
             content
-                .fullPlayerSheet(manager: manager, analytics: analytics)
         }
+    }
+
+    /// Keeps the same `TabView` when the mini player comes and goes. Wrapping it in an `if` rebuilds
+    /// every tab, and UIKit crashes when that happens while the search field is active.
+    @ViewBuilder
+    private func tabBarContent(_ content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content
+                .tabBarMinimizeBehavior(manager.currentPodcast == nil ? .automatic : .onScrollDown)
+                .tabViewBottomAccessory(isEnabled: manager.currentPodcast != nil) {
+                    tabBarMiniPlayer
+                }
+        } else if manager.currentPodcast != nil {
+            content
+                .tabBarMinimizeBehavior(.onScrollDown)
+                .tabViewBottomAccessory {
+                    tabBarMiniPlayer
+                }
+        } else {
+            content
+        }
+    }
+
+    @ViewBuilder
+    private var tabBarMiniPlayer: some View {
+        if let current = manager.currentPodcast {
+            miniPlayer(for: current)
+                .matchedTransitionSource(id: "MINIPLAYER", in: animation)
+                .padding(.horizontal, 8)
+        }
+    }
+
+    private func miniPlayer(for podcast: PodcastDB) -> some View {
+        MiniPlayerView(
+            playerManager: manager,
+            currentPodcast: podcast,
+            colorScheme: colorScheme
+        )
     }
 }
 

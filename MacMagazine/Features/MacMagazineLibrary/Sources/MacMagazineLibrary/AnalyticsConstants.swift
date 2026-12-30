@@ -56,6 +56,9 @@ public enum AnalyticsConstants {
         // Search
         case search
 
+        // Offers
+        case offers
+
         // Deep Link
         case deepLinkDetail
 
@@ -96,6 +99,9 @@ public enum AnalyticsConstants {
 
             // Live
             case .live: "Live"
+
+            // Offers
+            case .offers: "Ofertas"
 
             // Search
             case .search: "Busca"
@@ -174,6 +180,7 @@ public enum AnalyticsConstants {
         case postRead(String)
         case allLines(String)
         case rememberFilter(String)
+        case offersBadge(String)
 
         // MARK: Settings - Push Notifications
         case pushNotifications(String)
@@ -186,6 +193,7 @@ public enum AnalyticsConstants {
 
         // MARK: Settings - About
         case reportProblem
+        case rateApp
         case termsConditions
         case privacyPolicy
         case socialNetwork(String)
@@ -277,6 +285,7 @@ public enum AnalyticsConstants {
             case let .postRead(value): "show_post_read_status \(value)"
             case let .allLines(value): "show_all_title_lines \(value)"
             case let .rememberFilter(value): "remember_lastused_filter \(value)"
+            case let .offersBadge(value): "show_offers_badge \(value)"
 
             // Settings - Push Notifications
             case let .pushNotifications(value): "push_notifications \(value)"
@@ -289,6 +298,7 @@ public enum AnalyticsConstants {
 
             // Settings - About
             case .reportProblem: "report_problem"
+            case .rateApp: "rate_app"
             case .termsConditions: "terms_conditions"
             case .privacyPolicy: "privacy_policy"
             case let .socialNetwork(network): "social_network_\(network)"

@@ -44,6 +44,12 @@ public struct MenuContent: View {
                 SharePresenter.present(url: url, title: data.title)
             }
         }
+
+        if let url = data.youTubeURL {
+            Link(destination: url) {
+                Label("Ver no YouTube", systemImage: "play.rectangle")
+            }
+        }
     }
 }
 

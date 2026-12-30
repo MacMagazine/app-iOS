@@ -12,6 +12,7 @@ extension NewsCategory {
         case .reviews: (APIDefinitions.tag, "review")
         case .tutorials: (APIDefinitions.cat, "302")
         case .rumors: (APIDefinitions.cat, "12")
+        case .offers: (APIDefinitions.tag, "mm-ofertas")
         }
     }
 }

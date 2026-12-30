@@ -23,11 +23,11 @@ public extension View {
         ))
     }
 
-    func favoritePostCommand(isOn: Bool, toggle: @escaping @MainActor () -> Void) -> some View {
+    func favoritePostCommand(isOn: Bool, isAvailable: Bool = true, toggle: @escaping @MainActor () -> Void) -> some View {
         modifier(ContentActionModifier(
             slot: \.favoritePost,
-            value: ContentToggle(isOn: isOn, toggle: toggle),
-            trigger: isOn
+            value: isAvailable ? ContentToggle(isOn: isOn, toggle: toggle) : nil,
+            trigger: [isOn, isAvailable]
         ))
     }
 

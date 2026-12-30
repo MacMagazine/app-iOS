@@ -1,6 +1,27 @@
 import SwiftUI
 import UtilityLibrary
 
+/// Round glass share button shown on top of a card.
+public struct CardShareButton: View {
+    private let title: String
+    private let text: String
+
+    public init(title: String, text: String) {
+        self.title = title
+        self.text = text
+    }
+
+    public var body: some View {
+        ShareLink(item: text, subject: Text(title)) {
+            Image(systemName: "square.and.arrow.up")
+                // The glyph's weight sits low; this centers it optically in the circle.
+                .offset(y: -1)
+                .buttonWithGlassEffect()
+        }
+        .accessibilityLabel("Compartilhar oferta")
+    }
+}
+
 public struct ShareButton: View {
     let title: String
     let url: URL

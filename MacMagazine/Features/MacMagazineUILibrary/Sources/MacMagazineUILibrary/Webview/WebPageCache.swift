@@ -56,4 +56,10 @@ final class WebPageCache {
         galleryHandlers.removeValue(forKey: key)
         loadedKeys.remove(key)
     }
+
+    func removeAll() {
+        cache.removeAll()
+        galleryHandlers.removeAll()
+        loadedKeys.removeAll()
+    }
 }

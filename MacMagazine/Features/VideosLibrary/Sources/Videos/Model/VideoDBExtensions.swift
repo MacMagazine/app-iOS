@@ -10,6 +10,10 @@ public extension VideoDB {
         "https://www.youtube.com/watch?v=\(videoId)"
     }
 
+    var playbackProgress: PlaybackProgress? {
+        PlaybackProgress(current: current, duration: duration)
+    }
+
     func toCardContent(
         using context: ModelContext?,
         analytics: AnalyticsManager?
@@ -27,6 +31,7 @@ public extension VideoDB {
             artworkUrl: self.artworkURL,
             urlToShare: self.urlToShare,
             favorite: self.favorite,
+            playbackProgress: self.playbackProgress,
             favoriteAction: { [weak self] in
                 guard let self, let context else { return }
                 self.toggleFavorite()
@@ -61,11 +66,15 @@ extension VideoDB: @retroactive ModelDuplicable {
         guard let context,
               let data = try? context.fetch(descriptor) else { return }
 
-        let recordsToDelete = Dictionary(grouping: data, by: \.videoId)
-            .values
-            .flatMap { $0.sorted { $0.modifiedAt > $1.modifiedAt }.dropFirst() }
-
-        recordsToDelete.forEach { context.delete($0) }
+        Dictionary(grouping: data, by: \.videoId).values.forEach { group in
+            let records = group.sorted { $0.modifiedAt > $1.modifiedAt }
+            // Playing does not change `modifiedAt`, so the position may be only in an older record.
+            if let survivor = records.first, survivor.current == 0,
+               let played = records.first(where: { $0.current > 0 }) {
+                survivor.current = played.current
+            }
+            records.dropFirst().forEach { context.delete($0) }
+        }
         try? context.save()
     }
 }

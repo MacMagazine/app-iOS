@@ -32,7 +32,7 @@ struct DisqusSheet: View {
                         .webViewBackForwardNavigationGestures(.disabled)
                         .opacity(viewStatus == .done ? 1 : 0)
                 }
-                WebViewStatusOverlay(status: viewStatus)
+                WebViewStatusOverlay(status: viewStatus, retryAction: reloadPage)
             }
             .navigationTitle("Comentários")
             .navigationBarTitleDisplayMode(.inline)
@@ -139,7 +139,7 @@ private extension DisqusSheet {
                 }
             }
         } catch {
-            viewStatus = .error(error.localizedDescription)
+            viewStatus = .error(WebViewFailure(error))
         }
     }
 }
