@@ -28,6 +28,7 @@ extension MainView {
                 } label: {
                     tabLabel(for: tab)
                 }
+                .badge(tab == .offers ? viewModel.offersBadge.newPosts : 0)
             }
         }
         .podcastMiniPlayer()
@@ -63,6 +64,7 @@ extension MainView {
     func contentView(for tab: AppTabs) -> some View {
         switch tab {
         case .news: NewsView()
+        case .offers: OffersView()
         case .social: SocialView()
         case .settings: SettingsView()
         case .search: SearchView(api: viewModel.videosViewModel.youtube)

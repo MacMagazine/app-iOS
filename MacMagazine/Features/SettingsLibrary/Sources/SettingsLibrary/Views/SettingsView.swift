@@ -73,6 +73,7 @@ private extension SettingsView {
                     .id(sessionState.onboardingRestartToken)
                 ReadingPreferencesView()
                     .id(sessionState.onboardingRestartToken)
+                OffersPreferencesView()
                 PostsVisibilityView()
             }
             .navigationTitle("Posts")
@@ -229,5 +230,6 @@ import StorageLibrary
         .environment(\.theme, ThemeColor())
         .environment(SettingsViewModel(storage: storage, models: []))
         .environment(SessionState())
+        .environment(OffersBadge())
 }
 #endif

@@ -32,6 +32,7 @@ class MainViewModel {
 
     var social: Social
     var news: News
+    var offers = OffersSection.posts
     var scrollToTopTrigger: AppTabs?
     var tabReselectedTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
@@ -44,6 +45,7 @@ class MainViewModel {
     let analytics = AnalyticsManager()
     let pushNotification: PushNotification
     let sessionState = SessionState()
+    let offersBadge = OffersBadge()
     let storage: Database
     let theme = ThemeColor()
     let logger: LoggerProtocol?

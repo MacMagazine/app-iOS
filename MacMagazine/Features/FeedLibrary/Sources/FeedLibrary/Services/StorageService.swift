@@ -95,7 +95,7 @@ extension Database {
     /// `.news` is excluded: it represents the unfiltered feed, so removal has no meaning there
     /// and its date window is the widest, making false-positive removals most likely.
     private static let reconcilableCategories: Set<NewsCategory> = [
-        .highlights, .appletv, .reviews, .tutorials, .rumors
+        .highlights, .appletv, .reviews, .tutorials, .rumors, .offers
     ]
 
     @MainActor
@@ -128,10 +128,15 @@ extension Database {
     /// `Destaques` is a real WordPress category, so its plain name arrives in every post's XML and
     /// `[String].toNewsCategory` treats it exactly like the synthetic key when picking the card
     /// layout. It has to be removed together with the key, and also when it is all that is left
-    /// from versions that only removed the key. Other categories' plain names come from tags or
-    /// categories that do not map one to one to their feeds, so only their keys are managed.
+    /// from versions that only removed the key. The offers tag also arrives in the XML and marks the
+    /// post as an offer by itself. Other categories' plain names come from tags or categories that
+    /// do not map one to one to their feeds, so only their keys are managed.
     private static func membershipMarkers(for category: NewsCategory) -> Set<String> {
-        category == .highlights ? [category.filterKey, category.rawValue] : [category.filterKey]
+        switch category {
+        case .highlights: [category.filterKey, category.rawValue]
+        case .offers: [category.filterKey, FeedDB.offersTag]
+        default: [category.filterKey]
+        }
     }
 
     /// Deletes locally stored posts that the server no longer publishes.

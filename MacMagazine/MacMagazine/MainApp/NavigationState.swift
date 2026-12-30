@@ -22,6 +22,7 @@ class NavigationState {
             switch selectedItem {
             case AppTabs.social: selectedItem = viewModel.social
             case AppTabs.news: selectedItem = viewModel.news
+            case AppTabs.offers: selectedItem = viewModel.offers
             default: break
             }
 
@@ -30,6 +31,10 @@ class NavigationState {
             case is Social:
                 selectedItem = AppTabs.social
                 viewModel.tab = .social
+
+            case is OffersSection:
+                selectedItem = AppTabs.offers
+                viewModel.tab = .offers
 
             case is News:
                 selectedItem = AppTabs.news

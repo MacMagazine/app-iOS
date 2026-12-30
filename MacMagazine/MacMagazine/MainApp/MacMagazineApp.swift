@@ -58,6 +58,7 @@ struct SceneView: View {
                 }
             )
             .onChange(of: viewModel.sessionState.onboardingRestartToken) {
+                viewModel.offersBadge.restoreDefaults()
                 Task { await viewModel.restartOnboarding() }
             }
             .onChange(of: pushNotification.pendingNotificationURL) {
@@ -104,6 +105,7 @@ private extension SceneView {
             .environment(\.highlightPostRead, viewModel.settingsViewModel.highlightPostRead)
             .environment(\.linkedPosts, viewModel.linkedPosts)
             .environment(viewModel.sessionState)
+            .environment(viewModel.offersBadge)
             .environmentObject(viewModel.analytics)
             .preferredColorScheme(viewModel.settingsViewModel.colorSchema)
     }

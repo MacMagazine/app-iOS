@@ -43,6 +43,7 @@ extension MainView {
             ForEach(viewModel.settingsViewModel.tabs, id: \.self) { tab in
                 switch tab {
                 case .news: news(tab: tab).id(id(for: tab))
+                case .offers: offers(tab: tab).id(id(for: tab))
                 case .social: social(tab: tab).id(id(for: tab))
                 default: EmptyView()
                 }
@@ -51,29 +52,15 @@ extension MainView {
         .navigationTitle("MacMagazine")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if viewModel.settingsViewModel.isLive {
-                ToolbarItem(placement: .bottomBar) {
-                    Button(action: { process(AppTabs.live) },
-                           label: {
-                        HStack {
-                            Image(systemName: AppTabs.live.icon)
-                            Text(AppTabs.live.rawValue)
-                        }
-                    })
-                }
-            }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
 
             ToolbarItem(placement: .bottomBar) {
                 Button(action: { process(AppTabs.settings) },
                        label: {
-                    HStack {
-                        Image(systemName: AppTabs.settings.icon)
-                        Text(AppTabs.settings.rawValue)
-                    }
+                    Image(systemName: AppTabs.settings.icon)
                 })
+                .accessibilityLabel(AppTabs.settings.rawValue)
             }
-
-            ToolbarSpacer(.flexible, placement: .bottomBar)
         }
     }
 }
@@ -105,14 +92,34 @@ private extension MainView {
 }
 
 private extension MainView {
+    func offers(tab: AppTabs) -> some View {
+        Section {
+            ForEach(OffersSection.allCases, id: \.self) { option in
+                show(
+                    destination: option,
+                    title: option.rawValue,
+                    icon: option.icon,
+                    badge: option == .posts ? viewModel.offersBadge.newPosts : 0
+                )
+                    .padding(.leading)
+            }
+        } header: {
+            Text(tab.rawValue)
+        }
+    }
+}
+
+private extension MainView {
     func show(
         destination: any CaseIterable & Equatable,
         title: String,
-        icon: String
+        icon: String,
+        badge: Int = 0
     ) -> some View {
         Button(title, systemImage: icon) {
             process(destination)
         }
+        .badge(badge)
         .listRowBackground(
             RoundedRectangle(cornerRadius: 18)
                 .fill(
@@ -143,6 +150,7 @@ private extension MainView {
     func contentView(for item: any CaseIterable & Equatable) -> some View {
         switch item {
         case AppTabs.news: NewsView()
+        case AppTabs.offers, is OffersSection: OffersView()
         case AppTabs.social: SocialView()
         case AppTabs.settings: SettingsView()
         case AppTabs.search: SearchView(api: viewModel.videosViewModel.youtube)
@@ -190,6 +198,8 @@ private extension MainView {
         case News.reviews: viewModel.news = .reviews
         case News.rumors: viewModel.news = .rumors
         case News.tutoriais: viewModel.news = .tutoriais
+        case OffersSection.posts: viewModel.offers = .posts
+        case OffersSection.feed: viewModel.offers = .feed
         default: break
         }
         isSidebarSearchFocused = false
@@ -200,6 +210,7 @@ private extension MainView {
         switch destination {
         case is Social: (destination as? Social)?.rawValue ?? UUID().uuidString
         case is News: (destination as? News)?.rawValue ?? UUID().uuidString
+        case is OffersSection: (destination as? OffersSection)?.rawValue ?? UUID().uuidString
         case is AppTabs: (destination as? AppTabs)?.rawValue ?? UUID().uuidString
         default: UUID().uuidString
         }
