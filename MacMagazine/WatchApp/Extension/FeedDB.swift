@@ -13,15 +13,13 @@ extension FeedDB {
         pubDate.toTimeAgoDisplay(showTime: true)
     }
 
-    var displaySubtitle: String? {
-        let subtitle = subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        return subtitle.isEmpty ? nil : subtitle
-    }
+    /// Text of the post, or its excerpt when the post has nothing but images, embeds and boxes.
+    var blocks: [PostBlock] {
+        let blocks = PostContentParser.blocks(from: fullContent)
+        guard blocks.isEmpty else { return blocks }
 
-    var displayBody: String? {
-        let full = fullContent.trimmingCharacters(in: .whitespacesAndNewlines)
-        let excerpt = excerpt.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !full.isEmpty ? full : excerpt
+        let excerpt = PostContentParser.plainText(from: excerpt)
+        return excerpt.isEmpty ? [] : [.paragraph(AttributedString(excerpt))]
     }
 
     var artworkRemoteURL: URL? {
@@ -43,7 +41,11 @@ extension FeedDB {
             link: "https://macmagazine.com.br",
             categories: ["watchos", "news", "teste1", "teste2", "teste 3"],
             excerpt: "Resumo curto para teste no relógio…",
-            fullContent: "",
+            fullContent: """
+            <p class="wp-block-paragraph">A <strong>Apple</strong> lançou uma <em>nova versão</em>.</p>
+            <h2 class="wp-block-heading">Como atualizar</h2>
+            <ol class="wp-block-list"><li>Abra os Ajustes.</li><li>Toque em “Geral”.</li></ol>
+            """,
             favorite: false
         )
     }

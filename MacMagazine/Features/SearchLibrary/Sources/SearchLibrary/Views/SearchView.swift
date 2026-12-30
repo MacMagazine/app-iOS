@@ -56,6 +56,15 @@ public struct SearchView: View {
                     previous: nil,
                     analytics: analytics
                 )
+                .task {
+                    await viewModel.loadTrending()
+                    let foreground = NotificationCenter.default.notifications(
+                        named: UIApplication.willEnterForegroundNotification
+                    )
+                    for await _ in foreground {
+                        await viewModel.loadTrending()
+                    }
+                }
                 .onChange(of: viewModel.searchText) {
                     viewModel.performSearch()
                 }
@@ -74,7 +83,7 @@ public struct SearchView: View {
                     view.searchable(
                         text: $viewModel.searchText,
                         placement: .toolbar,
-                        prompt: "Buscar notícias, podcasts e vídeos"
+                        prompt: "Buscar notícias, vídeos e podcasts"
                     )
                     .searchFocused($isSearchFocused)
                     .searchToolbarBehavior(.minimize)
@@ -94,7 +103,7 @@ private extension SearchView {
         case .idle:
             idleContent
                 .contentShape(Rectangle())
-                .onTapGesture { isSearchFocused = false }
+                .onTapGesture { dismissKeyboard() }
         case .searching:
             searchingContent
         case .localResults, .done:
@@ -106,11 +115,11 @@ private extension SearchView {
 
     @ViewBuilder
     var idleContent: some View {
-        if viewModel.recentSearches.isEmpty {
+        if viewModel.recentSearches.isEmpty && viewModel.trending.isEmpty {
             ContentUnavailableView(
                 "Busca",
                 systemImage: "magnifyingglass",
-                description: Text("Buscar notícias, podcasts e vídeos")
+                description: Text("Buscar notícias, vídeos e podcasts")
             )
         } else {
             ScrollView {
@@ -123,7 +132,7 @@ private extension SearchView {
                                 buttonId: AnalyticsConstants.ButtonID.recentSearchTapped.id,
                                 screen: AnalyticsConstants.Screen.search.name
                             ))
-                            isSearchFocused = false
+                            dismissKeyboard()
                             viewModel.selectRecentSearch($0)
                         },
                         onClear: {
@@ -141,8 +150,18 @@ private extension SearchView {
                             viewModel.removeRecentSearch($0)
                         }
                     )
+
+                    if !viewModel.trending.isEmpty {
+                        TrendingPostsView(
+                            posts: viewModel.trending,
+                            fieldInsets: fieldInsets,
+                            onSelect: { handleTrendingSelection($0) }
+                        )
+                        .transition(.opacity)
+                    }
                 }
-                .padding(.top)
+                .padding(.vertical)
+                .animation(.default, value: viewModel.trending)
             }
             .scrollBounceBehavior(.always)
         }
@@ -181,7 +200,7 @@ private extension SearchView {
                 }
 
                 LazyVGrid(
-                    columns: Array(repeating: grid, count: density.columns),
+                    columns: Array(repeating: grid, count: CardGridLayout.columnCount(for: cardWidth)),
                     spacing: 20
                 ) {
                     SearchResultsList(
@@ -214,25 +233,42 @@ private extension SearchView {
 
 private extension SearchView {
     var grid: GridItem {
-        GridItem(.adaptive(minimum: 280), spacing: 20, alignment: .top)
-    }
-
-    var density: CardDensity {
-        .density(using: cardWidth)
+        GridItem(.flexible(minimum: 200), spacing: 20, alignment: .top)
     }
 }
 
 // MARK: - Navigation
 
 private extension SearchView {
+    /// On iPad the field lives in the sidebar, out of reach of `isSearchFocused`.
+    func dismissKeyboard() {
+        isSearchFocused = false
+        if shouldUseSidebar {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+    }
+
     func handleNewsSelection(_ feed: FeedDB) {
         analytics.track(.itemSelected(
             itemId: feed.postId,
             itemType: "news",
             position: viewModel.results.firstIndex(where: { $0.id == feed.postId }) ?? 0
         ))
+        viewModel.storeOpenedResult(feed)
         selectedTitle = feed.title
         selectedLink = feed.link
+        showingWebView = true
+    }
+
+    func handleTrendingSelection(_ post: TrendingPost) {
+        analytics.track(.itemSelected(
+            itemId: post.postId,
+            itemType: "trending",
+            position: viewModel.trending.firstIndex(of: post) ?? 0
+        ))
+        dismissKeyboard()
+        selectedTitle = post.title
+        selectedLink = post.link
         showingWebView = true
     }
 
@@ -251,6 +287,7 @@ private extension SearchView {
             buttonId: AnalyticsConstants.ButtonID.searchResultSelected(type: "link", id: link).id,
             screen: AnalyticsConstants.Screen.search.name
         ))
+        selectedTitle = nil
         selectedLink = link
         showingWebView = true
     }
@@ -296,24 +333,8 @@ private extension SearchView {
 private extension SearchView {
     @ViewBuilder
     var details: some View {
-        if let selectedLink {
-            MMWebView(url: selectedLink, dismissAction: { showingWebView = false })
-                .toolbar {
-                    ToolbarItem(placement: .automatic) {
-                        shareView
-                    }
-                }
-        }
-    }
-
-    @ViewBuilder
-    var shareView: some View {
-        if let selectedTitle,
-           let selectedLink {
-            ShareButton(
-                title: selectedTitle,
-                url: selectedLink
-            )
+        if let selectedLink, let url = URL(string: selectedLink) {
+            LinkedPostView(url: url, title: selectedTitle)
         }
     }
 }

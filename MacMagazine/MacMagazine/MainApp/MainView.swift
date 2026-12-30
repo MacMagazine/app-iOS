@@ -17,6 +17,8 @@ struct MainView: View {
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(MainViewModel.self) var viewModel
 
+    @FocusState var isSidebarSearchFocused: Bool
+
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
     @State private var currentlayout: LayoutType = .tabbar
@@ -39,6 +41,12 @@ struct MainView: View {
                         to: new,
                         viewModel: viewModel
                     )
+                }
+            }
+
+            .onChange(of: viewModel.openedPost) { _, value in
+                if value != nil, currentlayout == .sidebar, !(navigationState.selectedItem is News) {
+                    navigationState.navigate(to: viewModel.news)
                 }
             }
 

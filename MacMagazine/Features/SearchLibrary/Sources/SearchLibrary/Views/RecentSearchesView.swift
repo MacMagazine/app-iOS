@@ -56,8 +56,12 @@ struct RecentSearchesView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, fieldInsets.leading)
+                    .padding(.leading, fieldInsets.leading - 1)
+                    .padding(.trailing, fieldInsets.leading)
                 }
+                // Touching the edge makes the row extend under the iPad sidebar, which can
+                // shift the chips by the sidebar's width.
+                .padding(.leading, 1)
             }
         }
     }

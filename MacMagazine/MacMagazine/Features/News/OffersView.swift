@@ -29,6 +29,7 @@ struct OffersView: View {
 
     @State private var favorite = false
     @State private var scrollPosition = ScrollPosition()
+    @State private var highlightsScrollPosition = ScrollPosition()
     @State private var feedScrollPosition = ScrollPosition()
     @State private var feedViewModel = OfferFeedViewModel()
 
@@ -68,7 +69,8 @@ private extension OffersView {
                 favorite: $favorite,
                 category: .constant(.offers),
                 filters: EmptyView(),
-                scrollPosition: $scrollPosition
+                scrollPosition: $scrollPosition,
+                highlightsScrollPosition: $highlightsScrollPosition
             )
         case .feed:
             OfferFeedView(

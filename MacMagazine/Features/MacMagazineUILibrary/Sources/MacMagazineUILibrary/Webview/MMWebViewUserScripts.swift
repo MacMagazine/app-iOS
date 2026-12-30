@@ -87,7 +87,7 @@ public enum MMWebViewUserScripts {
                 (function() {
                   var style = document.createElement('style');
                   style.innerHTML = `
-                    header, .pk-navbar, .pk-header {
+                    header, .pk-navbar, .pk-header, .cs-offcanvas {
                       display: none !important;
                     }
                     body {
@@ -95,10 +95,10 @@ public enum MMWebViewUserScripts {
                       padding-top: 0 !important;
                     }
                   `;
-                  document.head.appendChild(style);
+                  document.documentElement.appendChild(style);
                 })();
                 """,
-            injectionTime: .atDocumentEnd,
+            injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
     }

@@ -61,6 +61,21 @@ extension Database {
         try? context.save()
     }
 
+    /// Back to factory settings. The subscription is kept so a purchase is never lost.
+    @MainActor
+    func resetSettings(notification: String) {
+        if let item = settings {
+            item.mode = .system
+            item.icon = .normal
+            item.postRead = true
+            item.notification = notification
+            item.modifiedAt = Date()
+        } else {
+            context.insert(SettingsDB(notification: notification))
+        }
+        try? context.save()
+    }
+
     @MainActor
     func update(isPatrao: Bool) {
         let date = Calendar.current.date(byAdding: .day, value: isPatrao ? +30 : -1, to: Date()) ?? Date()
