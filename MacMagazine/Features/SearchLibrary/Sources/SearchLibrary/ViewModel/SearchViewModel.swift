@@ -14,6 +14,7 @@ public enum SearchStatus: Equatable {
 public final class SearchViewModel {
     public var searchText: String = ""
     public var status: SearchStatus = .idle
+    public var shouldFocusSearchField = false
     var results: [SearchResult] = []
     var recentSearches: [RecentSearchDB] = []
 

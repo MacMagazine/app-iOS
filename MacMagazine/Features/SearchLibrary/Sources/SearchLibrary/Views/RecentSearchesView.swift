@@ -1,7 +1,13 @@
+import MacMagazineLibrary
 import SwiftUI
+import UIComponentsLibrary
 
 struct RecentSearchesView: View {
+    @Environment(\.theme) private var theme: ThemeColor
+    @State private var isConfirmingClear = false
+
     let searches: [RecentSearchDB]
+    let fieldInsets: SearchFieldInsets
     let onSelect: (RecentSearchDB) -> Void
     let onClear: () -> Void
     let onRemove: (RecentSearchDB) -> Void
@@ -14,11 +20,19 @@ struct RecentSearchesView: View {
                         .font(.headline)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("Limpar") { onClear() }
+                    Button("Limpar") { isConfirmingClear = true }
                         .font(.subheadline)
+                        .tint(theme.button.primary.color)
+                        .alert("Limpar buscas recentes?", isPresented: $isConfirmingClear) {
+                            Button("Limpar", role: .destructive) { onClear() }
+                            Button("Cancelar", role: .cancel) { }
+                        } message: {
+                            Text("Todas as buscas recentes serão removidas.")
+                        }
                         .accessibilityLabel("Limpar buscas recentes")
                 }
-                .padding(.horizontal)
+                .padding(.leading, fieldInsets.leading - 2)
+                .padding(.trailing, fieldInsets.trailing - 1.5)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
@@ -42,7 +56,7 @@ struct RecentSearchesView: View {
                             }
                         }
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, fieldInsets.leading)
                 }
             }
         }
