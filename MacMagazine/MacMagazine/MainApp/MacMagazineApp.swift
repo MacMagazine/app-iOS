@@ -58,6 +58,7 @@ struct SceneView: View {
                 }
             )
             .onChange(of: viewModel.sessionState.onboardingRestartToken) {
+                viewModel.offersBadge.restoreDefaults()
                 Task { await viewModel.restartOnboarding() }
             }
             .onChange(of: pushNotification.pendingNotificationURL) {

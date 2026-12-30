@@ -38,6 +38,11 @@ public final class OffersBadge {
         }
         unseen = offerDates.count { $0 > lastSeen }
     }
+
+    /// Back to how the app comes, for when the user resets the settings.
+    public func restoreDefaults() {
+        isEnabled = true
+    }
 }
 
 private extension OffersBadge {

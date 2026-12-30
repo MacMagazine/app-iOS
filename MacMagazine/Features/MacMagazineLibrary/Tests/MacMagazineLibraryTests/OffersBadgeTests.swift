@@ -83,4 +83,15 @@ struct OffersBadgeTests {
         #expect(sut.newPosts == 0)
         #expect(!OffersBadge(defaults: defaults).isEnabled)
     }
+
+    @Test("Resetting the settings turns the count back on for good")
+    func restoringDefaults() {
+        let sut = OffersBadge(defaults: defaults)
+        sut.isEnabled = false
+
+        sut.restoreDefaults()
+
+        #expect(sut.isEnabled)
+        #expect(OffersBadge(defaults: defaults).isEnabled)
+    }
 }
