@@ -20,6 +20,11 @@ extension NetworkService {
         }
     }
 
+    func fetch(publishedWith permalink: PostPermalink, page: Int) async throws -> Data {
+        let endpoint = Endpoint.posts(publishedWith: permalink, paged: page)
+        return try await network.get(url: endpoint.url, headers: [:])
+    }
+
     func search(term: String, page: Int) async throws -> Data {
         do {
             let endpoint = Endpoint.posts(paged: page, query: (APIDefinitions.search, term))

@@ -2,6 +2,7 @@ import AnalyticsLibrary
 import FeedLibrary
 import LoggerLibrary
 import MacMagazineLibrary
+import NewsLibrary
 import OnboardingLibrary
 import SearchLibrary
 import SettingsLibrary
@@ -34,7 +35,11 @@ class MainViewModel {
     var scrollToTopTrigger: AppTabs?
     var tabReselectedTrigger: AppTabs?
     var onboardingCoordinator: OnboardingCoordinator?
-    var deepLinkPostURL: String?
+    var openedPost: OpenedPost?
+
+    /// Identity of the news navigation stack. Changing it closes everything opened in the stack.
+    private(set) var newsStackID = UUID()
+    @ObservationIgnored var dismissPresentedScreens: (() -> Void)?
 
     let analytics = AnalyticsManager()
     let pushNotification: PushNotification
@@ -46,6 +51,10 @@ class MainViewModel {
     @ObservationIgnored
     private lazy var _searchViewModel = SearchViewModel(storage: storage)
     var searchViewModel: SearchViewModel { _searchViewModel }
+
+    @ObservationIgnored
+    private lazy var _linkedPosts = LinkedPostManager(storage: storage, analytics: analytics)
+    var linkedPosts: LinkedPostManager { _linkedPosts }
 
     let models: [any PersistentModel.Type]
 
@@ -94,7 +103,17 @@ class MainViewModel {
 
 extension MainViewModel {
     func openDeepLink(_ url: URL, source: String = "widget") {
-        deepLinkPostURL = url.absoluteString
+        if tab != .news {
+            tab = .news
+        }
+        if !showOnboarding {
+            dismissPresentedScreens?()
+        }
+        if openedPost != nil {
+            // Replacing the post in place would keep the posts opened from its links on top of the new one.
+            newsStackID = UUID()
+        }
+        openedPost = OpenedPost(url: url)
         analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.deepLinkOpened(source).id,
             screen: AnalyticsConstants.Screen.deepLinkDetail.name

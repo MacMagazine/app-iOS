@@ -15,6 +15,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         let viewModel = MainViewModel(pushNotification: pushNotification)
         self.viewModel = viewModel
+        viewModel.dismissPresentedScreens = { [weak self] in
+            self?.window?.rootViewController?.dismiss(animated: true)
+        }
 
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = UIHostingController(rootView: SceneView(viewModel: viewModel))

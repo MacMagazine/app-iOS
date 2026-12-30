@@ -121,7 +121,9 @@ public struct NewsView<Filter: View>: View {
                 Task { await viewModel.reload() }
             }
             .task {
-                if viewModel.status == .idle && !sessionState.hasFetchedFeed {
+                let shouldReloadContent = pushNotification.shouldReloadContent
+                pushNotification.shouldReloadContent = false
+                if viewModel.status == .idle && (!sessionState.hasFetchedFeed || shouldReloadContent) {
                     try? await viewModel.getNews(status: .loading)
                     sessionState.hasFetchedFeed = true
                 }

@@ -137,6 +137,8 @@ private extension MainView {
             )) {
                 contentView(for: navigationState.selectedItem)
             }
+            .environment(\.newsStackID, viewModel.newsStackID)
+            .id(viewModel.newsStackID)
         }
     }
 
@@ -183,6 +185,7 @@ private extension MainView {
     }
 
     func process(_ destination: any CaseIterable & Equatable) {
+        viewModel.openedPost = nil
         viewModel.analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.sidebarItemSelected(id(for: destination)).id,
             screen: AnalyticsConstants.Screen.news.name
