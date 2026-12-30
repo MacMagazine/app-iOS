@@ -40,7 +40,8 @@ struct ProblemReportTests {
         let podcasts = try #require(order.firstIndex(of: .podcasts))
         let instagram = try #require(order.firstIndex(of: .instagram))
 
-        #expect(videos == post + 1)
+        #expect(order.firstIndex(of: .offers) == post + 1)
+        #expect(videos == post + 2)
         #expect(podcasts == videos + 1)
         #expect(instagram == podcasts + 1)
         #expect(Set(order).isSuperset(of: [.widget, .watch]))

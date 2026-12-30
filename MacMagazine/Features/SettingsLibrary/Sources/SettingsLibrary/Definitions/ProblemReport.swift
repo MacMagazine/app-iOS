@@ -7,6 +7,7 @@ struct ProblemReport: Equatable {
     enum Screen: String, CaseIterable, Identifiable {
         case news
         case post
+        case offers
         case videos
         case podcasts
         case instagram
@@ -24,6 +25,7 @@ struct ProblemReport: Equatable {
             switch self {
             case .news: "Lista de notícias"
             case .post: "Leitura de um post"
+            case .offers: "Ofertas"
             case .videos: "Vídeos"
             case .podcasts: "Podcasts"
             case .instagram: "Instagram"
