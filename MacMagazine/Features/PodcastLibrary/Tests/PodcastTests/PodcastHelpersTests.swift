@@ -68,17 +68,26 @@ struct PodcastDBExtensionsTests {
         #expect(podcast.favorite)
     }
 
-    @Test("Should save playback progress with a context and ignore it without")
-    func saveCurrent() {
-        let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let podcast = PodcastDB(postId: "1")
-        storage.context.insert(podcast)
+    @Test("Should show the progress in the card only after playing", arguments: [
+        (0.0, nil), (1_350.0, 0.5), (2_695.0, 1.0)
+    ] as [(Double, Double?)])
+    func cardProgress(current: Double, expected: Double?) {
+        let podcast = PodcastDB(postId: "1", duration: "45:00", current: current)
 
-        podcast.save(current: 10, using: nil)
-        #expect(podcast.current == 0)
+        let content = podcast.toCardContent(using: nil, analytics: nil, screen: nil)
 
-        podcast.save(current: 42, using: storage.context)
-        #expect(podcast.current == 42)
+        #expect(content.playbackProgress?.fraction == expected)
+    }
+
+    @Test("Should understand the durations of the feed", arguments: [
+        ("55:25", 3_325.0), ("1:00:37", 3_637.0)
+    ])
+    func feedDuration(duration: String, seconds: Double) throws {
+        let podcast = PodcastDB(postId: "1", duration: duration, current: seconds / 2)
+
+        let progress = try #require(podcast.playbackProgress)
+
+        #expect(abs(progress.fraction - 0.5) < 0.001)
     }
 }
 

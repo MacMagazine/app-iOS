@@ -4,6 +4,7 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import PodcastLibrary
 import StorageLibrary
+import SwiftData
 import SwiftUI
 import UIComponentsLibrary
 import UIKit
@@ -16,6 +17,7 @@ public struct SearchView: View {
     @Environment(SearchViewModel.self) private var viewModel
     @Environment(SessionState.self) private var sessionState
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
+    @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var analytics: AnalyticsManager
 
     @FocusState private var isSearchFocused: Bool
@@ -287,8 +289,7 @@ private extension SearchView {
             itemType: "podcast",
             position: viewModel.results.firstIndex(where: { $0.id == podcast.postId }) ?? 0
         ))
-        podcastPlayerManager.loadPodcast(podcast)
-        podcastPlayerManager.seek(to: podcast.current)
+        podcastPlayerManager.loadPodcast(podcast, using: modelContext)
     }
 
     func handleLinkSelection(_ link: String) {

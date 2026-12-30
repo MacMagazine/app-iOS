@@ -46,6 +46,11 @@ public struct PodcastCardView: View {
                     }
                     .padding([.top, .leading, .trailing], 10)
                 }
+                .overlay(alignment: .bottom) {
+                    if let progress = podcast.playbackProgress {
+                        PlaybackProgressBar(progress: progress)
+                    }
+                }
         }
     }
 

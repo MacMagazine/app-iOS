@@ -98,8 +98,7 @@ extension PodcastView {
                             screen: AnalyticsConstants.Screen.podcast.name
                         ))
 
-                        podcastPlayerManager.loadPodcast(item)
-                        podcastPlayerManager.seek(to: item.current)
+                        podcastPlayerManager.loadPodcast(item, using: modelContext)
                     }
                     .onAppear {
                         if !favorite && search.isEmpty {

@@ -5,6 +5,7 @@ import Foundation
 import MacMagazineLibrary
 import MediaPlayer
 import Observation
+import SwiftData
 import UIKit
 
 @MainActor
@@ -30,6 +31,11 @@ public class PodcastPlayerManager {
     private var player: AVPlayer?
     private var timeObserver: Any?
     private var cancellables = Set<AnyCancellable>()
+    private var playerStatus: AnyCancellable?
+    private var isTerminationObserved = false
+    private var seekInProgress: UUID?
+    private var currentLoad = UUID()
+    private let progress = PodcastProgressTracker()
     private var isAudioSessionSetup = false
     private var isRemoteControlsSetup = false
 
@@ -55,18 +61,26 @@ public class PodcastPlayerManager {
 // MARK: - Public methods -
 
 public extension PodcastPlayerManager {
-    func loadPodcast(_ podcast: PodcastDB) {
+    /// Plays an episode from where it was left, or toggles it when it is the current one.
+    func loadPodcast(_ podcast: PodcastDB, using context: ModelContext?) {
         guard let url = URL(string: podcast.podcastURL) else { return }
 
         setupAudioSession()
         setupRemoteTransportControls()
+        saveProgressOnTermination()
 
-        if currentPodcast == podcast {
+        if currentPodcast != nil, progress.isTracking(podcast) {
             togglePlayPause()
             return
         }
 
+        saveProgress()
+        cancellables.removeAll()
+        let start = progress.begin(podcast, using: context)
+
         currentPodcast = podcast
+        let load = UUID()
+        currentLoad = load
         let playerItem = AVPlayerItem(url: url)
 
         if player == nil {
@@ -74,12 +88,14 @@ public extension PodcastPlayerManager {
         } else {
             player?.replaceCurrentItem(with: playerItem)
         }
+        movePlayer(to: start)
 
         Task {
             chapters = await getChapter(using: url)
         }
 
         setupTimeObserver()
+        setupPlayerStatusObserver()
         setupItemObservers(playerItem)
 
         NotificationCenter.default.addObserver(
@@ -88,7 +104,8 @@ public extension PodcastPlayerManager {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.handlePlaybackEnd()
+                guard let self, self.currentLoad == load else { return }
+                self.handlePlaybackEnd()
             }
         }
 
@@ -105,7 +122,18 @@ public extension PodcastPlayerManager {
     func pause() {
         player?.pause()
         isPlaying = false
+        saveProgress()
         updateNowPlayingInfo()
+    }
+
+    func close() {
+        pause()
+        progress.end(length: duration)
+        currentPodcast = nil
+    }
+
+    func saveProgress() {
+        progress.save(length: duration)
     }
 
     func togglePlayPause() {
@@ -117,8 +145,11 @@ public extension PodcastPlayerManager {
     }
 
     func seek(to time: TimeInterval) {
-        let cmTime = CMTime(seconds: time, preferredTimescale: CMTimeScale(NSEC_PER_SEC))
-        player?.seek(to: cmTime)
+        movePlayer(to: time)
+        progress.move(to: time)
+        if !isPlaying {
+            saveProgress()
+        }
         updateNowPlayingInfo()
     }
 
@@ -213,6 +244,7 @@ private extension PodcastPlayerManager {
 
     func setupTimeObserver() {
         guard let player = player else { return }
+        let load = currentLoad
 
         if let timeObserver = timeObserver {
             player.removeTimeObserver(timeObserver)
@@ -222,8 +254,53 @@ private extension PodcastPlayerManager {
         timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             guard let self = self else { return }
             Task { @MainActor in
-                guard !self.isScrubbing else { return }
-                self.currentTime = time.seconds
+                guard self.currentLoad == load else { return }
+                self.playbackAdvanced(to: time.seconds)
+            }
+        }
+    }
+
+    /// The system pauses the player by itself, such as when the headphones are disconnected
+    /// or a call comes in.
+    func setupPlayerStatusObserver() {
+        guard playerStatus == nil else { return }
+
+        playerStatus = player?.publisher(for: \.timeControlStatus)
+            .sink { [weak self] status in
+                guard status == .paused else { return }
+                Task { @MainActor in
+                    guard let self, self.isPlaying, self.player?.timeControlStatus == .paused else { return }
+                    self.pause()
+                }
+            }
+    }
+
+    func saveProgressOnTermination() {
+        guard !isTerminationObserved else { return }
+        isTerminationObserved = true
+
+        NotificationCenter.default.addObserver(
+            forName: UIApplication.willTerminateNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.saveProgress()
+            }
+        }
+    }
+
+    /// Until the player gets there, it still reports the time it is leaving.
+    func movePlayer(to time: TimeInterval) {
+        currentTime = time
+        guard let player else { return }
+
+        let seek = UUID()
+        seekInProgress = seek
+        player.seek(to: CMTime(seconds: time, preferredTimescale: CMTimeScale(NSEC_PER_SEC))) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.seekInProgress == seek else { return }
+                self.seekInProgress = nil
             }
         }
     }
@@ -246,13 +323,6 @@ private extension PodcastPlayerManager {
             .store(in: &cancellables)
     }
 
-    func handlePlaybackEnd() {
-        isPlaying = false
-        currentTime = 0
-        player?.seek(to: .zero)
-        updateNowPlayingInfo()
-    }
-
     func updateNowPlayingInfo() {
         guard let podcast = currentPodcast else { return }
 
@@ -273,6 +343,25 @@ private extension PodcastPlayerManager {
                 MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
             }
         }
+    }
+}
+
+// MARK: - Playback events -
+
+extension PodcastPlayerManager {
+    func playbackAdvanced(to time: TimeInterval) {
+        guard !isScrubbing, seekInProgress == nil else { return }
+        currentTime = time
+        if isPlaying {
+            progress.advance(to: time)
+        }
+    }
+
+    func handlePlaybackEnd() {
+        isPlaying = false
+        progress.finish(length: duration)
+        movePlayer(to: 0)
+        updateNowPlayingInfo()
     }
 }
 
