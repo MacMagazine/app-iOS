@@ -1,6 +1,7 @@
 import AnalyticsLibrary
 import FeedLibrary
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import SwiftData
 import SwiftUI
 import UIComponentsLibrary
@@ -144,7 +145,7 @@ private extension MiniPlayerView {
     @ViewBuilder
     func artwork(_ artworkURL: String) -> some View {
         if let url = URL(string: artworkURL) {
-            CachedAsyncImage(image: url)
+            RetryingAsyncImage(url: url)
                 .scaledToFill()
                 .clipShape(Circle())
                 .frame(width: 30, height: 30)
