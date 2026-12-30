@@ -270,6 +270,7 @@ private struct SafeAreaInsetModifier: ViewModifier {
     @Environment(\.iPad) private var iPad
 
     @State private var orientation = UIDevice.current.orientation
+    @State private var hasSideSafeArea = false
 
     private let orientationChangedNotification = NotificationCenter.default
         .publisher(for: UIDevice.orientationDidChangeNotification)
@@ -284,9 +285,12 @@ private struct SafeAreaInsetModifier: ViewModifier {
                 }
         } else {
             background
-                .safeAreaInset(edge: edge, spacing: nil) {
+                .safeAreaInset(edge: edge, spacing: sideSpacing) {
                     content
                 }
+                .onGeometryChange(for: Bool.self) { proxy in
+                    max(proxy.safeAreaInsets.leading, proxy.safeAreaInsets.trailing) > 0
+                } action: { hasSideSafeArea = $0 }
                 .onReceive(orientationChangedNotification) { _ in
                     orientation = UIDevice.current.orientation
                 }
@@ -299,6 +303,12 @@ private extension SafeAreaInsetModifier {
         (theme.web.background.color ?? Color.secondary)
             .ignoresSafeArea()
             .allowsHitTesting(false)
+    }
+
+    /// Without any space the page extends under the side safe area, and the camera covers the text in landscape.
+    /// With the default space in portrait, the page leaves an empty strip on the right.
+    var sideSpacing: CGFloat? {
+        hasSideSafeArea ? nil : 0
     }
 
     var edge: HorizontalEdge {
