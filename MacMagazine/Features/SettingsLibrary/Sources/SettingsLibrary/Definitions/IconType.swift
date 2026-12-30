@@ -12,10 +12,10 @@ enum IconType: String, CaseIterable, Codable {
 		}
 	}
 
-	func accessibilityText(selected: Bool) -> String {
+	var accessibilityText: String {
 		switch self {
-		case .normal: "Ícone do aplicativo com fundo branco.\(selected ? " Selecionado." : "")"
-		case .alternative: "Ícone do aplicativo com fundo azul.\(selected ? " Selecionado." : "")"
+		case .normal: "Ícone do aplicativo com fundo branco."
+		case .alternative: "Ícone do aplicativo com fundo azul."
 		}
 	}
 }

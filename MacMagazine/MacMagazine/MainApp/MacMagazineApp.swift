@@ -57,6 +57,9 @@ struct SceneView: View {
                         .interactiveDismissDisabled(true)
                 }
             )
+            .onChange(of: viewModel.sessionState.onboardingRestartToken) {
+                Task { await viewModel.restartOnboarding() }
+            }
             .onChange(of: pushNotification.pendingNotificationURL) {
                 openPendingNotification()
             }
@@ -81,6 +84,7 @@ struct SceneView: View {
                     buttonId: AnalyticsConstants.ButtonID.appLaunched.id,
                     screen: AnalyticsConstants.Screen.news.name
                 ))
+                await CacheMaintenance.run()
                 await viewModel.initializeOnboarding()
             }
             .environment(\.theme, viewModel.theme)

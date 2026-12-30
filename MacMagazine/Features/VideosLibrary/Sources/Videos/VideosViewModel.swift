@@ -31,6 +31,11 @@ public class VideosViewModel {
     var context: ModelContext { youtube.context }
 
     @MainActor
+    func makeFresh() -> VideosViewModel {
+        VideosViewModel(storage: storage, mock: mock)
+    }
+
+    @MainActor
     public init(storage: Database,
                 mock: [NetworkMockData]? = nil) {
         self.storage = storage

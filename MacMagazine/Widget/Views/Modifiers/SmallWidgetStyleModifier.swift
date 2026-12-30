@@ -2,14 +2,14 @@ import SwiftUI
 import WidgetKit
 
 extension View {
-    func smallWidgetStyle(image: Image) -> some View {
+    func smallWidgetStyle(image: Image?) -> some View {
         modifier(SmallWidgetStyleModifier(image: image))
     }
 }
 
 private struct SmallWidgetStyleModifier: ViewModifier {
     @Environment(\.widgetRenderingMode) var renderingMode
-    let image: Image
+    let image: Image?
 
     private var overlayGradient: some View {
         LinearGradient(
@@ -20,6 +20,15 @@ private struct SmallWidgetStyleModifier: ViewModifier {
             startPoint: .top,
             endPoint: .bottom
         )
+    }
+
+    @ViewBuilder
+    private var background: some View {
+        if let image {
+            image.resizable().scaledToFill()
+        } else {
+            Color.gray
+        }
     }
 
     func body(content: Content) -> some View {
@@ -34,7 +43,7 @@ private struct SmallWidgetStyleModifier: ViewModifier {
                 .background(overlayGradient)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .ignoresSafeArea()
-                .background(image.resizable().scaledToFill())
+                .background(background)
                 .containerBackground(Color.clear, for: .widget)
                 .colorScheme(.dark)
         }

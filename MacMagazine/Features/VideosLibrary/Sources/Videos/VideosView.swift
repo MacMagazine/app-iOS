@@ -44,16 +44,18 @@ public struct VideosView: View {
             favorite: favorite,
             search: search
         )
+        .id(ObjectIdentifier(viewModel))
         .onAppear {
-            viewModel.youtube.update(hasFetchedVideos: Binding(
-                get: { sessionState.hasFetchedVideos },
-                set: { value in sessionState.hasFetchedVideos = value }
-            ))
+            bindFetchedState()
 
             if sessionState.isPlayingPodcasts {
                 viewModel.youtube.selectedVideo = nil
                 sessionState.isPlayingPodcasts = false
             }
+        }
+        .onChange(of: sessionState.contentResetToken) {
+            viewModel = viewModel.makeFresh()
+            bindFetchedState()
         }
         .onChange(of: viewModel.youtube.selectedVideo) { _, value in
             sessionState.isPlayingVideos = (value != nil)
@@ -74,6 +76,15 @@ public struct VideosView: View {
                 viewModel.youtube.selectedVideo = nil
             }
         }
+    }
+}
+
+private extension VideosView {
+    func bindFetchedState() {
+        viewModel.youtube.update(hasFetchedVideos: Binding(
+            get: { sessionState.hasFetchedVideos },
+            set: { value in sessionState.hasFetchedVideos = value }
+        ))
     }
 }
 
