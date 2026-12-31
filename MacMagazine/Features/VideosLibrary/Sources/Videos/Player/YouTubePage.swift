@@ -11,6 +11,8 @@ final class YouTubePage: NSObject, VideoPlayerPage {
     let webView: WKWebView
     var onEvent: ((VideoPlayerEvent) -> Void)?
 
+    private var openings = 0
+
     override init() {
         let configuration = WKWebViewConfiguration()
         configuration.allowsAirPlayForMediaPlayback = true
@@ -50,12 +52,20 @@ final class YouTubePage: NSObject, VideoPlayerPage {
     }
 
     func open(_ videoID: String, at time: Double) async -> VideoPosition? {
-        await call("return openVideo(id, time);", arguments: ["id": videoID, "time": time])
+        openings += 1
+        return await call("return openVideo(id, time);", arguments: ["id": videoID, "time": time])
     }
 
+    /// The video leaves the page last: the player of the system stays open, all black, if it loses its video first.
+    /// On a Mac, `closeAllMediaPresentations()` doesn't close it, so the video itself is asked to.
     func stop() async -> VideoPosition? {
-        let position = await call("return stopVideo();")
-        await webView.closeAllMediaPresentations()
+        let opening = openings
+        let position = await call("return position();")
+        await webView.pauseAllMediaPlayback()
+        _ = await call("await closePlayer();")
+        if opening == openings {
+            _ = await call("player.stopVideo();")
+        }
         return position
     }
 }
@@ -90,6 +100,7 @@ extension VideoPlayerEvent {
         case let ("progress", position?): self = .progress(position)
         case ("failed", _): self = .failed
         case ("presented", _): self = .presented
+        case ("floating", _): self = .floating
         case ("dismissed", _): self = .dismissed
         default: return nil
         }
@@ -119,7 +130,7 @@ extension YouTubePage: WKNavigationDelegate {
 
 extension YouTubePage {
     /// YouTube's API doesn't tell when the player of the system opens and closes, nor where a paused video
-    /// was moved to, but the video itself does.
+    /// was moved to, but the video itself does. It is also the one that can close that player.
     static var presentationObserver: WKUserScript {
         WKUserScript(
             source: """
@@ -133,9 +144,19 @@ extension YouTubePage {
                   document.addEventListener('seeked', report, true);
                   document.addEventListener('webkitpresentationmodechanged', function(event) {
                     report(event);
-                    var isInline = event.target.webkitPresentationMode === 'inline';
-                    window.webkit.messageHandlers.\(handlerName).postMessage({ event: isInline ? 'dismissed' : 'presented' });
+                    var names = { 'inline': 'dismissed', 'picture-in-picture': 'floating' };
+                    var name = names[event.target.webkitPresentationMode] || 'presented';
+                    window.webkit.messageHandlers.\(handlerName).postMessage({ event: name });
+                    if (name === 'dismissed') window.parent.postMessage({ mmClosed: true }, '*');
                   }, true);
+                  window.addEventListener('message', function(event) {
+                    if (event.source !== window.parent || event.data !== 'mmClose') return;
+                    var open = Array.from(document.querySelectorAll('video')).filter(function(video) {
+                      return video.webkitPresentationMode && video.webkitPresentationMode !== 'inline';
+                    });
+                    if (!open.length) window.parent.postMessage({ mmClosed: true }, '*');
+                    open.forEach(function(video) { video.webkitSetPresentationMode('inline'); });
+                  });
                 })();
                 """,
             injectionTime: .atDocumentStart,
@@ -156,9 +177,12 @@ extension YouTubePage {
         <script>
         var player;
         var reported = null;
+        var playerIsClosed = function() {};
 
         window.addEventListener('message', function(event) {
-          if (event.origin !== 'https://www.youtube.com' || !event.data || event.data.mmTime === undefined) return;
+          if (event.origin !== 'https://www.youtube.com' || !event.data) return;
+          if (event.data.mmClosed) playerIsClosed();
+          if (event.data.mmTime === undefined) return;
           reported = { time: event.data.mmTime, duration: event.data.mmDuration };
         });
 
@@ -183,11 +207,14 @@ extension YouTubePage {
           return previous;
         }
 
-        function stopVideo() {
-          var last = null;
-          try { last = position(); } catch (error) {}
-          if (player && player.stopVideo) player.stopVideo();
-          return last;
+        function closePlayer() {
+          var frame = document.querySelector('iframe');
+          if (!frame) return Promise.resolve();
+          return new Promise(function(resolve) {
+            playerIsClosed = resolve;
+            setTimeout(resolve, 1000);
+            frame.contentWindow.postMessage('mmClose', 'https://www.youtube.com');
+          });
         }
 
         function onYouTubeIframeAPIReady() {

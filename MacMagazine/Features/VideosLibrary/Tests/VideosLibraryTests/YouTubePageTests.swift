@@ -21,6 +21,9 @@ struct YouTubePageTests {
         #expect(event("playing") == .playing)
         #expect(event("other") == nil)
         #expect(VideoPlayerEvent(["event": "ready"]) == .ready)
+        #expect(VideoPlayerEvent(["event": "presented"]) == .presented)
+        #expect(VideoPlayerEvent(["event": "floating"]) == .floating)
+        #expect(VideoPlayerEvent(["event": "dismissed"]) == .dismissed)
         #expect(VideoPlayerEvent(["event": "paused"]) == nil)
         #expect(VideoPlayerEvent("ready") == nil)
     }
@@ -89,6 +92,43 @@ struct YouTubePageTests {
 
         try await run("player.options.events.onStateChange({ data: 1 }); player.state = 2;", in: page)
         #expect(await page.stop() == VideoPosition(videoID: "a", time: 10, duration: 100))
+    }
+
+    @Test("Should only take the video from the page after the player of the system has closed")
+    func stopOrder() async throws {
+        let page = YouTubePage()
+        await load(page)
+        _ = await page.open("a", at: 0)
+        try await run("""
+            closePlayer = function() {
+              return new Promise(function(resolve) {
+                setTimeout(function() { calls.push('closed'); resolve(); }, 50);
+              });
+            };
+            """, in: page)
+
+        _ = await page.stop()
+
+        let calls = try await page.webView.callAsyncJavaScript("return calls.join();", contentWorld: .page) as? String
+        #expect(calls == "a,closed,stop")
+    }
+
+    @Test("Should leave alone a video opened while the previous one closes")
+    func openWhileStopping() async throws {
+        let page = YouTubePage()
+        await load(page)
+        _ = await page.open("a", at: 0)
+        try await run("""
+            closePlayer = function() { return new Promise(function(resolve) { setTimeout(resolve, 300); }); };
+            """, in: page)
+
+        async let stopped = page.stop()
+        await Task.yield()
+        _ = await page.open("b", at: 0)
+        _ = await stopped
+
+        let calls = try await page.webView.callAsyncJavaScript("return calls.join();", contentWorld: .page) as? String
+        #expect(calls == "a,b")
     }
 
     @Test("Should open and stop videos with the API of YouTube, and tell where they were")

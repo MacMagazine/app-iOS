@@ -29,6 +29,7 @@ public final class VideoPlayer {
     @ObservationIgnored private var isPageReady = false
     @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var hasAppeared = false
+    @ObservationIgnored private var isFloating = false
     @ObservationIgnored private var pendingTime: Double?
     @ObservationIgnored private var screen = AnalyticsConstants.Screen.videos
     @ObservationIgnored private var openingTimeout: Task<Void, Never>?
@@ -84,6 +85,7 @@ public extension VideoPlayer {
         isPlaying = true
         hasStarted = false
         hasAppeared = false
+        isFloating = false
         track(.videoStarted(id: video.id))
         giveUpLater()
 
@@ -96,6 +98,12 @@ public extension VideoPlayer {
         }
     }
 
+    /// Makes way for another screen of the app. In picture in picture, the video is not in its way.
+    func uncoverApp() {
+        guard !isFloating else { return }
+        stop()
+    }
+
     func stop() {
         guard let video else { return }
         let hadStarted = hasStarted
@@ -103,6 +111,7 @@ public extension VideoPlayer {
         self.video = nil
         isPlaying = false
         hasStarted = false
+        isFloating = false
         pendingTime = nil
         track(.videoStopped)
 
@@ -130,11 +139,8 @@ private extension VideoPlayer {
             save(position, of: video)
             isPlaying = false
         case let .progress(position): save(position, of: video)
-        case .presented:
-            dismissal?.cancel()
-            hasAppeared = true
-            // An ad can come first, and it may take longer than a video is given to open.
-            finishOpening()
+        case .presented: videoIsPresented(floating: false)
+        case .floating: videoIsPresented(floating: true)
         case .dismissed: videoIsDismissed()
         }
     }
@@ -170,6 +176,14 @@ private extension VideoPlayer {
         save(position, of: video)
         pausing?.cancel()
         pausing = afterSettling { $0.isPlaying = false }
+    }
+
+    func videoIsPresented(floating: Bool) {
+        dismissal?.cancel()
+        hasAppeared = true
+        isFloating = floating
+        // An ad can come first, and it may take longer than a video is given to open.
+        finishOpening()
     }
 
     func videoIsDismissed() {

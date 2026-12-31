@@ -8,6 +8,7 @@ import SettingsLibrary
 import StorageLibrary
 import SwiftData
 import SwiftUI
+import VideosLibrary
 
 @main
 struct MacMagazineApp: App {
@@ -82,6 +83,7 @@ struct SceneView: View {
             }
             .onChange(of: shortcutManager.tab) { _, value in
                 if let value {
+                    viewModel.videoPlayer.uncoverApp()
                     viewModel.tab = value
                 }
             }

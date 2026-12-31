@@ -19,8 +19,10 @@ enum VideoPlayerEvent: Equatable, Sendable {
     case progress(VideoPosition)
     /// YouTube refused the video.
     case failed
-    /// The video fills the screen or floats over it.
+    /// The video fills the screen.
     case presented
+    /// The video is in picture in picture.
+    case floating
     case dismissed
 }
 
