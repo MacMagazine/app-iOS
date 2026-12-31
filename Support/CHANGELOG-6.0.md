@@ -42,6 +42,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 ## 1. Interface e navegação
 
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
+- 🆕 Opção "Apenas ícones" em Ajustes > Aparência: esconde as legendas das abas e faz a barra encolher um pouco enquanto a tela rola para baixo. Vem desligada.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
 - ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.

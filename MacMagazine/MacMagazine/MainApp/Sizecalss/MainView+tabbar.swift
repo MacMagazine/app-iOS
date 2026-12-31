@@ -29,9 +29,15 @@ extension MainView {
                     tabLabel(for: tab)
                 }
                 .badge(tab == .offers ? viewModel.offersBadge.newPosts : 0)
+                .accessibilityLabel(tab.rawValue)
             }
         }
         .podcastMiniPlayer()
+        .shrinkingTabBar(
+            isEnabled: viewModel.tabBarPreferences.showsOnlyIcons && !podcastPlayerManager.hasPodcast,
+            expandTrigger: [viewModel.tab, viewModel.tabReselectedTrigger]
+        )
+        .onVerticalBarChange { isTabBarVertical = $0 }
         .onChange(of: viewModel.tab) { _, newTab in
             viewModel.analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.tabSelected(newTab.rawValue).id,
@@ -42,18 +48,22 @@ extension MainView {
 
     @ViewBuilder
     func tabLabel(for tab: AppTabs) -> some View {
+        // An empty title instead of an icon-only label style, which the tab bar ignores after it is on screen.
+        // A vertical bar never shows titles, but needs them to know that it can when it moves to the bottom.
+        let title = viewModel.tabBarPreferences.showsOnlyIcons && !isTabBarVertical ? "" : tab.rawValue
+
         if tab == .search,
            let image = UIImage(
                systemName: tab.icon,
                withConfiguration: UIImage.SymbolConfiguration(weight: .heavy)
            ) {
             Label {
-                Text(tab.rawValue)
+                Text(title)
             } icon: {
                 Image(uiImage: image)
             }
         } else {
-            Label(tab.rawValue, systemImage: tab.icon)
+            Label(title, systemImage: tab.icon)
         }
     }
 

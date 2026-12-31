@@ -1,5 +1,6 @@
 import MacMagazineLibrary
 import MacMagazineUILibrary
+import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
@@ -19,12 +20,14 @@ struct MainView: View {
     @Environment(\.theme) var theme: ThemeColor
     @Environment(\.macWindowState) private var macWindowState
     @Environment(MainViewModel.self) var viewModel
+    @Environment(PodcastPlayerManager.self) var podcastPlayerManager
 
     @Environment(\.menuTarget) private var menuTarget
 
     @FocusState var isSidebarSearchFocused: Bool
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
+    @State var isTabBarVertical = false
     @State private var currentlayout: LayoutType = .tabbar
 
     var body: some View {
@@ -179,5 +182,6 @@ struct MainView: View {
         .environment(\.theme, ThemeColor())
         .environment(viewModel)
         .environment(viewModel.offersBadge)
+        .environment(viewModel.tabBarPreferences)
 }
 #endif

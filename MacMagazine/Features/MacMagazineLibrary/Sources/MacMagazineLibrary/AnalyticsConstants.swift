@@ -181,6 +181,7 @@ public enum AnalyticsConstants {
         case allLines(String)
         case rememberFilter(String)
         case offersBadge(String)
+        case tabBarOnlyIcons(String)
 
         // MARK: Settings - Push Notifications
         case pushNotifications(String)
@@ -287,6 +288,7 @@ public enum AnalyticsConstants {
             case let .allLines(value): "show_all_title_lines \(value)"
             case let .rememberFilter(value): "remember_lastused_filter \(value)"
             case let .offersBadge(value): "show_offers_badge \(value)"
+            case let .tabBarOnlyIcons(value): "tab_bar_only_icons \(value)"
 
             // Settings - Push Notifications
             case let .pushNotifications(value): "push_notifications \(value)"

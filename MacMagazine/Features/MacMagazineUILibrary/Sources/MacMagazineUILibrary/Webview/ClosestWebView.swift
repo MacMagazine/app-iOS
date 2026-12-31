@@ -14,7 +14,7 @@ extension UIView {
         return nil
     }
 
-    private func firstDescendant<T: UIView>(ofType type: T.Type) -> T? {
+    func firstDescendant<T: UIView>(ofType type: T.Type) -> T? {
         for subview in subviews {
             if let match = subview as? T ?? subview.firstDescendant(ofType: type) {
                 return match

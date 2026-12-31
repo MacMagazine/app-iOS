@@ -165,6 +165,7 @@ struct SettingsWindowView: View {
         .environment(viewModel.pushNotification)
         .environment(viewModel.settingsViewModel)
         .environment(viewModel.offersBadge)
+        .environment(viewModel.tabBarPreferences)
         .environment(viewModel.sessionState)
         .environment(\.theme, viewModel.theme)
         .environment(\.removeAds, viewModel.settingsViewModel.removeAds)
