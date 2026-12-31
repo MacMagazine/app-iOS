@@ -17,14 +17,12 @@ public extension CardDensity {
         }
     }
 
-    func titleFont(style: CardStyle?, isHeader: Bool = false) -> Font {
-        guard let style,
-              style == .highlight else {
-            return titleFont
-        }
+    /// - Parameter isHeader: Whether the card is in the carousel at the top of the news, the only one with a larger title.
+    func titleFont(isHeader: Bool) -> Font {
+        guard isHeader else { return titleFont }
         return switch self {
-        case .compact: isHeader ? .title3 : .headline
-        case .regular, .spacious: isHeader ? .title2 : .title3
+        case .compact: .title3
+        case .regular, .spacious: .title2
         }
     }
 

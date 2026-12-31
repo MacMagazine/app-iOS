@@ -163,8 +163,8 @@ private extension GlassCardView {
     var titleRow: some View {
         let style = data.type.categories.mostRelevant.style
         Text(data.title)
-            .font(density.titleFont(style: style, isHeader: data.type.style == .header).contentScaled)
-            .fontWeight(style == .highlight ? .bold : .regular)
+            .font(density.titleFont(isHeader: data.type.style == .header).contentScaled)
+            .fontWeight(.bold)
             .multilineTextAlignment(.leading)
             .if(data.titleLines > 0) { view in
                 // The highlight card grows at accessibility sizes, so its title can use the extra room.

@@ -44,8 +44,7 @@ struct CardDensityTests {
 
         for (density, expected) in cases {
             #expect(density.titleFont == expected)
-            #expect(density.titleFont(style: nil) == expected)
-            #expect(density.titleFont(style: .glass) == expected)
+            #expect(density.titleFont(isHeader: false) == expected)
         }
     }
 
@@ -60,15 +59,12 @@ struct CardDensityTests {
         }
     }
 
-    @Test("Should use the highlight title font, larger for headers")
-    func highlightFont() {
-        let regular: [CardDensity] = [.regular, .spacious]
+    @Test("Should use a larger title font for headers")
+    func headerFont() {
+        let cases: [(CardDensity, Font)] = [(.compact, .title3), (.regular, .title2), (.spacious, .title2)]
 
-        #expect(CardDensity.compact.titleFont(style: .highlight) == .headline)
-        #expect(CardDensity.compact.titleFont(style: .highlight, isHeader: true) == .title3)
-        for density in regular {
-            #expect(density.titleFont(style: .highlight) == .title3)
-            #expect(density.titleFont(style: .highlight, isHeader: true) == .title2)
+        for (density, expected) in cases {
+            #expect(density.titleFont(isHeader: true) == expected)
         }
     }
 }
