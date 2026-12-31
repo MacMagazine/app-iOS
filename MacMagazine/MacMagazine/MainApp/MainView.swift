@@ -27,6 +27,7 @@ struct MainView: View {
     @FocusState var isSidebarSearchFocused: Bool
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
+    @State var isTabBarVertical = false
     @State private var currentlayout: LayoutType = .tabbar
 
     var body: some View {
