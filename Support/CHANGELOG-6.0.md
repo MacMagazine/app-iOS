@@ -45,6 +45,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 - 🆕 Opção "Apenas ícones" em Ajustes > Aparência: esconde as legendas das abas e faz a barra encolher um pouco enquanto a tela rola para baixo. Vem desligada.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
 - ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
+- ✨ Títulos de destaques, vídeos e podcasts com o mesmo tamanho e em negrito, também na Busca. Só o carrossel do topo de Notícias tem letra maior.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.
 - ✨ O ícone de compartilhar agora parece centralizado dentro do círculo.
 - ✨ Sobre imagens quase pretas, o botão de três pontinhos fica com vidro escuro e pontinhos brancos, para não sumir.
