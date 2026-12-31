@@ -1,5 +1,4 @@
 import Foundation
-import LoggerLibrary
 
 public extension PushNotification {
     @discardableResult
@@ -54,7 +53,7 @@ public extension PushNotification {
         encoder.keyEncodingStrategy = .convertToSnakeCase
         guard let postData = try? encoder.encode(payload) else { return false }
 
-        let logger = Logger(category: "MacMagazineV5MMPush")
+        let logger = AppLogger(category: "MacMagazineV5MMPush")
         logger.debug(String(data: postData, encoding: .utf8) ?? "")
 
         do {

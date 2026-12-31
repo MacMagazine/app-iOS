@@ -1,5 +1,4 @@
 import AnalyticsLibrary
-import LoggerLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import OnboardingLibrary
@@ -130,7 +129,7 @@ private extension SceneView {
     func openPendingNotification() {
         guard let value = pushNotification.pendingNotificationURL else { return }
         pushNotification.pendingNotificationURL = nil
-        viewModel.logger?.debug("pendingNotificationURL: \(value)")
+        viewModel.logger.debug("pendingNotificationURL: \(value)")
         if let url = URL(string: value) {
             viewModel.openDeepLink(url, source: "push")
         }

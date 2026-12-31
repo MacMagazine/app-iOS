@@ -1,4 +1,3 @@
-import LoggerLibrary
 import Observation
 import UserNotifications
 
@@ -16,12 +15,7 @@ public class PushNotification: NSObject, @unchecked Sendable {
     public var pendingNotificationURL: String?
     public var shouldReloadContent = false
 
-    let logger: LoggerProtocol
-
-    public override init() {
-        self.logger = Logger(category: "MacMagazineV5")
-        super.init()
-    }
+    let logger = AppLogger(category: "MacMagazineV5")
 
     public static var authorizationStatus: PushPermissionStatus {
         get async {

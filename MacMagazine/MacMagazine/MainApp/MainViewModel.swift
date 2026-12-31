@@ -1,6 +1,5 @@
 import AnalyticsLibrary
 import FeedLibrary
-import LoggerLibrary
 import MacMagazineLibrary
 import NewsLibrary
 import OnboardingLibrary
@@ -43,7 +42,7 @@ class MainViewModel {
     let theme = ThemeColor()
     let videoCatalog = VideoCatalog()
     let videoPlayer: VideoPlayer
-    let logger: LoggerProtocol?
+    let logger = AppLogger(category: "MacMagazineV5")
 
     @ObservationIgnored
     private lazy var _searchViewModel = SearchViewModel(storage: storage, videoCatalog: videoCatalog)
@@ -58,12 +57,9 @@ class MainViewModel {
 
     init(
         pushNotification: PushNotification,
-        logger: LoggerProtocol? = nil,
         inMemory: Bool = false
     ) {
         self.pushNotification = pushNotification
-
-        self.logger = logger ?? Logger(category: "MacMagazineV5")
 
         self.models = [
             FeedDB.self,

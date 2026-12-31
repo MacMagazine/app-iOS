@@ -1,11 +1,10 @@
 import FirebaseCore
-import LoggerLibrary
 import MacMagazineLibrary
 import UIKit
 
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     let pushNotification = PushNotification.shared
-    private var logger: LoggerProtocol = Logger(category: "MacMagazineV5")
+    private let logger = AppLogger(category: "MacMagazineV5")
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {

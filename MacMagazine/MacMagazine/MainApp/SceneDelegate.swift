@@ -1,5 +1,4 @@
 import FeedLibrary
-import LoggerLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI

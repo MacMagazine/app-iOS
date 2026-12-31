@@ -1,6 +1,6 @@
 import Foundation
 
-/// Access to the app log written by the shared `Logger` in the Documents directory.
+/// Access to the app log written by `AppLogger` in the Documents directory.
 ///
 /// The logger appends forever, so the file is trimmed at launch to keep only its most recent part.
 public enum LogFile {
@@ -10,6 +10,18 @@ public enum LogFile {
 
     public static var directory: URL? {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+    }
+
+    /// Adds an entry at the end of the log, creating the file when needed.
+    ///
+    /// Entries come from any thread: in append mode the system keeps each one whole.
+    static func append(_ entry: String, named name: String = name, in directory: URL) {
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let path = directory.appendingPathComponent(name).path
+        let descriptor = open(path, O_WRONLY | O_APPEND | O_CREAT, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH)
+        guard descriptor >= 0 else { return }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        try? handle.write(contentsOf: Data((entry + "\n").utf8))
     }
 
     /// Returns the end of the log as text, never starting in the middle of a line.

@@ -1,6 +1,5 @@
 import AnalyticsLibrary
 import FeedLibrary
-import LoggerLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SettingsLibrary
@@ -39,7 +38,7 @@ public struct NewsView<Filter: View>: View {
     @Query private var allNews: [FeedDB]
 
     private let filters: Filter
-    private let logger = Logger(category: "MacMagazineV5")
+    private let logger = AppLogger(category: "MacMagazineV5")
 
     // MARK: - Initialization
 

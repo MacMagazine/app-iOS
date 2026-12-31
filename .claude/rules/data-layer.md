@@ -117,7 +117,6 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 | Product | Purpose |
 |---------|---------|
 | `Analytics` | Event tracking (screen views, button taps) |
-| `Logger` | Structured logging |
 | `Network` | HTTP networking (async/await) |
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
 | `UIComponents` | Shared UI, `Themeable` protocol |
