@@ -4,7 +4,6 @@ import Foundation
 import StorageLibrary
 import SwiftData
 import Testing
-import YouTubeLibrary
 
 @Suite("LocalSearchService Tests")
 @MainActor
@@ -27,18 +26,16 @@ struct LocalSearchServiceTests {
         #expect(results.allSatisfy { $0.type == .news })
     }
 
-    @Test("Should match podcasts by title or subtitle and videos by title only")
-    func matchesPodcastsAndVideos() {
+    @Test("Should match podcasts by title or subtitle")
+    func matchesPodcasts() {
         let storage = makeStorage()
         storage.context.insert(PodcastDB(postId: "pod-title", title: "iPhone no Ar"))
         storage.context.insert(PodcastDB(postId: "pod-sub", title: "Episodio", subtitle: "sobre iPhone"))
         storage.context.insert(PodcastDB(postId: "pod-none", title: "Mac"))
-        storage.context.insert(makeVideo(id: "vid-title", title: "iPhone review"))
-        storage.context.insert(makeVideo(id: "vid-none", title: "Mac review"))
 
         let results = service.search(intent: makeIntent("iphone"), context: storage.context)
 
-        #expect(Set(results.map(\.id)) == ["pod-title", "pod-sub", "vid-title"])
+        #expect(Set(results.map(\.id)) == ["pod-title", "pod-sub"])
     }
 
     @Test("An episode stored as news and as podcast appears only once, as a podcast")
@@ -73,14 +70,12 @@ struct LocalSearchServiceTests {
 
     @Test("Should search only the requested content types", arguments: [
         (ContentType.news, SearchResultType.news),
-        (ContentType.podcast, SearchResultType.podcast),
-        (ContentType.video, SearchResultType.video)
+        (ContentType.podcast, SearchResultType.podcast)
     ])
     func filtersByContentType(requested: ContentType, expected: SearchResultType) {
         let storage = makeStorage()
         storage.context.insert(FeedDB(postId: "n", title: "iPhone"))
         storage.context.insert(PodcastDB(postId: "p", title: "iPhone"))
-        storage.context.insert(makeVideo(id: "v", title: "iPhone"))
 
         let results = service.search(intent: makeIntent("iphone", contentTypes: [requested]), context: storage.context)
 
@@ -93,11 +88,10 @@ struct LocalSearchServiceTests {
         let storage = makeStorage()
         storage.context.insert(FeedDB(postId: "n", title: "iPhone"))
         storage.context.insert(PodcastDB(postId: "p", title: "iPhone"))
-        storage.context.insert(makeVideo(id: "v", title: "iPhone"))
 
         let results = service.search(intent: makeIntent("iphone"), context: storage.context)
 
-        #expect(Set(results.map(\.type)) == [.news, .podcast, .video])
+        #expect(Set(results.map(\.type)) == [.news, .podcast])
     }
 
     // MARK: - Sorting
@@ -132,7 +126,7 @@ struct LocalSearchServiceTests {
 
 @MainActor
 private func makeStorage() -> Database {
-    Database(models: [FeedDB.self, PodcastDB.self, VideoDB.self], inMemory: true)
+    Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
 }
 
 private func makeIntent(
@@ -148,19 +142,5 @@ private func makeIntent(
         sortPreference: sort,
         contentTypes: contentTypes,
         remoteSearchTerm: query
-    )
-}
-
-private func makeVideo(id: String, title: String) -> VideoDB {
-    VideoDB(
-        artworkURL: "",
-        current: 0,
-        duration: "01:00",
-        favorite: false,
-        likes: "0",
-        pubDate: "2021-02-17T20:45:21Z",
-        title: title,
-        videoId: id,
-        views: "0"
     )
 }

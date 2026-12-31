@@ -4,19 +4,45 @@ import StorageLibrary
 import SwiftData
 import Testing
 @testable import VideosLibrary
-import YouTubeLibrary
 
 @Suite("VideoDB Extensions Tests")
 @MainActor
 struct VideoDBExtensionsTests {
 
+    // MARK: - Schema
+
+    /// These names are the ones of the records on devices and in iCloud since version 5.
+    @Test("Should keep the names used up to version 5.1.4, or the favorites are lost")
+    func schema() throws {
+        let entity = try #require(Schema([VideoDB.self]).entities.first)
+
+        #expect(entity.name == "VideoDB")
+        #expect(entity.attributes.map(\.name).sorted() == [
+            "artworkURL", "current", "duration", "favorite", "likes",
+            "modifiedAt", "pubDate", "title", "videoId", "views"
+        ])
+    }
+
+    @Test("Should turn a video into a record and back")
+    func roundTrip() {
+        let video = makeVideo(id: "abc", title: "A", duration: "04:46", views: 1_234, likes: 56)
+
+        let record = VideoDB(video, modifiedAt: Date())
+
+        #expect(record.pubDate == "2020-09-13T12:26:40Z")
+        #expect(record.views == "1234")
+        #expect(!record.favorite)
+        #expect(record.current == 0)
+        #expect(record.video == video)
+    }
+
     // MARK: - toCardContent
 
     @Test("Should build video card content with formatted stats and share URL")
     func toCardContentMapsFields() {
-        let video = makeVideo(videoId: "abc123", views: "1234567", likes: "8900", duration: "04:46")
+        let video = makeVideo(id: "abc123", duration: "04:46", views: 1_234_567, likes: 8_900)
 
-        let content = video.toCardContent(using: nil, analytics: nil)
+        let content = video.toCardContent(record: nil, using: nil, analytics: nil)
 
         guard case let .video(views, likes, duration) = content.type else {
             Issue.record("Expected .video content type")
@@ -26,51 +52,29 @@ struct VideoDBExtensionsTests {
         #expect(likes == (8_900).formatted(.number))
         #expect(duration == "04:46")
         #expect(content.title == video.title)
+        #expect(content.pubDate == video.pubDate)
         #expect(content.artworkUrl == video.artworkURL)
         #expect(content.urlToShare == "https://www.youtube.com/watch?v=abc123")
         #expect(content.favorite == false)
+        #expect(content.playbackProgress == nil)
     }
 
-    @Test("Should fall back to zero when views or likes are not numeric")
-    func toCardContentNonNumericStats() {
-        let video = makeVideo(views: "n/a", likes: "")
+    @Test("Should favorite the video from its card")
+    func favoriteAction() throws {
+        let context = makeContext()
+        let video = makeVideo(id: "a")
 
-        let content = video.toCardContent(using: nil, analytics: nil)
+        video.toCardContent(record: nil, using: context, analytics: nil).favoriteAction()
 
-        guard case let .video(views, likes, _) = content.type else {
-            Issue.record("Expected .video content type")
-            return
-        }
-        #expect(views == (0).formatted(.number))
-        #expect(likes == (0).formatted(.number))
-    }
-
-    @Test("Should toggle favorite and bump modifiedAt when favoriteAction runs")
-    func favoriteActionTogglesFavorite() {
-        let storage = Database(models: [VideoDB.self], inMemory: true)
-        let past = Date(timeIntervalSince1970: 1_000)
-        let video = makeVideo(modifiedAt: past)
-        storage.context.insert(video)
-
-        video.toCardContent(using: storage.context, analytics: nil).favoriteAction()
-
-        #expect(video.favorite == true)
-        #expect(video.modifiedAt > past)
-    }
-
-    @Test("Should leave the video untouched when favoriteAction has no context")
-    func favoriteActionWithoutContext() {
-        let video = makeVideo()
-
-        video.toCardContent(using: nil, analytics: nil).favoriteAction()
-
-        #expect(video.favorite == false)
+        let record = try #require(SavedVideos(context: context).record(of: "a"))
+        #expect(video.toCardContent(record: record, using: context, analytics: nil).favorite)
     }
 
     @Test("Should give the card the playback progress")
     func toCardContentProgress() {
-        #expect(makeVideo().toCardContent(using: nil, analytics: nil).playbackProgress == nil)
-        #expect(makeVideo(current: 30).toCardContent(using: nil, analytics: nil).playbackProgress?.fraction == 0.5)
+        let content = makeVideo().toCardContent(record: makeRecord(current: 30), using: nil, analytics: nil)
+
+        #expect(content.playbackProgress?.fraction == 0.5)
     }
 
     // MARK: - deleteNonFavorites
@@ -78,9 +82,9 @@ struct VideoDBExtensionsTests {
     @Test("Should delete only non-favorite videos")
     func deleteNonFavoritesKeepsFavorites() throws {
         let storage = Database(models: [VideoDB.self], inMemory: true)
-        storage.context.insert(makeVideo(videoId: "keep", favorite: true))
-        storage.context.insert(makeVideo(videoId: "drop1"))
-        storage.context.insert(makeVideo(videoId: "drop2"))
+        storage.context.insert(makeRecord(videoId: "keep", favorite: true))
+        storage.context.insert(makeRecord(videoId: "drop1"))
+        storage.context.insert(makeRecord(videoId: "drop2"))
         try storage.context.save()
 
         VideoDB.deleteNonFavorites(using: storage.context)
@@ -100,8 +104,8 @@ struct VideoDBExtensionsTests {
     func clearFavoritesKeepsVideos() throws {
         let storage = Database(models: [VideoDB.self], inMemory: true)
         let past = Date(timeIntervalSince1970: 1_000)
-        let listed = makeVideo(videoId: "listed", favorite: true, modifiedAt: past)
-        let other = makeVideo(videoId: "other", favorite: true, modifiedAt: past)
+        let listed = makeRecord(videoId: "listed", favorite: true, modifiedAt: past)
+        let other = makeRecord(videoId: "other", favorite: true, modifiedAt: past)
         [listed, other].forEach { storage.context.insert($0) }
 
         VideoDB.clearFavorites(in: [listed], using: storage.context)
@@ -118,10 +122,10 @@ struct VideoDBExtensionsTests {
     @Test("Should keep only the most recently modified record per videoId")
     func deduplicateKeepsNewest() throws {
         let storage = Database(models: [VideoDB.self], inMemory: true)
-        let old = makeVideo(videoId: "dup", title: "old", modifiedAt: Date(timeIntervalSince1970: 100))
-        let newest = makeVideo(videoId: "dup", title: "newest", modifiedAt: Date(timeIntervalSince1970: 300))
-        let middle = makeVideo(videoId: "dup", title: "middle", modifiedAt: Date(timeIntervalSince1970: 200))
-        let unique = makeVideo(videoId: "solo", title: "solo")
+        let old = makeRecord(videoId: "dup", title: "old", modifiedAt: Date(timeIntervalSince1970: 100))
+        let newest = makeRecord(videoId: "dup", title: "newest", modifiedAt: Date(timeIntervalSince1970: 300))
+        let middle = makeRecord(videoId: "dup", title: "middle", modifiedAt: Date(timeIntervalSince1970: 200))
+        let unique = makeRecord(videoId: "solo", title: "solo")
         [old, newest, middle, unique].forEach { storage.context.insert($0) }
         try storage.context.save()
 
@@ -135,10 +139,10 @@ struct VideoDBExtensionsTests {
     @Test("Should keep the playback position saved only in an older duplicate")
     func deduplicateKeepsProgress() throws {
         let storage = Database(models: [VideoDB.self], inMemory: true)
-        storage.context.insert(makeVideo(videoId: "dup", current: 42, modifiedAt: Date(timeIntervalSince1970: 100)))
-        storage.context.insert(makeVideo(videoId: "dup", modifiedAt: Date(timeIntervalSince1970: 200)))
-        storage.context.insert(makeVideo(videoId: "both", current: 42, modifiedAt: Date(timeIntervalSince1970: 100)))
-        storage.context.insert(makeVideo(videoId: "both", current: 7, modifiedAt: Date(timeIntervalSince1970: 200)))
+        storage.context.insert(makeRecord(videoId: "dup", current: 42, modifiedAt: Date(timeIntervalSince1970: 100)))
+        storage.context.insert(makeRecord(videoId: "dup", modifiedAt: Date(timeIntervalSince1970: 200)))
+        storage.context.insert(makeRecord(videoId: "both", current: 42, modifiedAt: Date(timeIntervalSince1970: 100)))
+        storage.context.insert(makeRecord(videoId: "both", current: 7, modifiedAt: Date(timeIntervalSince1970: 200)))
         try storage.context.save()
 
         VideoDB.deduplicate(using: storage.context)
@@ -152,8 +156,8 @@ struct VideoDBExtensionsTests {
     @Test("Should leave distinct videos alone when deduplicating")
     func deduplicateNoDuplicates() throws {
         let storage = Database(models: [VideoDB.self], inMemory: true)
-        storage.context.insert(makeVideo(videoId: "a"))
-        storage.context.insert(makeVideo(videoId: "b"))
+        storage.context.insert(makeRecord(videoId: "a"))
+        storage.context.insert(makeRecord(videoId: "b"))
         try storage.context.save()
 
         VideoDB.deduplicate(using: storage.context)
@@ -169,7 +173,7 @@ struct VideoDBExtensionsTests {
 
 // MARK: - Helpers
 
-private func makeVideo(
+private func makeRecord(
     videoId: String = "id",
     title: String = "Title",
     current: Double = 0,

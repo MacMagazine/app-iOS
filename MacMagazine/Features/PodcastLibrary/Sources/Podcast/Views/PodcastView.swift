@@ -64,9 +64,6 @@ public struct PodcastView: View {
                     sessionState.hasFetchedPodcasts = true
                 }
             }
-            .onChange(of: podcastPlayerManager.isPlaying) { _, value in
-                sessionState.isPlayingPodcasts = value
-            }
     }
 }
 extension PodcastView {

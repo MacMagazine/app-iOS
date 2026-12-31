@@ -87,6 +87,9 @@ struct SceneView: View {
                 }
             }
             .onAppear { menuTarget?.player = podcastPlayerManager }
+            .onChange(of: podcastPlayerManager.isPlaying) { _, isPlaying in
+                viewModel.sessionState.isPlayingPodcasts = isPlaying
+            }
             .task {
                 openPendingNotification()
                 shortcutManager.context = viewModel.storage.sharedModelContainer.mainContext
@@ -116,6 +119,8 @@ private extension SceneView {
             .environment(\.highlightPostRead, viewModel.settingsViewModel.highlightPostRead)
             .environment(\.linkedPosts, viewModel.linkedPosts)
             .environment(viewModel.sessionState)
+            .environment(viewModel.videoCatalog)
+            .environment(viewModel.videoPlayer)
             .environment(viewModel.offersBadge)
             .environment(viewModel.tabBarPreferences)
             .environmentObject(viewModel.analytics)

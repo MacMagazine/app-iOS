@@ -12,7 +12,7 @@ import UIKit
 @Observable
 public class PodcastPlayerManager {
     var currentPodcast: PodcastDB?
-    var isPlaying = false
+    public internal(set) var isPlaying = false
     var isFullscreen = false
     var currentTime: TimeInterval = 0
     var duration: TimeInterval = 0
@@ -46,14 +46,17 @@ public class PodcastPlayerManager {
 
     public func observeSessionState(_ sessionState: SessionState) {
         Task { @MainActor [weak self] in
+            var wasPlaying = false
             while !Task.isCancelled {
                 let isPlaying = withObservationTracking {
                     sessionState.isPlayingVideos
                 } onChange: {}
 
-                if isPlaying {
+                // Only when a video starts, so that a podcast played after it is not paused again.
+                if isPlaying, !wasPlaying {
                     self?.pause()
                 }
+                wasPlaying = isPlaying
 
                 try? await Task.sleep(for: .milliseconds(100))
             }

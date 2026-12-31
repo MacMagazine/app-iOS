@@ -10,13 +10,11 @@ struct SessionStateTests {
     func resetClearsFetchedFlags() {
         let sut = SessionState()
         sut.hasFetchedFeed = true
-        sut.hasFetchedVideos = true
         sut.hasFetchedPodcasts = true
 
         sut.resetFetchedContent()
 
         #expect(!sut.hasFetchedFeed)
-        #expect(!sut.hasFetchedVideos)
         #expect(!sut.hasFetchedPodcasts)
     }
 

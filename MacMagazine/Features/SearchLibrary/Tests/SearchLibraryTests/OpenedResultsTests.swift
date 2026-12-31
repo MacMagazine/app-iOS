@@ -4,6 +4,7 @@ import Foundation
 import StorageLibrary
 import SwiftData
 import Testing
+import VideosLibrary
 
 @Suite("Opened Results Tests")
 @MainActor
@@ -13,7 +14,7 @@ struct OpenedResultsTests {
     @Test("Should store a website result when it is opened")
     func storesRemoteResult() throws {
         let remote = FeedDB(postId: "1", title: "Remote")
-        let sut = SearchViewModel(storage: storage)
+        let sut = SearchViewModel(storage: storage, videoCatalog: VideoCatalog())
         sut.results = [remote.toSearchResult()]
 
         sut.storeOpenedResult(remote)
@@ -28,7 +29,7 @@ struct OpenedResultsTests {
         storage.sharedModelContainer.mainContext.insert(existing)
         let remote = FeedDB(postId: "1", title: "Remote")
         let other = FeedDB(postId: "2", title: "Other")
-        let sut = SearchViewModel(storage: storage)
+        let sut = SearchViewModel(storage: storage, videoCatalog: VideoCatalog())
         sut.results = [other.toSearchResult(), remote.toSearchResult(relevanceScore: 3)]
 
         sut.storeOpenedResult(remote)

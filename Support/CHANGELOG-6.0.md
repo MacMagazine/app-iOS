@@ -109,6 +109,7 @@ conexão.
 ## 5. Busca
 
 - 🆕 **Tendências da semana:** os cinco posts mais vistos entre os publicados nos últimos 7 dias.
+- 🆕 **Busca completa de vídeos:** encontra os vídeos de todo o canal, desde 2009, e não só os mais recentes (os cortes do podcast ficam de fora, como na lista). Em Tudo aparecem até 20 vídeos, e no filtro Vídeos, todos.
 - 🆕 **Filtros nos resultados:** Tudo, Posts, Vídeos e Podcasts. Posts e Podcasts fazem uma busca própria no site e encontram itens que não aparecem em Tudo.
 - ✨ O campo de busca fica sempre visível no topo, e o teclado só abre com um toque nele.
 - ✨ A aba já abre pronta, com o campo e as tendências no lugar, sem nada se mexer na tela.
@@ -119,6 +120,7 @@ conexão.
 - 🐞 Os vídeos abrem no primeiro toque e podem ser reabertos.
 - 🐞 Fim dos espaços vazios entre os resultados, no lugar de episódios do podcast que também eram destaque e de posts com vídeo.
 - 🐞 Tocar numa busca recente, ou em Buscar no teclado, começa a busca na hora, sem 2 segundos de espera.
+- 🐞 Resultados antigos igualmente relevantes aparecem do mais novo para o mais antigo, e não mais em ordem aleatória.
 - 🐞 Tocar o primeiro podcast a partir da Busca não derruba mais o app (iOS 26.1 ou superior).
 
 **Para testar:** ir direto à Busca ao abrir o app, procurar um episódio antigo e tocá-lo; abrir um
@@ -126,20 +128,23 @@ vídeo, fechar e abrir o mesmo de novo; trocar de filtro e apagar o texto, que v
 
 ## 6. Vídeos
 
+- ✨ A lista já traz os vídeos de todo o canal de uma vez e continua disponível sem conexão.
 - 🆕 Vídeos em até 4K, conforme a tela e a velocidade. O limite é 1080p quando o iOS marca a conexão como cara (o comum na rede celular) e 480p no Modo de Dados Reduzidos.
 - 🆕 Barra vermelha no card mostra até onde o vídeo foi visto. Um vídeo terminado recomeça do início.
 - 🆕 Opção "Ver no YouTube".
 - ✨ Legendas opcionais e desligadas por padrão, com controle no próprio player.
 - 🐞 Os vídeos abrem no primeiro toque, mesmo antes de o player terminar de carregar.
 - 🐞 Vídeos retomados do meio não abrem mais congelados.
+- 🐞 Um vídeo pausado, avançado e fechado é retomado do ponto novo, e não de onde foi pausado.
 - 🐞 O erro de rede não pisca mais na primeira vez que a lista carrega.
 - 🐞 Miniaturas trocadas no YouTube são atualizadas no app.
 - 🐞 Vídeos apagados ou tornados privados no YouTube saem do app, inclusive dos favoritos.
 - ✨ Visualizações, curtidas e duração mais bem agrupadas no card.
 
-**Problemas conhecidos:** desligar a legenda no meio do vídeo pode deixar a última frase na tela. Uma
-única vez, depois de tocar um podcast, um vídeo novo abriu pausado, com o áudio de outro ao fundo. Se
-o vídeo for pausado, avançado e fechado sem voltar a tocar, vale o ponto da pausa, e não o novo.
+**Problemas conhecidos:** desligar a legenda no meio do vídeo pode deixar a última frase na tela.
+No primeiro vídeo depois de instalar o app, a legenda pode aparecer mesmo desligada; reabrir resolve.
+Uma única vez, depois de tocar um podcast, um vídeo novo abriu pausado, com o áudio de outro ao fundo;
+a nova versão do player deve ter resolvido isso, a confirmar no iPhone.
 
 **Para testar:** vídeos em Mídias, na Busca e dentro de posts; Wi-Fi e rede celular; fechar um vídeo
 no meio e retomar.

@@ -5,7 +5,7 @@ import UIKit
 
 @Suite("Mac video player Tests")
 @MainActor
-struct MacVideoPlayerTests {
+final class MacVideoPlayerTests {
     private final class TitledWindow: UIWindow {
         var top: CGFloat = 0
         override var safeAreaInsets: UIEdgeInsets { UIEdgeInsets(top: top, left: 0, bottom: 0, right: 0) }
@@ -17,6 +17,11 @@ struct MacVideoPlayerTests {
 
     init() {
         player.addChild(controls)
+    }
+
+    // A layout still pending when the window goes away would crash the tests that run next.
+    isolated deinit {
+        window.subviews.forEach { $0.removeFromSuperview() }
     }
 
     @Test("The row of the window buttons should be taken from the video but not from the controls", arguments: [

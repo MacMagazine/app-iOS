@@ -10,12 +10,10 @@ import StorageLibrary
 import SwiftData
 import SwiftUI
 import VideosLibrary
-import YouTubeLibrary
 
 @MainActor
 @Observable
 class MainViewModel {
-    var videosViewModel: VideosViewModel
     var settingsViewModel: SettingsViewModel
     var tab: AppTabs {
         didSet {
@@ -43,10 +41,12 @@ class MainViewModel {
     let tabBarPreferences = TabBarPreferences()
     let storage: Database
     let theme = ThemeColor()
+    let videoCatalog = VideoCatalog()
+    let videoPlayer: VideoPlayer
     let logger: LoggerProtocol?
 
     @ObservationIgnored
-    private lazy var _searchViewModel = SearchViewModel(storage: storage)
+    private lazy var _searchViewModel = SearchViewModel(storage: storage, videoCatalog: videoCatalog)
     var searchViewModel: SearchViewModel { _searchViewModel }
 
     @ObservationIgnored
@@ -86,8 +86,7 @@ class MainViewModel {
         let settingsViewModel = SettingsViewModel(storage: self.storage, models: models)
         self.settingsViewModel = settingsViewModel
 
-        let videosViewModel = VideosViewModel(storage: self.storage)
-        self.videosViewModel = videosViewModel
+        self.videoPlayer = VideoPlayer(storage: self.storage, analytics: analytics)
 
         self.tab = settingsViewModel.tabs.first ?? .news
         self.social = settingsViewModel.social.first ?? .videos

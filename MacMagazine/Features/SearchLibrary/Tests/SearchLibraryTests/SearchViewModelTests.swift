@@ -69,8 +69,22 @@ private func makeResult(
         relevanceScore: 0,
         feedDB: nil,
         podcastDB: nil,
-        videoDB: nil
+        video: nil
     )
+}
+
+private final class MockVideoSearchService: VideoSearchServiceProtocol {
+    let results: [SearchResult]
+    private(set) var limits: [Int?] = []
+
+    init(results: [SearchResult]) {
+        self.results = results
+    }
+
+    func search(intent: QueryIntent, limit: Int?) async -> [SearchResult] {
+        limits.append(limit)
+        return Array(results.prefix(limit ?? results.count))
+    }
 }
 
 @Suite("SearchViewModel Tests")
@@ -254,7 +268,8 @@ struct SearchViewModelTests {
     // MARK: - Filters
 
     private func makeFilterableSearch(
-        local: [SearchResult] = []
+        local: [SearchResult] = [],
+        videos: MockVideoSearchService? = nil
     ) async throws -> (viewModel: SearchViewModel, remote: MockRemoteSearchService) {
         let remote = MockRemoteSearchService()
         remote.resultsByScope = [
@@ -266,7 +281,8 @@ struct SearchViewModelTests {
             storage: Database(models: [RecentSearchDB.self], inMemory: true),
             localSearch: MockLocalSearchService(resultsToReturn: local),
             remoteSearch: remote,
-            merger: SearchResultMerger()
+            merger: SearchResultMerger(),
+            videoSearch: videos
         )
         viewModel.searchText = "ipad"
         viewModel.performSearch(debounce: false)
@@ -308,17 +324,21 @@ struct SearchViewModelTests {
         #expect(viewModel.visibleResults.map(\.id) == ["podcast"])
     }
 
-    @Test("Videos are only searched on the device")
+    @Test("Everything shows some videos, and the filter shows all of them without asking the website")
     func videosFilter() async throws {
-        let video = makeResult(id: "video", type: .video)
-        let (viewModel, remote) = try await makeFilterableSearch(local: [video, makeResult(id: "stored post")])
+        let videos = MockVideoSearchService(results: (0..<30).map { makeResult(id: "video \($0)", type: .video) })
+        let (viewModel, remote) = try await makeFilterableSearch(local: [makeResult(id: "stored post")], videos: videos)
+        #expect(viewModel.visibleResults.count { $0.type == .video } == 20)
+        #expect(viewModel.visibleResults.count == 22)
 
         viewModel.filter = .videos
         viewModel.searchFiltered()
         try await waitForTask()
 
-        #expect(viewModel.visibleResults.map(\.id) == ["video"])
+        #expect(viewModel.visibleResults.count == 30)
+        #expect(viewModel.visibleResults.allSatisfy { $0.type == .video })
         #expect(viewModel.visibleStatus == .done)
+        #expect(videos.limits == [20, nil])
         #expect(remote.scopes == [.everything])
     }
 

@@ -7,21 +7,23 @@ import PodcastLibrary
 import SwiftData
 import SwiftUI
 import VideosLibrary
-import YouTubeLibrary
 
 struct SearchResultsList: View {
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var analytics: AnalyticsManager
 
+    @Query private var videoRecords: [VideoDB]
+
     let results: [SearchResult]
     let onSelectNews: (FeedDB) -> Void
     let onSelectPodcast: (PodcastDB) -> Void
-    @Binding var selectedVideo: VideoDB?
     let onSelectLink: (String) -> Void
 
     var body: some View {
+        let videoRecords = videoRecords.byVideoID
+
         ForEach(results) { result in
-            resultCard(for: result)
+            resultCard(for: result, videoRecords: videoRecords)
         }
     }
 }
@@ -31,14 +33,16 @@ struct SearchResultsList: View {
 private extension SearchResultsList {
 
     @ViewBuilder
-    func resultCard(for result: SearchResult) -> some View {
+    func resultCard(for result: SearchResult, videoRecords: [String: VideoDB]) -> some View {
         switch result.type {
         case .news:
             newsCard(for: result)
         case .podcast:
             podcastCard(for: result)
         case .video:
-            videoCard(for: result)
+            if let video = result.video {
+                AdaptiveVideoCard(video: video, record: videoRecords[video.id], screen: .search)
+            }
         }
     }
 }
@@ -79,25 +83,6 @@ private extension SearchResultsList {
             ) {
                 onSelectPodcast(podcastDB)
             }
-        }
-    }
-
-    @ViewBuilder
-    func videoCard(for result: SearchResult) -> some View {
-        if let videoDB = result.videoDB {
-            let card = AdaptiveVideoCard(
-                context: modelContext,
-                analytics: analytics
-            )
-
-            VideoItemView(card: card,
-                          video: videoDB,
-                          selectedVideo: $selectedVideo)
-            .cardAccessibility(
-                data: videoDB,
-                labels: card.accessibilityLabels,
-                buttons: card.accessibilityButtons
-            )
         }
     }
 }

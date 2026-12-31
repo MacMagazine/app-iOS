@@ -5,7 +5,6 @@ import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
-import VideosLibrary
 
 extension MainView {
 
@@ -17,7 +16,7 @@ extension MainView {
             ForEach(viewModel.settingsViewModel.tabs, id: \.self) { tab in
                 Tab(value: tab, role: .none) {
                     if tab == .search {
-                        SearchView(api: viewModel.videosViewModel.searchYouTube)
+                        SearchView()
                     } else {
                         NavigationStack {
                             contentView(for: tab)
@@ -74,7 +73,7 @@ extension MainView {
         case .offers: OffersView()
         case .social: SocialView()
         case .settings: SettingsView()
-        case .search: SearchView(api: viewModel.videosViewModel.searchYouTube)
+        case .search: SearchView()
         case .live:
             MMWebView(
                 url: "https://macmagazine.com.br/live",

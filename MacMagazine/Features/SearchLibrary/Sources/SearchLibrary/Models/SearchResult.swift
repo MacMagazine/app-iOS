@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import YouTubeLibrary
+import VideosLibrary
 
 enum SearchResultType: Sendable {
     case news
@@ -15,7 +15,7 @@ struct SearchResult: Identifiable {
     var relevanceScore: Double
     let feedDB: FeedDB?
     let podcastDB: PodcastDB?
-    let videoDB: VideoDB?
+    let video: Video?
 
     init(
         id: String,
@@ -24,7 +24,7 @@ struct SearchResult: Identifiable {
         relevanceScore: Double,
         feedDB: FeedDB? = nil,
         podcastDB: PodcastDB? = nil,
-        videoDB: VideoDB? = nil
+        video: Video? = nil
     ) {
         self.id = id
         self.type = type
@@ -32,7 +32,7 @@ struct SearchResult: Identifiable {
         self.relevanceScore = relevanceScore
         self.feedDB = feedDB
         self.podcastDB = podcastDB
-        self.videoDB = videoDB
+        self.video = video
     }
 }
 
@@ -60,14 +60,14 @@ extension PodcastDB {
     }
 }
 
-extension VideoDB {
+extension Video {
     func toSearchResult(relevanceScore: Double = 0) -> SearchResult {
         SearchResult(
-            id: videoId,
+            id: id,
             type: .video,
-            pubDate: pubDate.toDate(),
+            pubDate: pubDate,
             relevanceScore: relevanceScore,
-            videoDB: self
+            video: self
         )
     }
 }

@@ -5,6 +5,7 @@ import SearchLibrary
 import SettingsLibrary
 import SwiftUI
 import UIComponentsLibrary
+import VideosLibrary
 
 struct MainView: View {
     private enum LayoutType: String {
@@ -36,6 +37,7 @@ struct MainView: View {
         content
             .tint(theme.tertiary.background.color)
             .id(currentlayout.rawValue)
+            .videoPlayer(viewModel.videoPlayer)
             .background {
                 OffersBadgeObserver(isShowingOffers: isShowingOffers)
             }
@@ -61,10 +63,6 @@ struct MainView: View {
 
             .onChange(of: currentSection, initial: true) { _, section in
                 menuTarget?.selectedSection = section
-            }
-
-            .onChange(of: playerSection) {
-                viewModel.sessionState.isPlayingVideos = false
             }
 
             .onChange(of: viewModel.openedPost) { _, value in
@@ -104,12 +102,6 @@ struct MainView: View {
 
     private var isSidebarOnScreen: Bool {
         currentlayout == .sidebar && isSidebarVisible
-    }
-
-    /// Leaving this section removes the screen that has the video player, which then never tells that
-    /// its video stopped, and podcasts are kept paused while a video is playing.
-    private var playerSection: String {
-        currentlayout == .sidebar ? id(for: navigationState.selectedItem) : viewModel.social.rawValue
     }
 
     private var currentSection: String {

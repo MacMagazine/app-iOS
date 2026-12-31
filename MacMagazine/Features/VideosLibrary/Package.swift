@@ -19,8 +19,6 @@ let package = Package(
 		.target(name: "VideosLibrary",
 				dependencies: ["MacMagazineLibrary", "MacMagazineUILibrary",
                                .product(name: "Storage", package: "Libraries"),
-                               .product(name: "Network", package: "Libraries"),
-							   .product(name: "YouTube", package: "Libraries"),
                                .product(name: "Analytics", package: "Libraries"),
                                .product(name: "Utilities", package: "Libraries"),
 							   .product(name: "UIComponents", package: "Libraries"),
