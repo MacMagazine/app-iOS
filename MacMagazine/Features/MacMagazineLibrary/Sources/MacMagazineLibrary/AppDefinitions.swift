@@ -1,4 +1,3 @@
-import AnalyticsLibrary
 import Foundation
 
 public enum AppTabs: String, CaseIterable, Codable, Equatable {

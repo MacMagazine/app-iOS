@@ -1,4 +1,4 @@
-import FirebaseCore
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import UIKit
 
@@ -11,7 +11,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         if let documents = LogFile.directory {
             LogFile.trim(in: documents)
         }
-        configureFirebaseIfAvailable()
+        AnalyticsService.configureFirebaseIfAvailable()
         pushNotification.configureDelegate()
 
         if let launchOptions {
@@ -38,25 +38,6 @@ extension AppDelegate {
         super.buildMenu(with: builder)
         guard ProcessInfo.processInfo.isiOSAppOnMac, builder.system == .main else { return }
         builder.remove(menu: .newItem)
-    }
-}
-
-// MARK: - Analytics -
-
-private extension AppDelegate {
-    func configureFirebaseIfAvailable() {
-        guard let plistPath = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist"),
-              FileManager.default.fileExists(atPath: plistPath) else {
-            return
-        }
-
-        if let plistDict = NSDictionary(contentsOfFile: plistPath),
-           let apiKey = plistDict["API_KEY"] as? String,
-           apiKey.contains("YOUR_API_KEY_HERE") {
-            return
-        }
-
-        FirebaseApp.configure()
     }
 }
 

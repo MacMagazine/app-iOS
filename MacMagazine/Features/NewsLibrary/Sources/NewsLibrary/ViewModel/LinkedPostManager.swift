@@ -1,6 +1,6 @@
-import AnalyticsLibrary
 import FeedLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import StorageLibrary

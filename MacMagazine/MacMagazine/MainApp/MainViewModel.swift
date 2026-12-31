@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import FeedLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import NewsLibrary
 import OnboardingLibrary
@@ -98,6 +98,7 @@ class MainViewModel {
 
 extension MainViewModel {
     func openDeepLink(_ url: URL, source: String = "widget") {
+        videoPlayer.uncoverApp()
         if tab != .news {
             tab = .news
         }

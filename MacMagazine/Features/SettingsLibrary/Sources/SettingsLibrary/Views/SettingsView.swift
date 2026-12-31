@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
@@ -63,7 +63,6 @@ private extension SettingsView {
         .contentMargins(.top, 20, for: .scrollContent)
         .trackScreen(
             "Ajustes",
-            previous: nil,
             analytics: analytics
         )
     }
@@ -85,7 +84,6 @@ private extension SettingsView {
             .environment(\.editMode, $editMode)
             .trackScreen(
                 "Ajustes > Posts",
-                previous: nil,
                 analytics: analytics
             )
 
@@ -110,7 +108,6 @@ private extension SettingsView {
             .environment(\.editMode, $editMode)
             .trackScreen(
                 "Ajustes > Aparência",
-                previous: nil,
                 analytics: analytics
             )
 
@@ -166,7 +163,7 @@ private struct ContentSheet: View {
                 page?.reload()
             }
         }
-        .trackScreen(title, previous: nil, analytics: analytics)
+        .trackScreen(title, analytics: analytics)
     }
 }
 
@@ -217,7 +214,7 @@ private struct PatronLoginSheet: View {
                 }
             }
         }
-        .trackScreen("Login para patrões", previous: nil, analytics: analytics)
+        .trackScreen("Login para patrões", analytics: analytics)
     }
 
     private func makeLoginPage() -> WebPage {

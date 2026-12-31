@@ -1,6 +1,6 @@
-import AnalyticsLibrary
 import FeedLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftData
@@ -10,6 +10,7 @@ public extension PodcastDB {
         PlaybackProgress(current: current, duration: duration)
     }
 
+    @MainActor
     func toCardContent(
         using context: ModelContext?,
         analytics: AnalyticsManager?,

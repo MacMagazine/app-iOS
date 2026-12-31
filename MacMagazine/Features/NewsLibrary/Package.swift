@@ -21,7 +21,7 @@ let package = Package(
 				dependencies: ["FeedLibrary", "MacMagazineLibrary", "MacMagazineUILibrary",
                                "SettingsLibrary",
                                .product(name: "Storage", package: "Libraries"),
-                               .product(name: "Analytics", package: "Libraries")]),
+                               .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary")]),
 		.testTarget(name: "NewsLibraryTests",
                     dependencies: ["NewsLibrary"],
                     resources: [.process("Resources")])

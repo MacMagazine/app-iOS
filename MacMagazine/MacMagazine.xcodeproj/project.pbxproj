@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9BF1A0013100000200000001 /* MacMagazineAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 9BF1A0013100000200000002 /* MacMagazineAnalytics */; };
 		9BF1A0013100000100000001 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 9BF1A0013100000100000002 /* Kingfisher */; };
 		88C8B2E72EF476E100044DE9 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BDD424E2EE9E82F00A9BD85 /* WidgetKit.framework */; };
 		88C8B2E82EF476E100044DE9 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9BDD42502EE9E82F00A9BD85 /* SwiftUI.framework */; };
@@ -233,6 +234,7 @@
 				9B817DA22ED0E5F7005E58E5 /* VideosLibrary in Frameworks */,
 				9B024FDC2EC2719700D66056 /* SettingsLibrary in Frameworks */,
 				9BCD94C62E9971C0007C44B6 /* MacMagazineLibrary in Frameworks */,
+				9BF1A0013100000200000001 /* MacMagazineAnalytics in Frameworks */,
 				9B740C772EFC36EE0058B514 /* NewsLibrary in Frameworks */,
 				9BA00001300000010000A001 /* SearchLibrary in Frameworks */,
 				9B1A43032EE0C14E00E56784 /* PodcastLibrary in Frameworks */,
@@ -375,6 +377,7 @@
 			name = MacMagazine;
 			packageProductDependencies = (
 				9BCD94C52E9971C0007C44B6 /* MacMagazineLibrary */,
+				9BF1A0013100000200000002 /* MacMagazineAnalytics */,
 				9B024FDB2EC2719700D66056 /* SettingsLibrary */,
 				9B817DA12ED0E5F7005E58E5 /* VideosLibrary */,
 				9B910BEA2EE09D1B00E96B4D /* FeedLibrary */,
@@ -1257,6 +1260,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 9BF1A0013100000100000003 /* XCRemoteSwiftPackageReference "Kingfisher" */;
 			productName = Kingfisher;
+		};
+		9BF1A0013100000200000002 /* MacMagazineAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MacMagazineAnalytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

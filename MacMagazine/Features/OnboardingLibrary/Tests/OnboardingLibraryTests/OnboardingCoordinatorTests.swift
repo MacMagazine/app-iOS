@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 @testable import OnboardingLibrary
 import Testing
@@ -190,6 +190,7 @@ struct OnboardingCoordinatorTests {
 }
 
 @Suite("OnboardingScreen Tests")
+@MainActor
 struct OnboardingScreenTests {
 
     @Test("All screens should be usable in Set")

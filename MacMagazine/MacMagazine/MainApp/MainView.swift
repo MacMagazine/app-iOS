@@ -121,6 +121,7 @@ struct MainView: View {
             withAnimation { splitViewVisibility = isSidebarVisible ? .detailOnly : .all }
         }
         menuTarget?.search = {
+            viewModel.videoPlayer.uncoverApp()
             guard currentlayout == .sidebar else {
                 viewModel.tab = .search
                 viewModel.searchViewModel.shouldFocusSearchField = true
@@ -132,6 +133,7 @@ struct MainView: View {
     }
 
     private func navigateFromMenu(to destination: any CaseIterable & Equatable) {
+        viewModel.videoPlayer.uncoverApp()
         process(destination)
         guard currentlayout == .tabbar else { return }
         switch destination {

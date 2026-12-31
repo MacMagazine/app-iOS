@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 
 public enum CardContentType {
@@ -74,8 +74,8 @@ public struct CardContent {
     public let favorite: Bool
     public let read: Bool
     public let playbackProgress: PlaybackProgress?
-    public let favoriteAction: () -> Void
-    public let readAction: (() -> Void)?
+    public let favoriteAction: @MainActor () -> Void
+    public let readAction: (@MainActor () -> Void)?
 
     /// The aspect ratio for the card thumbnail.
     /// When `nil`, the thumbnail fills its parent frame (useful for externally-sized cards like carousels).
@@ -94,8 +94,8 @@ public struct CardContent {
         read: Bool = false,
         playbackProgress: PlaybackProgress? = nil,
         aspectRatio: CGFloat? = 16 / 9,
-        favoriteAction: @escaping () -> Void,
-        readAction: (() -> Void)? = nil
+        favoriteAction: @escaping @MainActor () -> Void,
+        readAction: (@MainActor () -> Void)? = nil
     ) {
         self.type = type
         self.title = title

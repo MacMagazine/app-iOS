@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import PodcastLibrary
@@ -73,7 +73,6 @@ private extension SocialView {
             ).transition(.opacity)
                 .trackScreen(
                     viewModel.social.rawValue,
-                    previous: nil,
                     analytics: viewModel.analytics
                 )
         case .podcast:
@@ -84,14 +83,12 @@ private extension SocialView {
             ).transition(.opacity)
                 .trackScreen(
                     viewModel.social.rawValue,
-                    previous: nil,
                     analytics: viewModel.analytics
                 )
         case .instagram:
             MMWebView(url: "https://macmagazine.com.br/posts-instagram-app/", cacheKey: "macmagazine_instagram")
                 .trackScreen(
                     viewModel.social.rawValue,
-                    previous: nil,
                     analytics: viewModel.analytics
                 )
         }

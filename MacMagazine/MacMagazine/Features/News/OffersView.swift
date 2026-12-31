@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import NewsLibrary
@@ -54,7 +54,6 @@ struct OffersView: View {
         .favoritesFilterCommand(isOn: favorite, isAvailable: viewModel.offers == .posts) { toggleFavorites() }
         .trackScreen(
             AnalyticsConstants.Screen.offers.name,
-            previous: nil,
             analytics: viewModel.analytics
         )
     }

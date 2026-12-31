@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 @testable import OnboardingLibrary
 import Testing

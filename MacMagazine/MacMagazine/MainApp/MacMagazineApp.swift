@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import OnboardingLibrary
@@ -8,6 +8,7 @@ import SettingsLibrary
 import StorageLibrary
 import SwiftData
 import SwiftUI
+import VideosLibrary
 
 @main
 struct MacMagazineApp: App {
@@ -82,6 +83,7 @@ struct SceneView: View {
             }
             .onChange(of: shortcutManager.tab) { _, value in
                 if let value {
+                    viewModel.videoPlayer.uncoverApp()
                     viewModel.tab = value
                 }
             }
@@ -93,7 +95,7 @@ struct SceneView: View {
                 openPendingNotification()
                 shortcutManager.context = viewModel.storage.sharedModelContainer.mainContext
                 podcastPlayerManager.observeSessionState(viewModel.sessionState)
-                viewModel.analytics.track(.app(.open))
+                viewModel.analytics.track(.appOpen)
                 viewModel.analytics.track(.buttonTap(
                     buttonId: AnalyticsConstants.ButtonID.appLaunched.id,
                     screen: AnalyticsConstants.Screen.news.name

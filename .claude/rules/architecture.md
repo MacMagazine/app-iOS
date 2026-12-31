@@ -7,6 +7,7 @@ Local Swift packages under `MacMagazine/Features/`. Each feature is isolated wit
 ```
 MacMagazine (main app)
 ├── MacMagazineLibrary          # Core domain: models, enums, protocols, theme (0 deps)
+│   └── MacMagazineAnalytics    # Second product of the package: usage reports, wraps Firebase (app and features only)
 ├── MacMagazineUILibrary        # Shared UI: cards, lists, images, WebViews, PaginatedForEach
 ├── FeedLibrary                 # WordPress feed parsing, SwiftData models (FeedDB, PodcastDB)
 ├── NewsLibrary                 # News feature UI + ViewModel

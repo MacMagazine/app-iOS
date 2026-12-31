@@ -117,9 +117,15 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 
 | Product | Purpose |
 |---------|---------|
-| `Analytics` | Event tracking (screen views, button taps) |
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
 | `InApp` | StoreKit 2 / In-App Purchases |
+
+### Firebase (`https://github.com/firebase/firebase-ios-sdk`)
+
+Usage reports, only through `MacMagazineAnalytics`, a second product of the `MacMagazineLibrary` package. The app and the
+features import it; widgets, the notification extension and the watch must not, so that Firebase stays out of them.
+`AnalyticsEvent` holds the names and parameters the reports depend on: don't rename them. Tests pass their own
+`AnalyticsService`.
 
 ### Kingfisher (`https://github.com/onevcat/Kingfisher.git`)
 

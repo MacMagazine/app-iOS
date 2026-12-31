@@ -1,4 +1,3 @@
-import AnalyticsLibrary
 import Foundation
 @testable import MacMagazineLibrary
 import Testing

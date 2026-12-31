@@ -260,11 +260,42 @@ struct VideoPlayerTests {
         await startPlaying()
 
         page.onEvent?(.dismissed)
-        page.onEvent?(.presented)
+        page.onEvent?(.floating)
         await clock.finish(VideoPlayer.Limit.settling)
 
         #expect(sut.isPlaying)
         #expect(page.stops == 0)
+    }
+
+    @Test("Should close a video that covers the app when another screen needs it, keeping the position")
+    func uncoverApp() async {
+        await startPlaying()
+        page.position = position(40)
+
+        sut.uncoverApp()
+        await settle()
+
+        #expect(sut.video == nil)
+        #expect(!sut.isPlaying)
+        #expect(page.stops == 1)
+        #expect(savedPosition(of: video) == 40)
+    }
+
+    @Test("Should not close a video in picture in picture when another screen opens")
+    func uncoverAppInPictureInPicture() async {
+        await startPlaying()
+        page.onEvent?(.dismissed)
+        page.onEvent?(.floating)
+
+        sut.uncoverApp()
+        await settle()
+        #expect(sut.isPlaying)
+        #expect(page.stops == 0)
+
+        page.onEvent?(.presented)
+        sut.uncoverApp()
+        await settle()
+        #expect(page.stops == 1)
     }
 
     @Test("Should not close a new video when the picture in picture of the previous one goes away")
