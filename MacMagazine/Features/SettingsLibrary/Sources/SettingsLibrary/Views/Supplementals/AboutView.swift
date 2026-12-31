@@ -51,12 +51,12 @@ private extension AboutView {
         VStack(alignment: .leading, spacing: 4) {
             Text("Sobre")
                 .font(.headline)
-            Text("Versão \(Bundle.version ?? "")")
+            Text("Versão \(Utils.appVersion ?? "")")
                 .font(.subheadline)
         }
         .foregroundColor(theme.text.terciary.color)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Sobre. A versão do app é \(Bundle.version ?? "desconhecida").")
+        .accessibilityLabel("Sobre. A versão do app é \(Utils.appVersion ?? "desconhecida").")
     }
 
     @ViewBuilder

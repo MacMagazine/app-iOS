@@ -3,7 +3,6 @@ import MacMagazineLibrary
 import SwiftUI
 import UIComponentsLibrary
 import UIKit
-import UtilityLibrary
 import WidgetKit
 
 struct WidgetElementView: View {

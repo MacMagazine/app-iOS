@@ -44,3 +44,35 @@ struct DateExtensionsTests {
         #expect(text == (day == 19 ? "Hoje, 18:00" : "Ontem, 18:00"))
     }
 }
+
+@Suite("Date.toTimeAgoDisplay Tests")
+struct TimeAgoDisplayTests {
+    @Test("Old posts show the date, with the time when asked", arguments: [(true, "15/01/2026 08:05"), (false, "15/01/2026")])
+    func absolute(showTime: Bool, expected: String) throws {
+        let date = try Date("2026-01-15T11:05:00Z", strategy: .iso8601)
+
+        #expect(date.toAbsoluteDisplay(showTime: showTime) == expected)
+    }
+
+    @Test("The date is the one of the newsroom, even when it is already the next day in London")
+    func newsroomTimeZone() throws {
+        let date = try Date("2026-01-16T01:30:00Z", strategy: .iso8601)
+
+        #expect(date.toAbsoluteDisplay(showTime: true) == "15/01/2026 22:30")
+    }
+
+    @Test("Posts older than a week show the date instead of the elapsed time")
+    func olderThanAWeek() {
+        let date = Date(timeIntervalSinceNow: -9 * 86_400)
+
+        #expect(date.toTimeAgoDisplay(showTime: true) == date.toAbsoluteDisplay(showTime: true))
+        #expect(date.toTimeAgoDisplay(showTime: false) == date.toAbsoluteDisplay(showTime: false))
+    }
+
+    @Test("Recent posts show the elapsed time")
+    func recent() {
+        let text = Date(timeIntervalSinceNow: -2 * 3_600 - 60).toTimeAgoDisplay(showTime: true)
+
+        #expect(text == "há 2 horas")
+    }
+}

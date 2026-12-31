@@ -122,4 +122,3 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
 | `UIComponents` | Shared UI, `Themeable` protocol |
 | `InApp` | StoreKit 2 / In-App Purchases |
-| `Utilities` | Date formatting, obfuscation, helpers |

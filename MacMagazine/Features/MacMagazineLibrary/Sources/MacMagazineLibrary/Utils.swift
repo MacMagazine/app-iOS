@@ -37,6 +37,14 @@ public class Utils {
         return String(bytes: nullTerminatedMachine.map { UInt8(bitPattern: $0) }, encoding: .utf8) ?? "unknown"
     }
 
+    static public var appVersion: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    }
+
+    static var appBuild: String? {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+    }
+
     static var pushEnvironment: PushNotificationSubscribePayload.PushEnvironment {
         #if DEBUG
         .sandbox
