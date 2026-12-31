@@ -29,12 +29,23 @@ public extension Date {
         let components = calendar.dateComponents([.day], from: self, to: Date())
 
         guard let days = components.day, days <= 7 else {
-            return self.format(using: showTime ? .dateTime : .dateOnly)
+            return toAbsoluteDisplay(showTime: showTime)
         }
 
         let formatter = RelativeDateTimeFormatter()
         formatter.locale = Locale(identifier: "pt_BR")
         formatter.unitsStyle = .full
         return formatter.localizedString(for: self, relativeTo: Date())
+    }
+}
+
+extension Date {
+    /// "15/12/2026" or "15/12/2026 08:00", always in the time of the newsroom, the one shown on the site.
+    func toAbsoluteDisplay(showTime: Bool) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "pt_BR")
+        formatter.timeZone = TimeZone(identifier: "America/Sao_Paulo")
+        formatter.dateFormat = showTime ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy"
+        return formatter.string(from: self)
     }
 }

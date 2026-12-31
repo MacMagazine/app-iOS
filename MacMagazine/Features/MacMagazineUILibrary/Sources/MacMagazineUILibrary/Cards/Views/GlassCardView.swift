@@ -2,7 +2,6 @@ import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
 import UIComponentsLibrary
-import UtilityLibrary
 
 @MainActor
 public struct GlassCardView: View {

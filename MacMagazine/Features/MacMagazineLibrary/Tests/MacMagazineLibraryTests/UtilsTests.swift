@@ -22,4 +22,12 @@ struct UtilsTests {
         #expect(Utils.safariUserAgent.contains("Macintosh; Intel Mac OS X"))
         #expect(Utils.safariUserAgent.contains(/Version\/\d+\.\d+ Safari\/605\.1\.15$/))
     }
+
+    @Test("Version and build come from the running bundle")
+    func versionAndBuild() {
+        let info = Bundle.main.infoDictionary
+
+        #expect(Utils.appVersion == info?["CFBundleShortVersionString"] as? String)
+        #expect(Utils.appBuild == info?["CFBundleVersion"] as? String)
+    }
 }

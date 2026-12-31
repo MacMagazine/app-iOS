@@ -1,6 +1,5 @@
 import Foundation
 import LoggerLibrary
-import UtilityLibrary
 
 public extension PushNotification {
     @discardableResult
@@ -18,7 +17,7 @@ public extension PushNotification {
             token: tokenString,
             bundleId: bundleID,
             environment: Utils.pushEnvironment,
-            appVersion: Bundle.build,
+            appVersion: Utils.appBuild,
             osVersion: Utils.osVersion,
             deviceModel: deviceModel,
             language: Locale.preferredLanguages.first,

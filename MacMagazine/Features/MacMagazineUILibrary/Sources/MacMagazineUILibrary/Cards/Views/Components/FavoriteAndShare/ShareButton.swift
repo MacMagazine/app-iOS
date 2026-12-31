@@ -1,5 +1,4 @@
 import SwiftUI
-import UtilityLibrary
 
 /// Round glass share button shown on top of a card.
 public struct CardShareButton: View {
@@ -36,9 +35,12 @@ public struct ShareButton: View {
     }
 
     public var body: some View {
-        UtilityLibrary.ShareButton(title: title, url: url)
-            .font(.subheadline)
-            .tooltip("Compartilhar")
+        ShareLink(item: url, subject: Text(title)) {
+            Image(systemName: "square.and.arrow.up")
+        }
+        .accessibilityLabel("Compartilhar")
+        .font(.subheadline)
+        .tooltip("Compartilhar")
     }
 }
 

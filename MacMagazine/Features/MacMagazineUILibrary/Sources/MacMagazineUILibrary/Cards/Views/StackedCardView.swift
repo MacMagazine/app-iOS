@@ -1,7 +1,6 @@
 import MacMagazineLibrary
 import SwiftUI
 import UIComponentsLibrary
-import UtilityLibrary
 
 /// Video and podcast card for accessibility text sizes, when the title no longer fits over the artwork.
 public struct StackedCardView: View {

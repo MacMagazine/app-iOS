@@ -3,7 +3,6 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
 import UIComponentsLibrary
-import UtilityLibrary
 
 struct OfferFeedCard: View {
     enum CardMetrics {

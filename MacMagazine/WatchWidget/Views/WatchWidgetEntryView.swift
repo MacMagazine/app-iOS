@@ -1,7 +1,6 @@
 import FeedLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UtilityLibrary
 import WidgetKit
 
 struct WatchWidgetEntryView: View {

@@ -1,5 +1,5 @@
+import MacMagazineLibrary
 import SwiftUI
-import UtilityLibrary
 
 public enum CardLabel {
     case title

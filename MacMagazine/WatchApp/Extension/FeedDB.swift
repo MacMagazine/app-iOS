@@ -1,7 +1,6 @@
 import FeedLibrary
 import Foundation
 import MacMagazineLibrary
-import UtilityLibrary
 
 extension FeedDB {
     var linkURL: URL? {
