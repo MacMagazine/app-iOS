@@ -1,6 +1,6 @@
 @testable import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 import Testing
 
 @Suite("FeedEndpoint Tests")
@@ -47,7 +47,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts()
 
         // Then
-        #expect(endpoint.api == "/feed/")
+        #expect(endpoint.path == "/feed/")
         #expect(endpoint.host == "macmagazine.com.br")
     }
 
@@ -57,7 +57,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 2)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "paged" && $0.value == "2" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "paged" && $0.value == "2" })
     }
 
     @Test("posts should handle zero page number")
@@ -66,7 +66,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 0)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "paged" && $0.value == "0" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "paged" && $0.value == "0" })
     }
 
     @Test("posts should handle large page numbers")
@@ -75,7 +75,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 999)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "paged" && $0.value == "999" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "paged" && $0.value == "999" })
     }
 
     @Test("posts should include category query parameter")
@@ -87,7 +87,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(query: categoryQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "cat" && $0.value == "674" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "cat" && $0.value == "674" })
     }
 
     @Test("posts should include tag query parameter")
@@ -99,7 +99,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(query: tagQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "tag" && $0.value == "apple-tv-plus" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "tag" && $0.value == "apple-tv-plus" })
     }
 
     @Test("posts should include search query parameter")
@@ -111,7 +111,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(query: searchQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "s" && $0.value == "iPhone" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "s" && $0.value == "iPhone" })
     }
 
     @Test("A search is limited to its scope", arguments: [
@@ -120,7 +120,7 @@ struct FeedEndpointTests {
         (.podcasts, "101")
     ] as [(FeedSearchScope, String?)])
     func searchScope(scope: FeedSearchScope, category: String?) {
-        let items = Endpoint.search(term: "iPhone", scope: scope).queryItems ?? []
+        let items = Endpoint.search(term: "iPhone", scope: scope).queryItems
 
         #expect(items.first { $0.name == "s" }?.value == "iPhone")
         #expect(items.first { $0.name == "cat" }?.value == category)
@@ -135,9 +135,9 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 3, query: categoryQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "paged" && $0.value == "3" } == true)
-        #expect(endpoint.queryItems?.contains { $0.name == "cat" && $0.value == "101" } == true)
-        #expect(endpoint.queryItems?.count == 2)
+        #expect(endpoint.queryItems.contains { $0.name == "paged" && $0.value == "3" })
+        #expect(endpoint.queryItems.contains { $0.name == "cat" && $0.value == "101" })
+        #expect(endpoint.queryItems.count == 2)
     }
 
     @Test("posts should include both paged and tag parameters")
@@ -149,8 +149,8 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 5, query: tagQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "paged" && $0.value == "5" } == true)
-        #expect(endpoint.queryItems?.contains { $0.name == "tag" && $0.value == "review" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "paged" && $0.value == "5" })
+        #expect(endpoint.queryItems.contains { $0.name == "tag" && $0.value == "review" })
     }
 
     @Test("posts without query should only have paged parameter")
@@ -159,9 +159,9 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 1, query: nil)
 
         // Then
-        #expect(endpoint.queryItems?.count == 1)
-        #expect(endpoint.queryItems?.first?.name == "paged")
-        #expect(endpoint.queryItems?.first?.value == "1")
+        #expect(endpoint.queryItems.count == 1)
+        #expect(endpoint.queryItems.first?.name == "paged")
+        #expect(endpoint.queryItems.first?.value == "1")
     }
 
     @Test("posts should use correct custom host")
@@ -179,7 +179,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts()
 
         // Then
-        #expect(endpoint.api == APIDefinitions.feed)
+        #expect(endpoint.path == APIDefinitions.feed)
     }
 
     @Test("posts by permalink should query the publishing day with an empty search term")
@@ -189,8 +189,8 @@ struct FeedEndpointTests {
 
         let endpoint = Endpoint.posts(publishedWith: permalink, paged: 2)
 
-        let query = Dictionary(uniqueKeysWithValues: (endpoint.queryItems ?? []).map { ($0.name, $0.value) })
-        #expect(endpoint.api == "/feed/")
+        let query = Dictionary(uniqueKeysWithValues: endpoint.queryItems.map { ($0.name, $0.value) })
+        #expect(endpoint.path == "/feed/")
         #expect(query == ["paged": "2", "s": "", "year": "2020", "monthnum": "10", "day": "30"])
     }
 
@@ -205,9 +205,9 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 1, query: highlightsQuery)
 
         // Then
-        #expect(endpoint.api == "/feed/")
-        #expect(endpoint.queryItems?.contains { $0.name == "paged" && $0.value == "1" } == true)
-        #expect(endpoint.queryItems?.contains { $0.name == "cat" && $0.value == "674" } == true)
+        #expect(endpoint.path == "/feed/")
+        #expect(endpoint.queryItems.contains { $0.name == "paged" && $0.value == "1" })
+        #expect(endpoint.queryItems.contains { $0.name == "cat" && $0.value == "674" })
     }
 
     @Test("posts should create valid endpoint for podcast category")
@@ -219,7 +219,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 0, query: podcastQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "cat" && $0.value == "101" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "cat" && $0.value == "101" })
     }
 
     @Test("posts should create valid endpoint for YouTube category")
@@ -231,7 +231,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(paged: 2, query: youtubeQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "cat" && $0.value == "18" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "cat" && $0.value == "18" })
     }
 
     @Test("posts should create valid endpoint for Apple TV tag")
@@ -243,7 +243,7 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(query: appleTVQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "tag" && $0.value == "apple-tv-plus" } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "tag" && $0.value == "apple-tv-plus" })
     }
 
     @Test("posts should handle empty query values")
@@ -255,6 +255,6 @@ struct FeedEndpointTests {
         let endpoint = Endpoint.posts(query: emptyQuery)
 
         // Then
-        #expect(endpoint.queryItems?.contains { $0.name == "cat" && $0.value?.isEmpty ?? false } == true)
+        #expect(endpoint.queryItems.contains { $0.name == "cat" && $0.value?.isEmpty ?? false })
     }
 }

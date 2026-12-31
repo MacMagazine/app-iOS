@@ -1,14 +1,5 @@
-import Foundation
-import NetworkLibrary
-
-enum APIDefinitions {
-    static let mainDomain = "macmagazine.com.br"
-    static let mmlive = "/mmlive.json"
-}
+import MacMagazineLibrary
 
 extension Endpoint {
-    static func mmLive() -> Self {
-        Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
-                 api: APIDefinitions.mmlive)
-    }
+    static let mmLive = Endpoint(path: "/mmlive.json")
 }

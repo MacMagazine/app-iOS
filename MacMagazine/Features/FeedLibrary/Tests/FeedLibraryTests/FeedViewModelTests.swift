@@ -1,6 +1,6 @@
 @testable import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 import StorageLibrary
 import Testing
 
@@ -13,14 +13,9 @@ struct FeedViewModelTests {
     @Test("getNews should complete successfully with valid data")
     func getNewsSuccess() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         try await sut.getFeed()
@@ -33,9 +28,9 @@ struct FeedViewModelTests {
     @Test("getNews should set error status on network failure")
     func getNewsNetworkFailure() async throws {
         // Given
-        let failedNetwork = NetworkFailed()
+        let client = HTTPClient.offline
         let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let sut = FeedViewModel(network: failedNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         try await sut.getFeed()
@@ -52,14 +47,9 @@ struct FeedViewModelTests {
     @Test("getNews should transition from idle to done")
     func getNewsStatusTransitions() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // Initial status should be idle
         #expect(sut.status == .idle)
@@ -76,14 +66,9 @@ struct FeedViewModelTests {
     @Test("getPodcast should complete successfully and save to database")
     func getPodcastSuccess() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "podcasts",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("podcasts")
         let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         try await sut.getPodcast()
@@ -99,14 +84,9 @@ struct FeedViewModelTests {
     @Test("getPodcast should save podcast details correctly")
     func getPodcastSavesToDatabase() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "podcasts",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("podcasts")
         let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         try await sut.getPodcast()
@@ -123,9 +103,9 @@ struct FeedViewModelTests {
     @Test("getPodcast should set error status on network failure")
     func getPodcastNetworkFailure() async throws {
         // Given
-        let failedNetwork = NetworkFailed()
+        let client = HTTPClient.offline
         let storage = Database(models: [PodcastDB.self], inMemory: true)
-        let sut = FeedViewModel(network: failedNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         try await sut.getPodcast()
@@ -165,14 +145,9 @@ struct FeedViewModelTests {
     @Test("getWidgetData should return limited to 3 items")
     func getWidgetDataLimitsToThree() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let widgetData = try await sut.getWidgetData()
@@ -184,14 +159,9 @@ struct FeedViewModelTests {
     @Test("getWidgetData should return WidgetData array")
     func getWidgetDataReturnsCorrectType() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let widgetData = try await sut.getWidgetData()
@@ -206,9 +176,9 @@ struct FeedViewModelTests {
     @Test("getWidgetData should return empty array on network failure")
     func getWidgetDataReturnsEmptyOnFailure() async throws {
         // Given
-        let failedNetwork = NetworkFailed()
+        let client = HTTPClient.offline
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: failedNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let widgetData = try await sut.getWidgetData()
@@ -223,14 +193,9 @@ struct FeedViewModelTests {
     @Test("getWidgetData should not save to database")
     func getWidgetDataDoesNotSave() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // Verify database is empty initially
         #expect(storage.fetch(FeedDB.self).isEmpty)
@@ -250,14 +215,9 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should return the whole page")
     func getWatchFeedReturnsWholePage() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let watchData = try await sut.getWatchFeed()
@@ -268,13 +228,8 @@ struct FeedViewModelTests {
 
     @Test("getWatchFeed should drop older posts, except favorites and the one being read")
     func getWatchFeedDropsOlderPosts() async throws {
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: NetworkFactory.make(mapper: mockData), storage: storage)
+        let sut = FeedViewModel(client: .fixture("feed"), storage: storage)
         storage.save(feed: [
             FeedDB(postId: "old"),
             FeedDB(postId: "favorite", favorite: true),
@@ -290,7 +245,7 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should keep stored posts when the network fails")
     func getWatchFeedKeepsPostsOnFailure() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: NetworkFailed(), storage: storage)
+        let sut = FeedViewModel(client: .offline, storage: storage)
         storage.save(feed: [FeedDB(postId: "old")])
 
         _ = try await sut.getWatchFeed()
@@ -300,13 +255,8 @@ struct FeedViewModelTests {
 
     @Test("Loading another page should keep the posts already stored")
     func getWatchFeedPageKeepsPosts() async throws {
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: NetworkFactory.make(mapper: mockData), storage: storage)
+        let sut = FeedViewModel(client: .fixture("feed"), storage: storage)
         storage.save(feed: [FeedDB(postId: "first page")])
 
         let watchData = try await sut.getWatchFeed(page: 2)
@@ -318,7 +268,7 @@ struct FeedViewModelTests {
     @Test("Loading another page should report network failures")
     func getWatchFeedPageThrowsOnFailure() async {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: NetworkFailed(), storage: storage)
+        let sut = FeedViewModel(client: .offline, storage: storage)
 
         await #expect(throws: (any Error).self) {
             _ = try await sut.getWatchFeed(page: 2)
@@ -328,14 +278,9 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should save to database")
     func getWatchFeedSavesToDatabase() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let watchData = try await sut.getWatchFeed()
@@ -349,14 +294,9 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should parse full content")
     func getWatchFeedParsesFullContent() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let watchData = try await sut.getWatchFeed()
@@ -374,9 +314,9 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should return empty array on network failure")
     func getWatchFeedReturnsEmptyOnFailure() async throws {
         // Given
-        let failedNetwork = NetworkFailed()
+        let client = HTTPClient.offline
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: failedNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let watchData = try await sut.getWatchFeed()
@@ -391,14 +331,9 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should update status to done on success")
     func getWatchFeedUpdatesStatus() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         _ = try await sut.getWatchFeed()
@@ -410,14 +345,9 @@ struct FeedViewModelTests {
     @Test("getWatchFeed should return FeedDB array")
     func getWatchFeedReturnsCorrectType() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/feed/",
-                            filename: "feed",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("feed")
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = FeedViewModel(network: mockNetwork, storage: storage)
+        let sut = FeedViewModel(client: client, storage: storage)
 
         // When
         let watchData = try await sut.getWatchFeed()

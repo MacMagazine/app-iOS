@@ -19,7 +19,8 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 
 ## Data sources
 
-- **WordPress RSS/XML** — News articles, podcasts (via `FeedLibrary/XMLParser`)
+- **HTTP** — `HTTPClient` and `Endpoint` (MacMagazineLibrary). Tests pass their own `HTTPClient { url in … }`
+- **WordPress RSS/XML** — News articles, podcasts (via `FeedLibrary/FeedService`)
 - **Video catalog** — Every video of the channel, in one JSON file published by the website
   (`/feed/?mm-videos=1`). `VideoCatalog` keeps it in memory and on disk; it is never stored in SwiftData
 - **SwiftData** — Local persistence with iCloud sync
@@ -117,7 +118,6 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 | Product | Purpose |
 |---------|---------|
 | `Analytics` | Event tracking (screen views, button taps) |
-| `Network` | HTTP networking (async/await) |
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
 | `UIComponents` | Shared UI, `Themeable` protocol |
 | `InApp` | StoreKit 2 / In-App Purchases |

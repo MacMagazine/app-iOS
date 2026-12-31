@@ -64,8 +64,8 @@ struct OfferFeedServiceTests {
     }
 
     @Test("Older posts are requested with max_id")
-    func endpoint() {
-        let url = OfferFeedService.endpoint(olderThan: "99").url.absoluteString
+    func endpoint() throws {
+        let url = try OfferFeedService.endpoint(olderThan: "99").url.absoluteString
 
         #expect(url.hasPrefix("https://mastodon.social/api/v1/accounts/110413164839657128/statuses?"))
         #expect(url.contains("max_id=99"))

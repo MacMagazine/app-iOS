@@ -1,6 +1,6 @@
 import Foundation
+import MacMagazineLibrary
 @testable import MMLiveLibrary
-import NetworkLibrary
 import StorageLibrary
 import Testing
 
@@ -13,15 +13,10 @@ struct MMLiveViewModelTests {
     @Test("Should fetch event from network and save to storage on first check")
     func fetchEventOnFirstCheck() async throws {
         // Given
-        let mockData = [
-            NetworkMockData(api: "/mmlive.json",
-                            filename: "live",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("live", at: "/mmlive.json")
         let storage = DefaultStorage("MMLiveTest_FirstCheck")
         let mockPushNotification = MockPushNotification()
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: mockPushNotification)
 
         // When
@@ -53,8 +48,8 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_Live")
         storage.save(event: liveEvent)
 
-        let mockNetwork = NetworkFactory.make(mapper: [])
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let client = HTTPClient.offline
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: MockPushNotification())
 
         // When
@@ -76,8 +71,8 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_Future")
         storage.save(event: futureEvent)
 
-        let mockNetwork = NetworkFactory.make(mapper: [])
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let client = HTTPClient.offline
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: MockPushNotification())
 
         // When
@@ -99,8 +94,8 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_Past")
         storage.save(event: pastEvent)
 
-        let mockNetwork = NetworkFactory.make(mapper: [])
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let client = HTTPClient.offline
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: MockPushNotification())
 
         // When
@@ -126,9 +121,9 @@ struct MMLiveViewModelTests {
         storage.save(event: cachedEvent)
 
         // Network that would fail if called
-        let mockNetwork = NetworkFailed()
+        let client = HTTPClient.offline
         let mockPushNotification = MockPushNotification()
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: mockPushNotification)
 
         // When
@@ -152,14 +147,9 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_CacheMiss")
         storage.save(event: staleEvent)
 
-        let mockData = [
-            NetworkMockData(api: "/mmlive.json",
-                            filename: "live",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("live", at: "/mmlive.json")
         let mockPushNotification = MockPushNotification()
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: mockPushNotification)
 
         // When
@@ -183,14 +173,9 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_NoCache")
         // No event saved
 
-        let mockData = [
-            NetworkMockData(api: "/mmlive.json",
-                            filename: "live",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("live", at: "/mmlive.json")
         let mockPushNotification = MockPushNotification()
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: mockPushNotification)
 
         // When
@@ -216,14 +201,9 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_NoLastChecked")
         storage.save(event: eventWithoutCheck)
 
-        let mockData = [
-            NetworkMockData(api: "/mmlive.json",
-                            filename: "live",
-                            bundlePath: Bundle.module.resourcePath)
-        ]
-        let mockNetwork = NetworkFactory.make(mapper: mockData)
+        let client = HTTPClient.fixture("live", at: "/mmlive.json")
         let mockPushNotification = MockPushNotification()
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: mockPushNotification)
 
         // When
@@ -240,9 +220,9 @@ struct MMLiveViewModelTests {
     func returnFalseOnNetworkError() async throws {
         // Given
         let storage = DefaultStorage("MMLiveTest_NetworkError")
-        let mockNetwork = NetworkFailed()
+        let client = HTTPClient.offline
         let mockPushNotification = MockPushNotification()
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: mockPushNotification)
 
         // When
@@ -266,8 +246,8 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_ExactStart")
         storage.save(event: event)
 
-        let mockNetwork = NetworkFactory.make(mapper: [])
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let client = HTTPClient.offline
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: MockPushNotification())
 
         // When
@@ -288,8 +268,8 @@ struct MMLiveViewModelTests {
         let storage = DefaultStorage("MMLiveTest_ExactEnd")
         storage.save(event: event)
 
-        let mockNetwork = NetworkFactory.make(mapper: [])
-        let sut = MMLiveViewModel(network: mockNetwork, storage: storage)
+        let client = HTTPClient.offline
+        let sut = MMLiveViewModel(client: client, storage: storage)
         sut.set(pushNotification: MockPushNotification())
 
         // When

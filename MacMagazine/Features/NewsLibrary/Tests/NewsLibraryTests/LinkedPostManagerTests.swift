@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 @testable import NewsLibrary
 import StorageLibrary
 import SwiftData
@@ -17,7 +17,7 @@ struct LinkedPostManagerTests {
     @Test("Should not offer favorite for pages that are not posts")
     func ignoresOtherPages() async throws {
         let url = try #require(URL(string: "https://macmagazine.com.br/ofertas/"))
-        let sut = LinkedPostManager(storage: storage, network: NetworkFailed())
+        let sut = LinkedPostManager(storage: storage, client: .offline)
 
         try await sut.toggleFavorite(url)
 
@@ -27,7 +27,7 @@ struct LinkedPostManagerTests {
 
     @Test("Should start as not favorite when the post is not stored")
     func unknownPostStartsUnfavorited() throws {
-        let sut = LinkedPostManager(storage: storage, network: NetworkFailed())
+        let sut = LinkedPostManager(storage: storage, client: .offline)
 
         #expect(sut.isFavorite(try url()) == false)
         #expect(sut.title(for: try url()) == nil)
@@ -39,7 +39,7 @@ struct LinkedPostManagerTests {
     func togglesStoredPost() async throws {
         let post = FeedDB(postId: "1", title: "Spotify", link: link)
         storage.sharedModelContainer.mainContext.insert(post)
-        let sut = LinkedPostManager(storage: storage, network: NetworkFailed())
+        let sut = LinkedPostManager(storage: storage, client: .offline)
 
         try await sut.toggleFavorite(try url())
         #expect(post.favorite)
@@ -55,7 +55,7 @@ struct LinkedPostManagerTests {
     func marksStoredPostAsRead() throws {
         let post = FeedDB(postId: "1", title: "Spotify", link: link)
         storage.sharedModelContainer.mainContext.insert(post)
-        let sut = LinkedPostManager(storage: storage, network: NetworkFailed())
+        let sut = LinkedPostManager(storage: storage, client: .offline)
 
         #expect(sut.markAsRead(try url()))
         #expect(post.read)
@@ -66,7 +66,7 @@ struct LinkedPostManagerTests {
 
     @Test("Should not store a post just because it was read")
     func readingDoesNotStoreMissingPost() throws {
-        let sut = LinkedPostManager(storage: storage, network: feedNetwork)
+        let sut = LinkedPostManager(storage: storage, client: .fixture("feed"))
 
         #expect(!sut.markAsRead(try url()))
         #expect(try storedPosts().isEmpty)
@@ -74,7 +74,7 @@ struct LinkedPostManagerTests {
 
     @Test("Should download and favorite only the linked post")
     func downloadsMissingPost() async throws {
-        let sut = LinkedPostManager(storage: storage, network: feedNetwork)
+        let sut = LinkedPostManager(storage: storage, client: .fixture("feed"))
 
         try await sut.toggleFavorite(try url())
 
@@ -88,7 +88,7 @@ struct LinkedPostManagerTests {
 
     @Test("Should go back to not favorite when the download fails")
     func revertsOnFailure() async throws {
-        let sut = LinkedPostManager(storage: storage, network: NetworkFailed())
+        let sut = LinkedPostManager(storage: storage, client: .offline)
 
         await #expect(throws: (any Error).self) {
             try await sut.toggleFavorite(try url())
@@ -101,7 +101,7 @@ struct LinkedPostManagerTests {
     @Test("Should fail without storing anything when the site doesn't list the post")
     func failsWhenPostIsMissing() async throws {
         let missing = try #require(URL(string: "https://macmagazine.com.br/post/2025/12/03/nao-existe/"))
-        let sut = LinkedPostManager(storage: storage, network: feedNetwork)
+        let sut = LinkedPostManager(storage: storage, client: .fixture("feed"))
 
         await #expect(throws: LinkedPostManager.FavoriteError.self) {
             try await sut.toggleFavorite(missing)
@@ -113,19 +113,19 @@ struct LinkedPostManagerTests {
 
     @Test("Should answer right away and respect a second tap made during the download")
     func undoesWhileDownloading() async throws {
-        let network = GatedNetwork(base: feedNetwork)
-        let sut = LinkedPostManager(storage: storage, network: network)
+        let download = GatedDownload(base: .fixture("feed"))
+        let sut = LinkedPostManager(storage: storage, client: download.client)
         let postURL = try url()
 
-        let download = Task { try await sut.toggleFavorite(postURL) }
-        await network.waitForRequest()
+        let favorite = Task { try await sut.toggleFavorite(postURL) }
+        await download.waitForRequest()
         #expect(sut.isFavorite(postURL) == true)
 
         try await sut.toggleFavorite(postURL)
         #expect(sut.isFavorite(postURL) == false)
 
-        network.release()
-        try await download.value
+        download.release()
+        try await favorite.value
 
         #expect(sut.isFavorite(postURL) == false)
         #expect(try storedPosts().first?.favorite == false)
@@ -135,12 +135,6 @@ struct LinkedPostManagerTests {
 // MARK: - Helpers
 
 private extension LinkedPostManagerTests {
-    var feedNetwork: Network & Sendable {
-        NetworkFactory.make(mapper: [
-            NetworkMockData(api: "/feed/", filename: "feed", bundlePath: Bundle.module.resourcePath)
-        ])
-    }
-
     func url() throws -> URL {
         try #require(URL(string: link))
     }
@@ -151,14 +145,20 @@ private extension LinkedPostManagerTests {
 }
 
 /// Holds every request until `release()`, so tests can act in the middle of a download.
-private final class GatedNetwork: Network, Sendable {
-    let customHost: CustomHost? = nil
-
-    private let base: Network & Sendable
+private final class GatedDownload: Sendable {
+    private let base: HTTPClient
     private let requests = AsyncStream<Void>.makeStream()
     private let gate = AsyncStream<Void>.makeStream()
 
-    init(base: Network & Sendable) {
+    var client: HTTPClient {
+        HTTPClient { [self] url in
+            requests.continuation.yield()
+            for await _ in gate.stream {}
+            return try await base.get(url)
+        }
+    }
+
+    init(base: HTTPClient) {
         self.base = base
     }
 
@@ -168,19 +168,5 @@ private final class GatedNetwork: Network, Sendable {
 
     func release() {
         gate.continuation.finish()
-    }
-
-    func get(url: URL, headers: [String: String]?) async throws -> Data {
-        requests.continuation.yield()
-        for await _ in gate.stream {}
-        return try await base.get(url: url, headers: headers)
-    }
-
-    func post(url: URL, headers: [String: String]?, body: Data) async throws -> Data {
-        try await base.post(url: url, headers: headers, body: body)
-    }
-
-    func ping(url: URL) async throws {
-        try await base.ping(url: url)
     }
 }

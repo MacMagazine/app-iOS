@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 import StorageLibrary
 import SwiftData
 import UIComponentsLibrary
@@ -32,9 +32,9 @@ class NewsViewModel {
 
     @MainActor
     init(storage: Database,
-         mapper: [NetworkMockData]? = nil) {
+         client: HTTPClient = .live) {
         self.feedService = .init(
-            network: NetworkFactory.make(mapper: mapper),
+            client: client,
             storage: storage
         )
     }

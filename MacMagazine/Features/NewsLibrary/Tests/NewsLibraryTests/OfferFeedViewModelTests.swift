@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 @testable import NewsLibrary
 import Testing
 
@@ -12,14 +12,11 @@ struct OfferFeedViewModelTests {
     )
 
     private var online: OfferFeedService {
-        let mock = NetworkMockData(api: "/api/v1/accounts/110413164839657128/statuses",
-                                   filename: "offers",
-                                   bundlePath: Bundle.module.resourcePath)
-        return OfferFeedService(network: NetworkFactory.make(mapper: [mock]))
+        OfferFeedService(client: .fixture("offers", at: "/api/v1/accounts/110413164839657128/statuses"))
     }
 
     private var offline: OfferFeedService {
-        OfferFeedService(network: NetworkFailed())
+        OfferFeedService(client: .offline)
     }
 
     @Test("A successful load shows the offers and caches them")

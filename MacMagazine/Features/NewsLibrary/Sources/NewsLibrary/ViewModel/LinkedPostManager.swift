@@ -3,7 +3,6 @@ import FeedLibrary
 import Foundation
 import MacMagazineLibrary
 import MacMagazineUILibrary
-import NetworkLibrary
 import StorageLibrary
 
 @MainActor
@@ -22,11 +21,11 @@ public final class LinkedPostManager: LinkedPostManaging {
     public init(
         storage: Database,
         analytics: AnalyticsManager? = nil,
-        network: Network? = nil
+        client: HTTPClient = .live
     ) {
         self.storage = storage
         self.analytics = analytics
-        self.feedService = FeedViewModel(network: network, storage: storage)
+        self.feedService = FeedViewModel(client: client, storage: storage)
     }
 
     public func title(for url: URL) -> String? {
