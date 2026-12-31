@@ -6,7 +6,6 @@ import PodcastLibrary
 import StorageLibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 import UIKit
 import VideosLibrary
 
@@ -75,25 +74,12 @@ public struct SearchView: View {
                 }
                 .onAppear { videoPlayer.prepare() }
                 .task { await videoCatalog.load() }
-                .if(!shouldUseSidebar) { view in
-                    view
-                        .safeAreaBar(edge: .top, spacing: 10) {
-                            SearchField(
-                                text: $viewModel.searchText,
-                                isFocused: $isSearchFocused,
-                                prompt: "Buscar notícias, vídeos e podcasts",
-                                onSubmit: { viewModel.performSearch(debounce: false) }
-                            )
-                            .padding(.horizontal)
-                            .padding(.top, fieldTopPadding)
-                        }
-                        .toolbarVisibility(.hidden, for: .navigationBar)
-                        .onChange(of: viewModel.shouldFocusSearchField, initial: true) { _, isRequested in
-                            guard isRequested else { return }
-                            viewModel.shouldFocusSearchField = false
-                            isSearchFocused = true
-                        }
-                }
+                .modifier(SearchFieldBar(
+                    viewModel: viewModel,
+                    isFocused: $isSearchFocused,
+                    topPadding: fieldTopPadding,
+                    isVisible: !shouldUseSidebar
+                ))
         }
         .onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.top) { topSafeArea = $0 }
     }

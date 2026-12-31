@@ -2,7 +2,6 @@ import AnalyticsLibrary
 import MacMagazineLibrary
 import StoreKit
 import SwiftUI
-import UIComponentsLibrary
 import UIKit
 
 struct SubscriptionView: View {
@@ -85,7 +84,7 @@ extension SubscriptionView {
                 .frame(maxWidth: .infinity, alignment: .center)
 
         case let .error(reason):
-            ErrorView(message: reason)
+            SubscriptionErrorText(message: reason)
             subscriptionOptions
         }
     }

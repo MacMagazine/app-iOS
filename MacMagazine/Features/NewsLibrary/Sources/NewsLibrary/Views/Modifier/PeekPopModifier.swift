@@ -1,7 +1,6 @@
 import FeedLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 extension View {
     func peekAndPop(
@@ -20,6 +19,11 @@ extension View {
 }
 
 private struct PeekPopModifier: ViewModifier {
+    /// The page starts empty, so the preview has no size of its own.
+    private enum Preview {
+        static let size = CGSize(width: 390, height: 600)
+    }
+
     let item: FeedDB
     let open: ((FeedDB) -> Void)?
     let favorite: (() -> Void)?
@@ -33,13 +37,8 @@ private struct PeekPopModifier: ViewModifier {
                 favoritePost
                 sharePost
             } preview: {
-                Webview(
-                    url: item.link,
-                    isPresenting: .constant(true),
-                    standAlone: true,
-                    userAgent: "/MacMagazine",
-                    cacheKey: "macmagazine-preview"
-                )
+                MMWebView(url: item.link)
+                    .frame(idealWidth: Preview.size.width, idealHeight: Preview.size.height)
             }
     }
 }

@@ -4,7 +4,6 @@ import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
-import UIComponentsLibrary
 import VideosLibrary
 
 struct MainView: View {

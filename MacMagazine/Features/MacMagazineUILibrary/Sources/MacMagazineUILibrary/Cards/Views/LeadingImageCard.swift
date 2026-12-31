@@ -1,7 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct LeadingImageCard: View {
     @MainActor
@@ -115,10 +114,7 @@ private extension LeadingImageCard {
     /// The limited title only defines the height the card asks for. When the grid makes the card taller,
     /// the visible title uses all of that height instead of being cut at the limit.
     var title: some View {
-        Text(data.title)
-            .if(data.titleLines > 0 && typeSize.usesPrimaryCardLayout) { view in
-                view.lineLimit(data.titleLines, reservesSpace: true)
-            }
+        titleHeight
             .hidden()
             .frame(maxHeight: .infinity, alignment: .top)
             .overlay(alignment: .topLeading) {
@@ -127,6 +123,15 @@ private extension LeadingImageCard {
             }
             .font(density.titleFont.contentScaled)
             .multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder
+    var titleHeight: some View {
+        if data.titleLines > 0 && typeSize.usesPrimaryCardLayout {
+            Text(data.title).lineLimit(data.titleLines, reservesSpace: true)
+        } else {
+            Text(data.title)
+        }
     }
 
     var dateRow: some View {

@@ -6,7 +6,6 @@ import SettingsLibrary
 import StorageLibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 
 // MARK: - News View
 

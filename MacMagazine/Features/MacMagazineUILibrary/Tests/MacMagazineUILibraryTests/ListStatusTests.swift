@@ -1,6 +1,6 @@
-@testable import NewsLibrary
+import MacMagazineLibrary
+import MacMagazineUILibrary
 import Testing
-import UIComponentsLibrary
 
 @Suite("ListStatus Tests")
 struct ListStatusTests {
@@ -15,6 +15,11 @@ struct ListStatusTests {
         let sut = ListStatus(status: .done, favorite: false, isSearching: false, quantity: 0)
 
         #expect(sut == .failure)
+    }
+
+    @Test("A failure with nothing to show can be retried")
+    func errorWithoutContent() {
+        #expect(ListStatus(status: .error(reason: "Falha"), favorite: false, isSearching: false, quantity: 0) == .failure)
     }
 
     @Test("A populated list shows nothing")

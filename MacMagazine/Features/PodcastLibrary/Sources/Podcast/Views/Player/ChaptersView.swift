@@ -1,7 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct ChaptersView: View {
     @Environment(\.dynamicTypeSize) private var typeSize

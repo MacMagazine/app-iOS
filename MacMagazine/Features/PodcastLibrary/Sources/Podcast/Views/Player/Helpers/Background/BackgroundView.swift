@@ -1,5 +1,4 @@
 import SwiftUI
-import UIComponentsLibrary
 
 struct BackgroundView: View {
     let chapter: PodcastChapter?

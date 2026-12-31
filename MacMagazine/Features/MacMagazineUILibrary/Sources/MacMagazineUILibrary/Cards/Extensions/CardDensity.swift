@@ -1,5 +1,11 @@
 import SwiftUI
-import UIComponentsLibrary
+
+/// How much room a card has for its title.
+public enum CardDensity {
+    case compact
+    case regular
+    case spacious
+}
 
 public extension CardDensity {
     var titleFont: Font {

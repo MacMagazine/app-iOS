@@ -1,7 +1,6 @@
 import MacMagazineLibrary
 import MessageUI
 import SwiftUI
-import UIComponentsLibrary
 import UserNotifications
 
 final class AboutViewModel {

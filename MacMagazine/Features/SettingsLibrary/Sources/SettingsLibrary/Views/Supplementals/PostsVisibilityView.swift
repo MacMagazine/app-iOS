@@ -1,7 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct PostsVisibilityView: View {
     @EnvironmentObject private var analytics: AnalyticsManager

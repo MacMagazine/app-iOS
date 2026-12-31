@@ -3,7 +3,6 @@ import FeedLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct MiniPlayerView: View {
     @EnvironmentObject private var analytics: AnalyticsManager

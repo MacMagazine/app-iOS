@@ -1,7 +1,6 @@
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct MMLiveBanner: View {
     @Environment(\.theme) private var theme: ThemeColor

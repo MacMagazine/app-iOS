@@ -1,7 +1,6 @@
 import FeedLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 import UIKit
 import WidgetKit
 

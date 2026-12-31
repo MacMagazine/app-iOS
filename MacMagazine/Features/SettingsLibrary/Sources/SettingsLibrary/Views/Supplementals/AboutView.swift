@@ -2,7 +2,6 @@ import AnalyticsLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct AboutView: View {
     @EnvironmentObject private var analytics: AnalyticsManager

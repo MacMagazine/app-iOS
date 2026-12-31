@@ -3,7 +3,6 @@ import FeedLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 public struct OfferFeedView: View {
     @Environment(\.openURL) private var openURL

@@ -5,7 +5,6 @@ import NewsLibrary
 import SettingsLibrary
 import StorageLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct NewsView: View {
     @Environment(\.colorScheme) private var colorScheme

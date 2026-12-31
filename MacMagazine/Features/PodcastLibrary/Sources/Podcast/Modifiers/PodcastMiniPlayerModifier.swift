@@ -2,7 +2,6 @@ import AnalyticsLibrary
 import FeedLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 public extension View {
     func podcastMiniPlayer() -> some View {

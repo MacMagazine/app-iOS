@@ -3,7 +3,6 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 
 public struct VideosView: View {
     @Environment(SessionState.self) private var sessionState
@@ -46,10 +45,13 @@ private extension VideosView {
         let records = records.byVideoID
 
         return CollectionView(
-            title: "Vídeo",
-            status: catalog.listStatus,
+            status: ListStatus(
+                status: catalog.listStatus,
+                favorite: false,
+                isSearching: false,
+                quantity: catalog.videos.count
+            ),
             scrollPosition: $scrollPosition,
-            quantity: catalog.videos.count,
             content: {
                 ForEach(catalog.videos) { video in
                     AdaptiveVideoCard(video: video, record: records[video.id], screen: .videos)
@@ -64,12 +66,9 @@ private extension VideosView {
         let videos = catalog.favorites(in: records)
 
         return CollectionView(
-            title: "Vídeo",
-            status: .done,
-            scrollPosition: $scrollPosition,
-            favorite: true,
             // `FavoritesFooter` has its own empty message, so the list must not add another.
-            quantity: max(videos.count, 1),
+            status: .hidden,
+            scrollPosition: $scrollPosition,
             content: {
                 Section {
                     ForEach(videos) { video in

@@ -1,7 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 @MainActor
 public struct GlassCardView: View {
@@ -12,12 +11,11 @@ public struct GlassCardView: View {
 
     let data: CardContent
 
-    @State private var cardWidth: CGFloat = .zero
     @State private var cardSize: CGSize = .zero
     @State private var artwork: UIImage?
     @State private var isOverDarkArtwork = false
 
-    private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
+    private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardSize.width)) }
 
     public init(data: CardContent) {
         self.data = data
@@ -31,9 +29,6 @@ public struct GlassCardView: View {
         }
         .overlay(alignment: .bottom) { progressBar }
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .contentWidth { value in
-            cardWidth = value
-        }
         .onGeometryChange(for: CGSize.self) { proxy in
             proxy.size
         } action: { size in
@@ -157,17 +152,19 @@ private extension GlassCardView {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    @ViewBuilder
-    var titleRow: some View {
+    /// The highlight card grows at accessibility sizes, so its title can use the extra room.
+    var titleLineLimit: Int {
         let style = data.type.categories.mostRelevant.style
+        let extraLines = style == .highlight && typeSize.isAccessibilitySize ? 2 : 0
+        return density.titleLineLimit(style: style) + extraLines
+    }
+
+    var titleRow: some View {
         Text(data.title)
             .font(density.titleFont(isHeader: data.type.style == .header).contentScaled)
             .fontWeight(.bold)
             .multilineTextAlignment(.leading)
-            .if(data.titleLines > 0) { view in
-                // The highlight card grows at accessibility sizes, so its title can use the extra room.
-                view.lineLimit(density.titleLineLimit(style: style) + (style == .highlight && typeSize.isAccessibilitySize ? 2 : 0))
-            }
+            .lineLimit(data.titleLines > 0 ? titleLineLimit : nil)
             .foregroundStyle(.white)
     }
 

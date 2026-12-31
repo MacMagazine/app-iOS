@@ -3,7 +3,6 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import StorageLibrary
 import SwiftData
-import UIComponentsLibrary
 import UIKit
 
 @Observable
@@ -48,7 +47,7 @@ extension PostsVisibilityViewModel {
 extension PostsVisibilityViewModel {
     @MainActor
     func flush(cache: Cache) async {
-        await CachedAsyncImage.clearCache()
+        await CacheMaintenance.clearImages()
 
         switch cache {
         case .clearLocal:

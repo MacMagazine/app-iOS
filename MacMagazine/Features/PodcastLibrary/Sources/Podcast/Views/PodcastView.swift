@@ -5,7 +5,6 @@ import MacMagazineUILibrary
 import StorageLibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 
 public struct PodcastView: View {
     @Environment(\.theme) private var theme: ThemeColor
@@ -76,14 +75,14 @@ extension PodcastView {
         }
 
         CollectionView(
-            title: "Podcast",
-            status: viewModel.status,
-            usesDensity: true,
+            status: ListStatus(
+                status: viewModel.status,
+                favorite: favorite,
+                isSearching: !search.isEmpty,
+                // `FavoritesFooter` has its own empty message, so the list must not add another.
+                quantity: favorite ? max(podcasts.count, 1) : (search.isEmpty ? podcasts.count : 0)
+            ),
             scrollPosition: $scrollPosition,
-            favorite: favorite,
-            isSearching: !search.isEmpty,
-            // `FavoritesFooter` has its own empty message, so the list must not add another.
-            quantity: favorite ? max(podcasts.count, 1) : (search.isEmpty ? podcasts.count : 0),
             content: {
                 Section {
                     podcastCards

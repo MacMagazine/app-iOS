@@ -4,7 +4,6 @@ import MacMagazineLibrary
 @testable import PodcastLibrary
 import StorageLibrary
 import Testing
-import UIComponentsLibrary
 
 @Suite("PodcastViewModel Tests")
 @MainActor

@@ -4,7 +4,6 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 
 // MARK: - Gradient background styles -
 

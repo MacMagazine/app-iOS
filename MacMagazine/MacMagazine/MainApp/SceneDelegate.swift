@@ -2,7 +2,6 @@ import FeedLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
