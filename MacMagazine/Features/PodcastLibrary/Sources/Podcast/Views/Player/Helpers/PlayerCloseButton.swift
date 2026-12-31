@@ -18,6 +18,8 @@ struct PlayerCloseButton: View {
                 .accessibilityLabel("Fechar")
                 .tooltip("Fechar")
                 .minimumTouchTarget()
+                // The circle around the icon has a fixed size.
+                .dynamicTypeSize(.large)
                 .padding([.top, .leading], 10)
         }
     }

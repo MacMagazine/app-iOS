@@ -67,7 +67,7 @@ struct OfferFeedCard: View {
                 Text(item.details)
                     .font(.subheadline.contentScaled)
             }
-            Label(item.date.toTimeAgoDisplay(showTime: true), systemImage: "calendar")
+            MetadataContent(image: "calendar", text: item.date.toTimeAgoDisplay(showTime: true))
                 .font(.caption2.contentScaled)
                 .foregroundStyle(.secondary)
                 .padding(.top, 6)

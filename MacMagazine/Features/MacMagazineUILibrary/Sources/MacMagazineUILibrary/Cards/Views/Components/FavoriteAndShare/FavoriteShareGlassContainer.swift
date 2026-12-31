@@ -18,6 +18,8 @@ public struct FavoriteShareGlassContainer<FavoriteView: View, ShareView: View>: 
             shareView.buttonWithGlassEffect()
         }
         .imageScale(.large)
+        // The circles have a fixed size, so the icons can't grow with the text.
+        .dynamicTypeSize(.large)
         .padding(.top, 10)
         .padding(.trailing, 10)
     }

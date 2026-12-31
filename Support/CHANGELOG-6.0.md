@@ -45,6 +45,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 - 🆕 Opção "Apenas ícones" em Ajustes > Aparência: esconde as legendas das abas e faz a barra encolher um pouco enquanto a tela rola para baixo. Vem desligada.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
 - ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
+- ✨ Data e autor mais próximos dos seus ícones em Notícias e Ofertas, como já era nos vídeos.
 - ✨ Títulos de destaques, vídeos e podcasts com o mesmo tamanho e em negrito, também na Busca. Só o carrossel do topo de Notícias tem letra maior.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.
 - ✨ O ícone de compartilhar agora parece centralizado dentro do círculo.
@@ -224,6 +225,10 @@ de seção pelo menu Ir com um vídeo aberto e depois tocar um podcast.
 - ✨ O VoiceOver lê o título do episódio no player e no mini player (#272).
 - ✨ Botões pequenos do player com área de toque maior (#272).
 - ✨ Cards de notícias e destaques crescem com letras grandes (#272).
+- ✨ Com letras grandes, vídeos e podcasts mostram a duração no mesmo estilo e no mesmo canto do modo padrão (#272).
+- ✨ Os controles do player de podcast, a escolha de velocidade e os capítulos acompanham o tamanho da letra (#272).
+- 🐞 O título do episódio não aparece mais cortado no player e no mini player com letras grandes (#272).
+- 🐞 O ícone de compartilhar cresce junto com a estrela (#272).
 - ✨ Durações e períodos de assinatura lidos em português (#272).
 
 **Pendente:** os rótulos dos cards de vídeo ainda não são ideais.

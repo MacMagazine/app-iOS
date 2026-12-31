@@ -66,7 +66,7 @@ struct SpeedWheelPicker<LeftIcon: View, RightIcon: View>: View {
                                 .overlay(alignment: .bottom) {
                                     if major {
                                         Text(formattedLabel(val))
-                                            .font(.system(size: 11))
+                                            .font(.caption2)
                                             .fixedSize()
                                             .offset(y: 24)
                                     }

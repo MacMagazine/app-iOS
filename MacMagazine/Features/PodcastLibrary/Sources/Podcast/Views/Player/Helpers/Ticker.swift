@@ -11,24 +11,32 @@ struct Ticker: View {
     @State private var startTime: Date = .now
 
     var body: some View {
+        // Takes the height of one line at the current text size, so that large letters are never cut.
+        Text(verbatim: " ")
+            .font(.body)
+            .frame(maxWidth: .infinity)
+            .overlay { scrollingText }
+    }
+}
+
+private extension Ticker {
+    var scrollingText: some View {
         TimelineView(.animation) { timeline in
             GeometryReader { geometry in
                 Text(text)
                     .font(.body)
                     .lineLimit(1)
                     .fixedSize()
+                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { update(width: $0) }
                     .frame(height: geometry.size.height)
                     .offset(x: (fadeWidth ?? 0) + calculateOffset(for: timeline.date))
-                    .onAppear { update() }
-                    .onChange(of: text) { _, _ in update() }
+                    .onChange(of: text) { _, _ in startTime = .now }
             }
             .clipped()
             .mask { edgeMask }
         }
     }
-}
 
-private extension Ticker {
     @ViewBuilder
     var edgeMask: some View {
         if let fadeWidth {
@@ -53,8 +61,8 @@ private extension Ticker {
         }
     }
 
-    func update() {
-        textWidth = text.size(withAttributes: [.font: UIFont.preferredFont(forTextStyle: .body)]).width
+    func update(width: CGFloat) {
+        textWidth = width
         startTime = .now
     }
 

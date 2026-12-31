@@ -92,7 +92,7 @@ private extension LeadingImageCard {
         VStack(alignment: .leading, spacing: 6) {
             titleRow
             let detailsLayout = typeSize.usesPrimaryCardLayout
-                ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+                ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MetadataContent.groupSpacing))
                 : AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
 
             detailsLayout {
