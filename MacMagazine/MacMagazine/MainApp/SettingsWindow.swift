@@ -1,4 +1,3 @@
-import LoggerLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SettingsLibrary
@@ -71,7 +70,7 @@ enum SettingsWindow {
     static func close() {
         guard let session = UIApplication.shared.openSessions.first(where: isSettings) else { return }
         UIApplication.shared.requestSceneSessionDestruction(session, options: nil) { error in
-            Logger(category: "MacMagazineV5").error(error.localizedDescription)
+            AppLogger(category: "MacMagazineV5").error(error.localizedDescription)
         }
     }
 
@@ -85,7 +84,7 @@ enum SettingsWindow {
 
     private static func activate(_ request: UISceneSessionActivationRequest) {
         UIApplication.shared.activateSceneSession(for: request) { error in
-            Logger(category: "MacMagazineV5").error(error.localizedDescription)
+            AppLogger(category: "MacMagazineV5").error(error.localizedDescription)
         }
     }
 

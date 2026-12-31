@@ -1,4 +1,5 @@
 import Foundation
+@testable import MacMagazineLibrary
 @testable import SettingsLibrary
 import Testing
 
@@ -109,6 +110,18 @@ struct ProblemDiagnosticsTests {
 
         #expect(!result.contains("from checking to checking"))
         #expect(result.contains("from checking to syncing"))
+    }
+
+    @Test("Should find the entries written by the logger of the app")
+    func keepsEntriesOfTheAppLogger() {
+        let entries = ["linha\nsolta", "aba aberta"].map {
+            AppLogger.entry($0, level: .debug, file: "App/MainView.swift", function: "body", line: 7)
+        }
+
+        let result = ProblemDiagnostics.logExcerpt(from: entries.joined(separator: "\n"))
+
+        #expect(!result.contains("solta"))
+        #expect(result.hasSuffix("[MainView.swift - body: 7] aba aberta"))
     }
 
     @Test("Should drop multiline entries such as push payload dumps")

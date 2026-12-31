@@ -1,5 +1,5 @@
 import Foundation
-import LoggerLibrary
+import MacMagazineLibrary
 import StorageLibrary
 import SwiftData
 import WatchConnectivity
@@ -23,7 +23,7 @@ public final class FavoritesSync: NSObject {
 
     private let storage: Database
     private let session: (any FavoritesSession)?
-    private let logger = Logger(category: "FavoritesSync")
+    private let logger = AppLogger(category: "FavoritesSync")
     private var lastSent: [FavoriteRecord]?
     private var isSendScheduled = false
 

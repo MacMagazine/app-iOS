@@ -1,12 +1,11 @@
 import Foundation
-import LoggerLibrary
 import MacMagazineLibrary
 import UserNotifications
 import WatchKit
 import WidgetKit
 
 final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
-    let logger = Logger(category: "MacMagazineV5")
+    let logger = AppLogger(category: "MacMagazineV5")
     var viewModel: FeedMainViewModel? {
         didSet { deliverPendingLink() }
     }
