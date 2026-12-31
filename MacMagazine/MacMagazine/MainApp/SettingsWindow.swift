@@ -4,7 +4,6 @@ import SettingsLibrary
 import StorageLibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 import UIKit
 
 /// The separate settings window shown when the app runs on a Mac.

@@ -1,4 +1,5 @@
 import Foundation
+import Kingfisher
 
 /// Keeps the caches the app accumulates from growing without bound.
 public enum CacheMaintenance {
@@ -11,6 +12,10 @@ public enum CacheMaintenance {
             await WebContentCache.clear(.cache)
         }
         await trimImageCache()
+    }
+
+    public static func clearImages() async {
+        await ImageCache.default.clearCache()
     }
 
     @concurrent

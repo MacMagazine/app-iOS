@@ -119,5 +119,9 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 |---------|---------|
 | `Analytics` | Event tracking (screen views, button taps) |
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
-| `UIComponents` | Shared UI, `Themeable` protocol |
 | `InApp` | StoreKit 2 / In-App Purchases |
+
+### Kingfisher (`https://github.com/onevcat/Kingfisher.git`)
+
+Remote images and their cache, through `RetryingAsyncImage`. Declared by `MacMagazineUILibrary`, `VideosLibrary` and,
+in the Xcode project, the `WatchApp` target.

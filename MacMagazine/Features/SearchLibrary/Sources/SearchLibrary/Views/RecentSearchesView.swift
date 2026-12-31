@@ -1,6 +1,5 @@
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct RecentSearchesView: View {
     @Environment(\.theme) private var theme: ThemeColor

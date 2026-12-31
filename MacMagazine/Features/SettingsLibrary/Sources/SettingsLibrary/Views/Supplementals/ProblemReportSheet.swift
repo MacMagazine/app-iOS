@@ -1,6 +1,5 @@
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct ProblemReportSheet: View {
     @Environment(\.dismiss) private var dismiss

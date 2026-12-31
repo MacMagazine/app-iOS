@@ -5,7 +5,6 @@ import MacMagazineUILibrary
 import NewsLibrary
 import SwiftData
 import SwiftUI
-import UIComponentsLibrary
 
 struct TrendingPostsView: View {
     @Environment(\.modelContext) private var modelContext

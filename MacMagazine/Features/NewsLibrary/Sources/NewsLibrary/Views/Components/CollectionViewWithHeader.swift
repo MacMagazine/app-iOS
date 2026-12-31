@@ -1,6 +1,6 @@
+import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 // MARK: - Collection View With Header
 

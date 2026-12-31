@@ -1,6 +1,5 @@
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 // MARK: - Onboarding Skip Button
 

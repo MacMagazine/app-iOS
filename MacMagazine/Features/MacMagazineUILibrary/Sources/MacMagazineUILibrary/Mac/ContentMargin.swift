@@ -1,5 +1,4 @@
 import SwiftUI
-import UIComponentsLibrary
 
 /// Side margins of the content, wider on a Mac so that it does not touch the edges of the window.
 public enum ContentMargin {

@@ -1,17 +1,17 @@
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 // MARK: - List Status
 
-enum ListStatus: Equatable {
+/// What a list shows in place of its content, or above it.
+public enum ListStatus: Equatable {
     case hidden
     case loading
     case empty(title: String, message: String, systemImage: String)
     case failure
     case refreshFailed(reason: String)
 
-    init(status: APIStatus, favorite: Bool, isSearching: Bool, quantity: Int) {
+    public init(status: APIStatus, favorite: Bool, isSearching: Bool, quantity: Int) {
         if status == .loading {
             self = .loading
         } else if favorite || isSearching {
@@ -34,13 +34,18 @@ enum ListStatus: Equatable {
 
 // MARK: - List Status View
 
-struct ListStatusView: View {
+public struct ListStatusView: View {
     @Environment(\.theme) private var theme: ThemeColor
 
-    let status: ListStatus
-    var retryAction: (() -> Void)?
+    private let status: ListStatus
+    private let retryAction: (() -> Void)?
 
-    var body: some View {
+    public init(status: ListStatus, retryAction: (() -> Void)? = nil) {
+        self.status = status
+        self.retryAction = retryAction
+    }
+
+    public var body: some View {
         switch status {
         case .hidden:
             EmptyView()

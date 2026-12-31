@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-import UIComponentsLibrary
 @testable import VideosLibrary
 
 @Suite("Video Catalog")

@@ -2,7 +2,6 @@ import FeedLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct OfferFeedCard: View {
     enum CardMetrics {
@@ -44,7 +43,7 @@ struct OfferFeedCard: View {
     @ViewBuilder
     private var thumbnail: some View {
         if let imageURL = item.imageURL {
-            CachedAsyncImage(image: imageURL, contentMode: .fit)
+            RetryingAsyncImage(url: imageURL)
                 .frame(width: 100 * ContentScale.factor, height: 100 * ContentScale.factor)
                 .clipShape(RoundedRectangle(cornerRadius: CardMetrics.innerRadius, style: .continuous))
                 .accessibilityHidden(true)

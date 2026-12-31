@@ -3,7 +3,6 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import NewsLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 enum OffersSection: String, CaseIterable {
     case posts = "Posts"

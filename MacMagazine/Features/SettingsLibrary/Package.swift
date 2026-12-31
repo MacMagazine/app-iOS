@@ -22,7 +22,6 @@ let package = Package(
                     "MacMagazineUILibrary",
                     "MMLiveLibrary",
                     .product(name: "InApp", package: "Libraries"),
-                    .product(name: "UIComponents", package: "Libraries"),
                     .product(name: "Storage", package: "Libraries"),
                     .product(name: "Analytics", package: "Libraries")
                 ],

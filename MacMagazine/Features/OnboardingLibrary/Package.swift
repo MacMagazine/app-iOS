@@ -20,8 +20,7 @@ let package = Package(
                     "MacMagazineLibrary",
                     "MacMagazineUILibrary",
                     .product(name: "Storage", package: "Libraries"),
-                    .product(name: "Analytics", package: "Libraries"),
-                    .product(name: "UIComponents", package: "Libraries")
+                    .product(name: "Analytics", package: "Libraries")
                 ],
                 resources: [.process("Resources")]),
         .testTarget(name: "OnboardingLibraryTests",

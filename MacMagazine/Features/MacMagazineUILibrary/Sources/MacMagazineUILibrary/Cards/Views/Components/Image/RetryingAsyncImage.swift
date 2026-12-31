@@ -2,7 +2,7 @@ import Kingfisher
 import MacMagazineLibrary
 import SwiftUI
 
-/// Remote thumbnail with the same Kingfisher pipeline as `CachedAsyncImage`, plus recovery from failed downloads.
+/// Remote thumbnail kept in the image cache, which recovers from failed downloads.
 public struct RetryingAsyncImage: View {
     private enum Retry {
         static let maxCount = 3

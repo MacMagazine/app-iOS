@@ -1,12 +1,11 @@
 import MacMagazineLibrary
 import StoreKit
 import SwiftUI
-import UIComponentsLibrary
 
 // .tint(theme.button.primary.color ?? .blue)
 
 struct CustomProductViewStyle: ProductViewStyle {
-    let theme: Themeable
+    let theme: ThemeColor
     let action: () -> Void
 
     func makeBody(configuration: Configuration) -> some View {
@@ -31,18 +30,23 @@ struct CustomProductViewStyle: ProductViewStyle {
                 action: nil
             ).redacted(reason: .placeholder)
 
-        case .unavailable:
-            ErrorView(message: "Assinatura não disponível")
-
         case let .failure(error):
-            ErrorView(message: error.localizedDescription)
+            SubscriptionErrorText(message: error.localizedDescription)
 
-        @unknown default: fatalError()
+        case .unavailable:
+            unavailable
+
+        @unknown default:
+            unavailable
         }
     }
 }
 
 extension CustomProductViewStyle {
+    private var unavailable: some View {
+        SubscriptionErrorText(message: "Assinatura não disponível")
+    }
+
     @ViewBuilder
     private func content(
         title: String,
@@ -57,10 +61,11 @@ extension CustomProductViewStyle {
             }
             Spacer()
             Text(price)
-                .rounded(
-                    color: theme.button.primary.color ?? .blue,
-                    fill: theme.button.terciary.color ?? .gray
-                )
+                .font(.caption.weight(.bold))
+                .foregroundStyle(theme.button.primary.color ?? .blue)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(theme.button.terciary.color ?? .gray, in: .rect(cornerRadius: 30))
                 .onTapGesture { action?() }
         }
         .frame(maxWidth: .infinity)

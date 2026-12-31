@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import UIComponentsLibrary
+import MacMagazineLibrary
 
 @Observable
 @MainActor

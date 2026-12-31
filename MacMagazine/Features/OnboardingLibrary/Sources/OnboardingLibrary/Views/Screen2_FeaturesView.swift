@@ -1,7 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct FeaturesView: View {
     @Environment(\.theme) private var theme: ThemeColor

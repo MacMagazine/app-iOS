@@ -5,7 +5,6 @@ import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 extension MainView {
     var sideBarContentView: some View {

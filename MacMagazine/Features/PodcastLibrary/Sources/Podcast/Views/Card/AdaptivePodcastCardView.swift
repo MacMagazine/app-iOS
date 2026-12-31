@@ -2,7 +2,6 @@ import FeedLibrary
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftUI
-import UIComponentsLibrary
 
 public struct AdaptivePodcastCardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize

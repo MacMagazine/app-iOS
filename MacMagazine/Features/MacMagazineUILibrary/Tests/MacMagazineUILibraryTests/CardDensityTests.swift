@@ -2,7 +2,6 @@ import MacMagazineLibrary
 @testable import MacMagazineUILibrary
 import SwiftUI
 import Testing
-import UIComponentsLibrary
 
 @Suite("CardDensity Tests")
 struct CardDensityTests {

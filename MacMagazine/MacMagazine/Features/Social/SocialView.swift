@@ -5,7 +5,6 @@ import PodcastLibrary
 import SettingsLibrary
 import StorageLibrary
 import SwiftUI
-import UIComponentsLibrary
 import VideosLibrary
 
 struct SocialView: View {

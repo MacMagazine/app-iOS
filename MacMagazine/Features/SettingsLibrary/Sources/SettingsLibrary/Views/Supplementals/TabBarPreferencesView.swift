@@ -1,7 +1,6 @@
 import AnalyticsLibrary
 import MacMagazineLibrary
 import SwiftUI
-import UIComponentsLibrary
 
 struct TabBarPreferencesView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
