@@ -50,6 +50,7 @@ struct CardContent {
 | News article | `NewsCard` (auto-dispatches by category) | `FeedDB` or WordPress API |
 | Podcast | `AdaptivePodcastCardView` (local) / `GlassCardView(.podcast)` (remote fallback) | `PodcastDB` / WordPress API |
 | Video | `GlassCardView` with `.video` | `VideoDB` |
+| Video or podcast at accessibility text sizes | `StackedCardView` (chosen by `AdaptiveVideoCard` / `AdaptivePodcastCardView`) | `VideoDB` / `PodcastDB` |
 
 ### Category-to-style mapping (NewsCategory.style)
 

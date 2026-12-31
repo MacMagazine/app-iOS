@@ -19,7 +19,6 @@ public struct GlassCardView: View {
     @State private var isOverDarkArtwork = false
 
     private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
-    private let statisticsSpacing: CGFloat = 14
 
     public init(data: CardContent) {
         self.data = data
@@ -189,7 +188,7 @@ private extension GlassCardView {
         case .accessibility3...:
             AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
         default:
-            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MetadataContent.groupSpacing))
         }
 
         layout {
@@ -217,7 +216,7 @@ private extension GlassCardView {
         case .xLarge...:
             AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
         default:
-            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: statisticsSpacing))
+            AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MetadataContent.groupSpacing))
         }
 
         layout {
@@ -229,7 +228,6 @@ private extension GlassCardView {
             duration
         }
         .font(.caption2.contentScaled)
-        .labelIconToTitleSpacing(4)
     }
 
     var dateRow: some View {
@@ -270,7 +268,7 @@ private extension GlassCardView {
     var statistics: some View {
         if let views = data.type.views,
            let likes = data.type.likes {
-            HStack(spacing: statisticsSpacing) {
+            HStack(spacing: MetadataContent.groupSpacing) {
                 MetadataContent(image: "chart.bar", text: views)
                 MetadataContent(image: "hand.thumbsup", text: likes)
             }

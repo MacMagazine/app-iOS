@@ -91,7 +91,9 @@ private extension MiniPlayerView {
                     artwork(currentPodcast.artworkURL)
 
                     Ticker(text: currentPodcast.title, speed: 30)
-                        .frame(height: 30)
+                        .frame(minHeight: 30)
+                        // The bar has a fixed height, and larger letters don't fit in it.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                         .id(currentPodcast.id)
                 }
                 .accessibilityHidden(true)

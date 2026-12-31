@@ -4,6 +4,7 @@ import SwiftUI
 import UIComponentsLibrary
 
 struct ChaptersView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var analytics: AnalyticsManager
     @Bindable private var playerManager: PodcastPlayerManager
     @Binding private var isShowingChapterDialog: Bool
@@ -75,6 +76,11 @@ private extension ChaptersView {
         }
     }
 
+    var durationIcon: some View {
+        Image(systemName: "microphone")
+            .scaledIconFont(size: 14, relativeTo: .callout)
+    }
+
     func chapterRow(_ chapter: PodcastChapter) -> some View {
         return Button {
             playerManager.seek(to: chapter.start.seconds)
@@ -95,22 +101,33 @@ private extension ChaptersView {
                         .foregroundStyle(.primary)
                         .multilineTextAlignment(.leading)
 
-                    HStack(spacing: 12) {
+                    let timesLayout = typeSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+                        : AnyLayout(HStackLayout(spacing: 12))
+
+                    timesLayout {
                         HStack(spacing: 6) {
                             Image(systemName: "clock")
-                                .font(.system(size: 14))
+                                .scaledIconFont(size: 14, relativeTo: .callout)
                             Text(chapter.startString)
                         }
 
-                        Spacer()
+                        if !typeSize.isAccessibilitySize {
+                            Spacer()
+                        }
 
                         HStack(spacing: 6) {
+                            if typeSize.isAccessibilitySize {
+                                durationIcon
+                            }
                             Text(chapter.durationString)
-                            Image(systemName: "microphone")
-                                .font(.system(size: 14))
+                            if !typeSize.isAccessibilitySize {
+                                durationIcon
+                            }
                         }
                     }
                     .font(.callout)
+                    .lineLimit(1)
                     .foregroundStyle(.primary.opacity(0.7))
 
                     if isActive(for: chapter) {

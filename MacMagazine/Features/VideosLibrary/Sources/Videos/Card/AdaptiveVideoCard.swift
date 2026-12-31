@@ -28,7 +28,6 @@ public struct AdaptiveVideoCard: VideoCard {
     }
 
     private struct AdaptiveBody: View {
-        @Environment(\.theme) private var theme: ThemeColor
         @Environment(\.dynamicTypeSize) private var dynamicTypeSize
         @State private var activations = 0
 
@@ -55,27 +54,15 @@ public struct AdaptiveVideoCard: VideoCard {
 
         @ViewBuilder
         private var card: some View {
+            let content = data.toCardContent(
+                using: context,
+                analytics: analytics
+            )
             if dynamicTypeSize.usesPrimaryCardLayout {
-                let content = data.toCardContent(
-                    using: context,
-                    analytics: analytics
-                )
                 GlassCardView(data: content)
                     .draggablePost(content)
             } else {
-                ClassicCard(buttonColor: theme.text.primary.color).makeBody(data: data)
-                    .overlay(alignment: .top) { thumbnailProgress }
-            }
-        }
-
-        // The package draws the thumbnail, always 16:9, at the top of the card.
-        @ViewBuilder
-        private var thumbnailProgress: some View {
-            if data.url != nil, let progress = data.playbackProgress {
-                Color.clear
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .overlay(alignment: .bottom) { PlaybackProgressBar(progress: progress) }
-                    .allowsHitTesting(false)
+                StackedCardView(data: content)
             }
         }
     }

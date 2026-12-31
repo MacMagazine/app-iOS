@@ -44,6 +44,7 @@ enum PlayerAccessibilityPriority {
 struct FullPlayerView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.iPad) private var iPad
     @Environment(\.modelContext) private var modelContext
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -59,6 +60,9 @@ struct FullPlayerView: View {
     @State private var hasAppeared = false
     @State private var scrubbingTime: TimeInterval = 0
     @State private var portraitHeight: CGFloat = 0
+
+    /// The controls share one row, which has no room for the largest sizes.
+    private let controlSizes = DynamicTypeSize.large ... .accessibility2
 
     private var speedOptions: [Double] {
         [0.75, 1.0, 1.25, 1.5, 2.0]
@@ -156,7 +160,7 @@ struct FullPlayerView: View {
                 HStack(spacing: 40) {
                     artworkView
 
-                    VStack(spacing: 20) {
+                    VStack(spacing: typeSize > .large ? 8 : 20) {
                         HStack(spacing: 0) {
                             closeButton
                             Spacer()
@@ -173,9 +177,11 @@ struct FullPlayerView: View {
                         playbackControls
                         volumeSlider
                     }
-                    .padding(.vertical, 40)
+                    .padding(.vertical, typeSize > .large ? 16 : 40)
                 }
                 .padding(.horizontal)
+                // Turned sideways, the iPhone is too short for larger letters.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
             } else {
                 // Layout A - Vertical (iPhone portrait medium + iPad centered)
@@ -282,16 +288,17 @@ private extension FullPlayerView {
         VStack(alignment: .leading, spacing: 2) {
             Text(date)
                 .font(.footnote)
+                .shrinksToFitWidth()
                 .foregroundStyle(.primary.opacity(0.6))
 
             Ticker(text: podcast.title, speed: 30, fadeWidth: fade, startPause: 2)
                 .bold()
-                .frame(height: 28)
+                .frame(minHeight: 28)
                 .padding(.horizontal, -fade)
 
             Text(Constants.podcastName)
                 .foregroundStyle(.primary.opacity(0.6))
-                .lineLimit(1)
+                .shrinksToFitWidth()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityHidden(true)
@@ -316,7 +323,7 @@ private extension FullPlayerView {
                     .accessibilitySortPriority(PlayerAccessibilityPriority.chaptersButton)
             }
 
-            HStack(spacing: 40) {
+            HStack(spacing: typeSize.isAccessibilitySize ? 24 : 40) {
                 skipButton(
                     systemName: "gobackward.15",
                     label: "Voltar 15 segundos",
@@ -348,6 +355,7 @@ private extension FullPlayerView {
             }
         }
         .tint(.primary)
+        .dynamicTypeSize(controlSizes)
     }
 
     // MARK: - Progress slider (com tempo restante correto)
@@ -377,7 +385,7 @@ private extension FullPlayerView {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 })
-                .font(.system(size: 20))
+                .font(.title3)
                 .accessibilityLabel("Capítulo anterior")
                 .tooltip("Capítulo anterior")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.previousChapter)
@@ -418,11 +426,12 @@ private extension FullPlayerView {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 })
-                .font(.system(size: 20))
+                .font(.title3)
                 .accessibilityLabel("Próximo capítulo")
                 .tooltip("Próximo capítulo")
                 .accessibilitySortPriority(PlayerAccessibilityPriority.nextChapter)
             }
+            .dynamicTypeSize(controlSizes)
 
             HStack {
                 Text(PlayerFormatting.formatTime(displayTime))
@@ -430,6 +439,7 @@ private extension FullPlayerView {
                 Text("-" + PlayerFormatting.formatTime(remainingTime))
             }
             .font(.caption)
+            .shrinksToFitWidth()
             .foregroundColor(.primary.opacity(0.6))
             .padding(.horizontal, 48)
             .accessibilityHidden(true)
@@ -442,7 +452,7 @@ private extension FullPlayerView {
         HStack(spacing: 20) {
             Image(systemName: "speaker.wave.1")
                 .foregroundColor(.secondary)
-                .font(.system(size: 20))
+                .font(.title3)
                 .accessibilityHidden(true)
 
             SystemVolumeView()
@@ -453,9 +463,10 @@ private extension FullPlayerView {
 
             Image(systemName: "speaker.wave.3")
                 .foregroundColor(.secondary)
-                .font(.system(size: 20))
+                .font(.title3)
                 .accessibilityHidden(true)
         }
+        .dynamicTypeSize(controlSizes)
     }
 
     @ViewBuilder
@@ -469,7 +480,7 @@ private extension FullPlayerView {
         } label: {
             Image(systemName: playerManager.isPlaying ? "pause.fill" : "play.fill")
         }
-        .font(.system(size: 52))
+        .scaledIconFont(size: 52, relativeTo: .largeTitle)
         .accessibilityLabel(playerManager.isPlaying ? "Pausar" : "Reproduzir")
         .tooltip(playerManager.isPlaying ? "Pausar" : "Reproduzir")
     }
@@ -479,7 +490,7 @@ private extension FullPlayerView {
         Button(action: action) {
             Image(systemName: systemName)
         }
-        .font(.system(size: 28))
+        .font(.title)
         .accessibilityLabel(label)
         .tooltip(label)
     }
@@ -502,11 +513,10 @@ private extension FullPlayerView {
             }, label: {
                 Image(systemName: "music.note.list")
                     .opacity(0.6)
-                    .font(.system(size: 15))
+                    .font(.subheadline)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             })
-            .font(.system(size: 24))
             .accessibilityLabel("Lista de capítulos")
             .tooltip("Lista de capítulos")
         }
@@ -533,7 +543,7 @@ private extension FullPlayerView {
         } label: {
             Text(currentLabel)
                 .opacity(0.6)
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .padding(.horizontal, 4)
                 .shadow(
                     color: isBoosted ? Color.primary.opacity(0.6) : .clear,
@@ -563,7 +573,7 @@ private extension FullPlayerView {
         ) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Velocidade de reprodução")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.headline)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top)
                     .padding(.bottom, 8)
@@ -577,7 +587,7 @@ private extension FullPlayerView {
                     ? "Ajuste a velocidade de reprodução"
                     : "Deslize para mais velocidades"
                 )
-                .font(.system(size: 11, weight: .regular))
+                .font(.caption2)
                 .foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 4)
@@ -585,6 +595,8 @@ private extension FullPlayerView {
                 .accessibilityHidden(true)
             }
             .padding(.horizontal, 20)
+            // Five speeds side by side have no room for larger letters.
+            .dynamicTypeSize(.large ... .xxxLarge)
         }
     }
 
@@ -619,29 +631,16 @@ private extension FullPlayerView {
                 } label: {
                     let isSelected = abs(speed - Double(playerManager.playbackRate)) < 0.001
 
-                    ZStack {
-                        Circle()
-                            .fill(
-                                isSelected
-                                ? Color.accentColor
-                                : Color.primary.opacity(0.05)
-                            )
-                            .frame(width: 36, height: 36)
-
-                        Text(PlayerFormatting.formattedSpeedForButton(speed, isSelected: isSelected))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(
-                                isSelected
-                                ? .white
-                                : Color.primary.opacity(0.9)
-                            )
-                    }
+                    SpeedChip(
+                        label: PlayerFormatting.formattedSpeedForButton(speed, isSelected: isSelected),
+                        isSelected: isSelected
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(abs(speed - Double(playerManager.playbackRate)) < 0.001 ? .isSelected : [])
             }
         }
-        .frame(width: 200)
+        .frame(minWidth: 200)
     }
 
     @ViewBuilder
@@ -664,16 +663,25 @@ private extension FullPlayerView {
             width: 220,
             leftIcon: {
                 Image(systemName: "tortoise.fill")
-                    .font(.system(size: 14))
+                    .scaledIconFont(size: 14, relativeTo: .footnote)
                     .foregroundStyle(.secondary)
             },
             rightIcon: {
                 Image(systemName: "hare.fill")
-                    .font(.system(size: 14))
+                    .scaledIconFont(size: 14, relativeTo: .footnote)
                     .foregroundStyle(.secondary)
             }
         )
         .padding(.vertical, 4)
+    }
+}
+
+private extension View {
+    /// One line that shrinks when it is too wide, but never because the screen is short.
+    func shrinksToFitWidth() -> some View {
+        lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
