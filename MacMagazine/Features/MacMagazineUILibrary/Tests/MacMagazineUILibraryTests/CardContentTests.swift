@@ -4,6 +4,7 @@ import MacMagazineLibrary
 import Testing
 
 @Suite("CardContentType Accessors")
+@MainActor
 struct CardContentTypeAccessorTests {
     private let video = CardContentType.video(views: "1.2K", likes: "300", duration: "04:46")
     private let podcast = CardContentType.podcast(duration: "45:00")
@@ -56,6 +57,7 @@ struct CardContentTypeAccessorTests {
 }
 
 @Suite("CardContent Init")
+@MainActor
 struct CardContentInitTests {
 
     @Test("Should apply defaults for optional parameters")
@@ -112,6 +114,7 @@ struct CardContentInitTests {
 }
 
 @Suite("CardContent YouTube Link")
+@MainActor
 struct CardContentYouTubeLinkTests {
     private func content(urlToShare: String) -> CardContent {
         CardContent(

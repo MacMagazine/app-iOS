@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import SwiftUI
 
@@ -49,7 +49,7 @@ private extension CustomTabView {
         viewModel.tabs.move(fromOffsets: fromIndex, toOffset: newIndex)
         Task {
             await viewModel.change(viewModel.tabs)
-            analytics.track(.generic(name: AnalyticsConstants.GenericEvent.tabOrder.name, item: viewModel.tabs))
+            analytics.track(.orderChanged(name: AnalyticsConstants.GenericEvent.tabOrder.name, items: viewModel.tabs.map(\.rawValue)))
         }
     }
 

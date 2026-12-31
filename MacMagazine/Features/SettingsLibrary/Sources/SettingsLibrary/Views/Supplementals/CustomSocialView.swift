@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import SwiftUI
 
@@ -52,7 +52,7 @@ private extension CustomSocialView {
         viewModel.social.move(fromOffsets: fromIndex, toOffset: newIndex)
         Task {
             await viewModel.change(viewModel.social)
-            analytics.track(.generic(name: AnalyticsConstants.GenericEvent.socialOrder.name, item: viewModel.social))
+            analytics.track(.orderChanged(name: AnalyticsConstants.GenericEvent.socialOrder.name, items: viewModel.social.map(\.rawValue)))
         }
     }
 }

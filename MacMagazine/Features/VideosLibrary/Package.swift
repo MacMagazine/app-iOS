@@ -19,7 +19,7 @@ let package = Package(
 		.target(name: "VideosLibrary",
 				dependencies: ["MacMagazineLibrary", "MacMagazineUILibrary",
                                .product(name: "Storage", package: "Libraries"),
-                               .product(name: "Analytics", package: "Libraries"),
+                               .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary"),
                                .product(name: "Kingfisher", package: "Kingfisher")]),
         .testTarget(name: "VideosLibraryTests",
                     dependencies: ["VideosLibrary"])

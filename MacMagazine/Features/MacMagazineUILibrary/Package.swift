@@ -17,6 +17,7 @@ let package = Package(
     targets: [
         .target(name: "MacMagazineUILibrary",
                 dependencies: ["MacMagazineLibrary",
+                    .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary"),
                     .product(name: "Kingfisher", package: "Kingfisher")
                 ]),
         .testTarget(name: "MacMagazineUILibraryTests",

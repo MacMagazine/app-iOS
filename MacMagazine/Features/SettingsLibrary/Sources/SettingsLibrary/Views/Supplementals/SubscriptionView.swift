@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import StoreKit
 import SwiftUI

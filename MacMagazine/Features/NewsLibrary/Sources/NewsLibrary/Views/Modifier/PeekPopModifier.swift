@@ -6,8 +6,8 @@ extension View {
     func peekAndPop(
         item: FeedDB,
         open: ((FeedDB) -> Void)?,
-        favorite: (() -> Void)?,
-        read: (() -> Void)?
+        favorite: (@MainActor () -> Void)?,
+        read: (@MainActor () -> Void)?
     ) -> some View {
         modifier(PeekPopModifier(
             item: item,
@@ -26,8 +26,8 @@ private struct PeekPopModifier: ViewModifier {
 
     let item: FeedDB
     let open: ((FeedDB) -> Void)?
-    let favorite: (() -> Void)?
-    let read: (() -> Void)?
+    let favorite: (@MainActor () -> Void)?
+    let read: (@MainActor () -> Void)?
 
     func body(content: Content) -> some View {
         content

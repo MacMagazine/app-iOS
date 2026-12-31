@@ -70,9 +70,6 @@ public enum AnalyticsConstants {
         case onboardingFeatures
         case onboardingPermissions
 
-        // Widget
-        case widget(String)
-
         public var name: String {
             switch self {
             // News
@@ -116,9 +113,6 @@ public enum AnalyticsConstants {
             case .onboardingWelcome: "Onboarding > Welcome"
             case .onboardingFeatures: "Onboarding > Features"
             case .onboardingPermissions: "Onboarding > Permissions"
-
-            // Widget
-            case let .widget(type): "Widget \(type)"
             }
         }
     }

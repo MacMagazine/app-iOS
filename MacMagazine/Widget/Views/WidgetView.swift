@@ -1,11 +1,9 @@
-import AnalyticsLibrary
 import FeedLibrary
 import MacMagazineLibrary
 import SwiftUI
 import WidgetKit
 
 struct WidgetView: View {
-    @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.widgetFamily) var widgetFamily
     var entry: WidgetEntry
     var content: [WidgetData] { entry.posts }
@@ -23,7 +21,6 @@ struct WidgetView: View {
                         .accessoryRectangular,
                         .accessoryInline:
                     WidgetElementView(post: content[0], imagePosition: entry.imagePosition)
-                        .trackScreen(AnalyticsConstants.Screen.widget(widgetFamily.description).name, analytics: analytics)
 
                 case .systemExtraLarge,
                         .accessoryCircular:
@@ -54,7 +51,6 @@ struct WidgetView: View {
             url: content.first?.url,
             accessibilityValue: content.prefix(quantity).map(\.title).joined(separator: "; ")
         )
-        .trackScreen(AnalyticsConstants.Screen.widget(widgetFamily.description).name, analytics: analytics)
     }
 }
 

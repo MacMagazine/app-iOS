@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftData
@@ -9,6 +9,7 @@ extension Video {
         record.flatMap { PlaybackProgress(current: $0.current, duration: duration) }
     }
 
+    @MainActor
     func toCardContent(
         record: VideoDB?,
         using context: ModelContext?,

@@ -1,6 +1,6 @@
-import AnalyticsLibrary
 import AppTrackingTransparency
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import Observation
 

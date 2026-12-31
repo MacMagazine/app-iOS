@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import FeedLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import PodcastLibrary
@@ -44,7 +44,6 @@ public struct SearchView: View {
                 .scrollDismissesKeyboard(.immediately)
                 .trackScreen(
                     AnalyticsConstants.Screen.search.name,
-                    previous: nil,
                     analytics: analytics
                 )
                 .task {
@@ -345,16 +344,13 @@ private extension SearchView {
 // MARK: - Analytics
 
 private extension SearchView {
+    /// The first results come from the device, so the search only counts when the site has answered too.
     func trackSearchCompletion(_ status: SearchStatus) {
-        switch status {
-        case .localResults, .done:
-            analytics.track(.searchPerformed(
-                query: viewModel.searchText,
-                resultsCount: viewModel.results.count
-            ))
-        case .idle, .searching, .error:
-            break
-        }
+        guard status == .done else { return }
+        analytics.track(.searchPerformed(
+            query: viewModel.searchText,
+            resultsCount: viewModel.results.count
+        ))
     }
 
     func trackFilter(_ filter: SearchFilter) {

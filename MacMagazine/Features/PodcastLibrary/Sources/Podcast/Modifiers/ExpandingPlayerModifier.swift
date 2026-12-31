@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import SwiftUI
 
 /// Grows the full player out of the mini player and back. A Mac only fades the sheets of iPad apps in and out,

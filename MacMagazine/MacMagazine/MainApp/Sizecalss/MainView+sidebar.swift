@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import PodcastLibrary
@@ -252,7 +252,7 @@ extension MainView {
         viewModel.openedPost = nil
         viewModel.analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.sidebarItemSelected(id(for: destination)).id,
-            screen: AnalyticsConstants.Screen.news.name
+            screen: id(for: navigationState.selectedItem)
         ))
         switch destination {
         case Social.videos: viewModel.social = .videos

@@ -1,11 +1,12 @@
-import AnalyticsLibrary
 import FeedLibrary
 import Foundation
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftData
 
 public extension FeedDB {
+    @MainActor
     func toCardContent(
         using context: ModelContext?,
         analytics: AnalyticsManager?,

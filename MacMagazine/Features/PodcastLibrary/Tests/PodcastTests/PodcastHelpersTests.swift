@@ -8,6 +8,7 @@ import Testing
 import UIKit
 
 @Suite("UIColor.perceivedBrightness Tests")
+@MainActor
 struct PerceivedBrightnessTests {
 
     @Test("Should be 0 for black and 1 for white")
@@ -92,6 +93,7 @@ struct PodcastDBExtensionsTests {
 }
 
 @Suite("BackgroundViewModel Tests")
+@MainActor
 struct BackgroundViewModelTests {
 
     @Test("Should fall back to black when there is no image data", arguments: [

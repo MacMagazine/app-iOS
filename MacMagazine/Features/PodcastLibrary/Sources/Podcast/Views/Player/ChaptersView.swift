@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import SwiftUI
 
@@ -42,7 +42,6 @@ struct ChaptersView: View {
         }
         .trackScreen(
             AnalyticsConstants.Screen.podcastChapters.name,
-            previous: nil,
             analytics: analytics
         )
         .preferredColorScheme(isDarkBackground ? .dark : .light)

@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import NewsLibrary
@@ -43,7 +43,6 @@ struct NewsView: View {
         }
         .trackScreen(
             AnalyticsConstants.Screen.news.name,
-            previous: nil,
             analytics: viewModel.analytics
         )
         .onChange(of: viewModel.tabReselectedTrigger) { _, newValue in
@@ -61,7 +60,6 @@ struct NewsView: View {
                 .id(post.id)
                 .trackScreen(
                     AnalyticsConstants.Screen.deepLinkDetail.name,
-                    previous: nil,
                     analytics: viewModel.analytics
                 )
         }

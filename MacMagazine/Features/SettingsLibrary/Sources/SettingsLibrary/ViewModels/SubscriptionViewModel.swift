@@ -1,6 +1,6 @@
-import AnalyticsLibrary
 import Foundation
 import InAppLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import os
 import StorageLibrary
@@ -105,11 +105,10 @@ extension SubscriptionViewModel {
         self.analytics = analytics
 
         Task {
-            await inAppLibrary.purchase(product)
-
             analytics.track(
                 .purchaseInitiated(productId: identifier, price: product.price)
             )
+            await inAppLibrary.purchase(product)
         }
     }
 }

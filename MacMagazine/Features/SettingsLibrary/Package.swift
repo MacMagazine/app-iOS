@@ -23,7 +23,7 @@ let package = Package(
                     "MMLiveLibrary",
                     .product(name: "InApp", package: "Libraries"),
                     .product(name: "Storage", package: "Libraries"),
-                    .product(name: "Analytics", package: "Libraries")
+                    .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary")
                 ],
                 resources: [.process("Resources")]),
         .testTarget(name: "SettingsLibraryTests",

@@ -1,4 +1,4 @@
-import AnalyticsLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import MacMagazineUILibrary
 import PodcastLibrary
@@ -37,10 +37,10 @@ extension MainView {
             expandTrigger: [viewModel.tab, viewModel.tabReselectedTrigger]
         )
         .onVerticalBarChange { isTabBarVertical = $0 }
-        .onChange(of: viewModel.tab) { _, newTab in
+        .onChange(of: viewModel.tab) { oldTab, newTab in
             viewModel.analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.tabSelected(newTab.rawValue).id,
-                screen: AnalyticsConstants.Screen.news.name
+                screen: oldTab.rawValue
             ))
         }
     }
@@ -81,7 +81,6 @@ extension MainView {
             )
             .trackScreen(
                 tab.analyticsScreen?.name ?? tab.rawValue,
-                previous: nil,
                 analytics: viewModel.analytics
             )
         }

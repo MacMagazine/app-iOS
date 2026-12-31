@@ -1,5 +1,5 @@
-import AnalyticsLibrary
 import FeedLibrary
+import MacMagazineAnalytics
 import MacMagazineLibrary
 import NewsLibrary
 import OnboardingLibrary
