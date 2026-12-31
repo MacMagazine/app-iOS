@@ -3,100 +3,76 @@ import MacMagazineLibrary
 import MacMagazineUILibrary
 import SwiftData
 import SwiftUI
-import YouTubeLibrary
 
-@MainActor
-public struct AdaptiveVideoCard: VideoCard {
-    public var accessibilityLabels: [YouTubeLibrary.CardLabel]?
-    public var accessibilityButtons: [YouTubeLibrary.CardButton]?
+/// Card of a video, which opens it when tapped.
+public struct AdaptiveVideoCard: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.modelContext) private var modelContext
+    @Environment(VideoPlayer.self) private var player
+    @EnvironmentObject private var analytics: AnalyticsManager
+    @State private var activations = 0
 
-    var context: ModelContext?
-    var analytics: AnalyticsManager?
+    private let video: Video
+    private let record: VideoDB?
+    private let screen: AnalyticsConstants.Screen
 
-    public init() {}
+    private var refresher: VideoThumbnailRefresher { .shared }
+    private var artwork: URL? { URL(string: video.artworkURL) }
 
     public init(
-        context: ModelContext,
-        analytics: AnalyticsManager?
+        video: Video,
+        record: VideoDB?,
+        screen: AnalyticsConstants.Screen
     ) {
-        self.context = context
-        self.analytics = analytics
+        self.video = video
+        self.record = record
+        self.screen = screen
     }
 
-    public func makeBody(data: VideoDB) -> some View {
-        AdaptiveBody(data: data, context: context, analytics: analytics)
-    }
+    public var body: some View {
+        let content = video.toCardContent(
+            record: record,
+            using: modelContext,
+            analytics: analytics
+        )
 
-    private struct AdaptiveBody: View {
-        @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-        @State private var activations = 0
-
-        let data: VideoDB
-        let context: ModelContext?
-        let analytics: AnalyticsManager?
-
-        private var refresher: VideoThumbnailRefresher { .shared }
-
-        var body: some View {
-            card
-                .id(refresher.version(of: data.url))
-                .task(id: ThumbnailCheck(url: data.url,
-                                         generation: refresher.generation,
-                                         activations: activations)) {
-                    guard let url = data.url else { return }
-                    await refresher.refresh(url)
-                }
-                // `scenePhase` reads as background here even with the app open.
-                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                    activations += 1
-                }
+        Button {
+            player.play(video, from: screen)
+        } label: {
+            // Outside the button, this would replace the identity that the list gives to each card.
+            card(content)
+                .id(refresher.version(of: artwork))
         }
-
-        @ViewBuilder
-        private var card: some View {
-            let content = data.toCardContent(
-                using: context,
-                analytics: analytics
-            )
-            if dynamicTypeSize.usesPrimaryCardLayout {
-                GlassCardView(data: content)
-                    .draggablePost(content)
-            } else {
-                StackedCardView(data: content)
-            }
+        .cardAccessibility(
+            data: content,
+            labels: [.title, .date, .duration, .favorite],
+            buttons: [.favorite, .share],
+            hint: "Duplo toque para reproduzir o vídeo."
+        )
+        .task(id: ThumbnailCheck(generation: refresher.generation, activations: activations)) {
+            guard let artwork else { return }
+            await refresher.refresh(artwork)
+        }
+        // `scenePhase` reads as background here even with the app open.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            activations += 1
         }
     }
+}
 
-    private struct ThumbnailCheck: Equatable {
-        let url: URL?
+private extension AdaptiveVideoCard {
+    struct ThumbnailCheck: Equatable {
         let generation: Int
         let activations: Int
     }
-}
 
-#if DEBUG
-#Preview {
-    @MainActor
-    struct MMVideoDBPreview {
-        static let sample = VideoDB(
-            artworkURL: "https://i.ytimg.com/vi/5rKJeiG-Rug/sddefault.jpg",
-            current: 42.0,
-            duration: "PT4M46S".formattedYTDuration,
-            favorite: true,
-            likes: "782",
-            pubDate: "2021-02-17T20:45:21Z",
-            title: "Apresento-lhes o… iPhone Pocket?!",
-            videoId: "VVVBel9Fc3prM1lqcVZMdzZvWGJTS1FBLmJxMDJMTWpjQ25z",
-            views: "5663"
-        )
-    }
-
-    return ZStack {
-        Color.brown.ignoresSafeArea()
-        VStack(spacing: 30) {
-            AdaptiveVideoCard().makeBody(data: MMVideoDBPreview.sample)
-            .padding()
+    @ViewBuilder
+    func card(_ content: CardContent) -> some View {
+        if dynamicTypeSize.usesPrimaryCardLayout {
+            GlassCardView(data: content)
+                .draggablePost(content)
+        } else {
+            StackedCardView(data: content)
         }
     }
 }
-#endif

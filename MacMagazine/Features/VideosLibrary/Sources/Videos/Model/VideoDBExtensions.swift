@@ -1,51 +1,47 @@
-import AnalyticsLibrary
 import Foundation
 import MacMagazineLibrary
-import MacMagazineUILibrary
 import SwiftData
-import YouTubeLibrary
 
-public extension VideoDB {
-    private var urlToShare: String {
-        "https://www.youtube.com/watch?v=\(videoId)"
-    }
-
-    var playbackProgress: PlaybackProgress? {
-        PlaybackProgress(current: current, duration: duration)
-    }
-
-    func toCardContent(
-        using context: ModelContext?,
-        analytics: AnalyticsManager?
-    ) -> CardContent {
-        let type = CardContentType.video(
-            views: (Int(self.views) ?? 0).formatted(.number),
-            likes: (Int(self.likes) ?? 0).formatted(.number),
-            duration: self.duration.formattedYTDuration
+extension VideoDB {
+    convenience init(_ video: Video, modifiedAt: Date) {
+        self.init(
+            artworkURL: video.artworkURL,
+            current: 0,
+            duration: video.duration,
+            favorite: false,
+            likes: String(video.likes),
+            pubDate: video.pubDate.formatted(.iso8601),
+            title: video.title,
+            videoId: video.id,
+            views: String(video.views),
+            modifiedAt: modifiedAt
         )
-        return CardContent(
-            type: type,
-            analytics: analytics,
-            title: self.title,
-            pubDate: self.pubDate.toDate(),
-            artworkUrl: self.artworkURL,
-            urlToShare: self.urlToShare,
-            favorite: self.favorite,
-            playbackProgress: self.playbackProgress,
-            favoriteAction: { [weak self] in
-                guard let self, let context else { return }
-                self.toggleFavorite()
-                try? context.save()
-                analytics?.track(.buttonTap(
-                    buttonId: AnalyticsConstants.ButtonID.videoFavorite.id,
-                    screen: type.screenName
-                ))
-            }
+    }
+
+    /// The video as it was when the record was made, for when the catalog is not available.
+    var video: Video {
+        Video(
+            id: videoId,
+            title: title,
+            pubDate: (try? Date(pubDate, strategy: .iso8601)) ?? .distantPast,
+            duration: duration,
+            views: Int(views) ?? 0,
+            likes: Int(likes) ?? 0,
+            artworkURL: artworkURL
         )
     }
 }
 
-extension VideoDB: @retroactive ModelFavoritable {
+public extension [VideoDB] {
+    /// iCloud can bring more than one record for a video until they are merged. The newest one counts.
+    var byVideoID: [String: VideoDB] {
+        Dictionary(map { ($0.videoId, $0) }) { one, other in
+            one.modifiedAt >= other.modifiedAt ? one : other
+        }
+    }
+}
+
+extension VideoDB: ModelFavoritable {
     public static func deleteNonFavorites(using context: ModelContext?) {
         let descriptor = FetchDescriptor(predicate: #Predicate<VideoDB> { !$0.favorite })
         guard let context,
@@ -60,7 +56,7 @@ extension VideoDB: @retroactive ModelFavoritable {
     }
 }
 
-extension VideoDB: @retroactive ModelDuplicable {
+extension VideoDB: ModelDuplicable {
     public static func deduplicate(using context: ModelContext?) {
         let descriptor = FetchDescriptor<VideoDB>()
         guard let context,

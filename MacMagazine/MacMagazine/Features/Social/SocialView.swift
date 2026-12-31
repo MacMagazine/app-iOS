@@ -69,8 +69,7 @@ private extension SocialView {
         switch viewModel.social {
         case .videos:
             VideosView(
-                viewModel: viewModel.videosViewModel,
-                favorite: $favorite,
+                favorite: favorite,
                 scrollPosition: $scrollPosition
             ).transition(.opacity)
                 .trackScreen(

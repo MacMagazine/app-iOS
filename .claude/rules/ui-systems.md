@@ -49,7 +49,7 @@ struct CardContent {
 |---------|-----------|-------------|
 | News article | `NewsCard` (auto-dispatches by category) | `FeedDB` or WordPress API |
 | Podcast | `AdaptivePodcastCardView` (local) / `GlassCardView(.podcast)` (remote fallback) | `PodcastDB` / WordPress API |
-| Video | `GlassCardView` with `.video` | `VideoDB` |
+| Video | `AdaptiveVideoCard` (`GlassCardView` with `.video`) | `Video` + `VideoDB` |
 | Video or podcast at accessibility text sizes | `StackedCardView` (chosen by `AdaptiveVideoCard` / `AdaptivePodcastCardView`) | `VideoDB` / `PodcastDB` |
 
 ### Category-to-style mapping (NewsCategory.style)
@@ -69,7 +69,9 @@ MMWebView (public entry point)
               └── WebPage (WKWebView wrapper)
 ```
 
-**Always use `MMWebView` as the entry point. Never create raw `WKWebView` instances.**
+**Always use `MMWebView` as the entry point. Never create raw `WKWebView` instances.** The one exception is
+`YouTubePage` (VideosLibrary), which needs the media settings of `WKWebViewConfiguration`; open videos with
+`VideoPlayer.play(_:from:)`.
 
 | Type | Purpose |
 |------|---------|

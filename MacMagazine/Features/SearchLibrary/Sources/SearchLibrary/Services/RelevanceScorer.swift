@@ -29,7 +29,7 @@ struct RelevanceScorer {
 
 private extension SearchResult {
     var title: String {
-        self.feedDB?.title ?? self.podcastDB?.title ?? self.videoDB?.title ?? ""
+        self.feedDB?.title ?? self.podcastDB?.title ?? self.video?.title ?? ""
     }
 
     var excerpt: String {

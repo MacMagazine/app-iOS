@@ -9,13 +9,13 @@ import SwiftUI
 import UIComponentsLibrary
 import UIKit
 import VideosLibrary
-import YouTubeLibrary
 
 public struct SearchView: View {
     @Environment(\.theme) private var theme: ThemeColor
     @Environment(PodcastPlayerManager.self) private var podcastPlayerManager
     @Environment(SearchViewModel.self) private var viewModel
-    @Environment(SessionState.self) private var sessionState
+    @Environment(VideoCatalog.self) private var videoCatalog
+    @Environment(VideoPlayer.self) private var videoPlayer
     @Environment(\.shouldUseSidebar) private var shouldUseSidebar
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var analytics: AnalyticsManager
@@ -27,15 +27,8 @@ public struct SearchView: View {
     @State private var selectedTitle: String?
     @State private var selectedLink: String?
     @State private var showingWebView = false
-    @State private var action: YouTubePlayerAction = .idle
 
-    @Bindable private var api: YouTubeAPI
-
-    public init(
-        api: YouTubeAPI
-    ) {
-        self.api = api
-    }
+    public init() {}
 
     public var body: some View {
         @Bindable var viewModel = viewModel
@@ -80,19 +73,8 @@ public struct SearchView: View {
                 .navigationDestination(isPresented: $showingWebView) {
                     details
                 }
-                .player(api: api, action: $action)
-                .highDefinitionOnMac()
-                .optionalCaptions()
-                .reliableVideoOpening(api: api)
-                .onChange(of: api.selectedVideo) { _, value in
-                    sessionState.isPlayingVideos = (value != nil)
-                    trackVideo(value)
-                }
-                .onChange(of: sessionState.isPlayingPodcasts) { _, value in
-                    if value {
-                        api.selectedVideo = nil
-                    }
-                }
+                .onAppear { videoPlayer.prepare() }
+                .task { await videoCatalog.load() }
                 .if(!shouldUseSidebar) { view in
                     view
                         .safeAreaBar(edge: .top, spacing: 10) {
@@ -243,7 +225,6 @@ private extension SearchView {
                             results: viewModel.visibleResults,
                             onSelectNews: { handleNewsSelection($0) },
                             onSelectPodcast: { handlePodcastSelection($0) },
-                            selectedVideo: $api.selectedVideo,
                             onSelectLink: { handleLinkSelection($0) }
                         )
                     }
@@ -393,18 +374,6 @@ private extension SearchView {
     func trackFilter(_ filter: SearchFilter) {
         analytics.track(.buttonTap(
             buttonId: AnalyticsConstants.ButtonID.searchFilterChanged(filter.rawValue).id,
-            screen: AnalyticsConstants.Screen.search.name
-        ))
-    }
-
-    func trackVideo(_ video: VideoDB?) {
-        let button: AnalyticsConstants.ButtonID = if let video {
-            .videoStarted(id: video.videoId)
-        } else {
-            .videoStopped
-        }
-        analytics.track(.buttonTap(
-            buttonId: button.id,
             screen: AnalyticsConstants.Screen.search.name
         ))
     }

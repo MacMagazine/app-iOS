@@ -8,7 +8,7 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 |-------|---------|---------|
 | `FeedDB` | FeedLibrary | News articles (postId, title, pubDate, categories, favorite) |
 | `PodcastDB` | FeedLibrary | Podcast episodes (podcastURL, duration, current playback position) |
-| `VideoDB` | Libraries/YouTube | YouTube videos (videoId, views, likes, duration) |
+| `VideoDB` | VideosLibrary | What the user did with a video (favorite, playback position), plus a copy of its data |
 | `SettingsDB` | SettingsLibrary | User preferences, subscription state |
 | `CustomizationDB` | SettingsLibrary | Tab/feature customization |
 | `RecentSearchDB` | SearchLibrary | Recent search queries (max 20) |
@@ -20,7 +20,8 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 ## Data sources
 
 - **WordPress RSS/XML** — News articles, podcasts (via `FeedLibrary/XMLParser`)
-- **YouTube API** — Videos (via `Libraries/YouTube`)
+- **Video catalog** — Every video of the channel, in one JSON file published by the website
+  (`/feed/?mm-videos=1`). `VideoCatalog` keeps it in memory and on disk; it is never stored in SwiftData
 - **SwiftData** — Local persistence with iCloud sync
 - **Storage** — Key-value persistent storage (external Libraries package)
 
@@ -28,7 +29,8 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 
 ### Two-phase search
 
-1. **Local (instant)** — SwiftData queries against `FeedDB`, `PodcastDB`, `VideoDB`
+1. **Local (instant)** — SwiftData queries against `FeedDB` and `PodcastDB`, and titles of the whole
+   `VideoCatalog` (the 20 newest matches among other results, all of them in the videos filter)
 2. **Remote (async)** — WordPress API via `FeedViewModel.searchAll()` returns mixed results
 
 ### NLP pipeline (Apple NaturalLanguage framework)
@@ -45,9 +47,10 @@ User query → Tokenizer (Portuguese) → Lemmatizer → Entity Extraction
 | `SearchViewModel` | Orchestrator: debounce, phases, recent searches |
 | `QueryProcessor` | NLP: tokenize, lemmatize, entity extraction |
 | `QueryIntent` | Parsed intent: terms, categories, content types |
-| `LocalSearchService` | SwiftData queries across all content types |
+| `LocalSearchService` | SwiftData queries for news and podcasts |
+| `VideoSearchService` | Title search in the video catalog |
 | `RemoteFeedSearchService` | WordPress API, classifies results by category |
-| `SearchResultMerger` | Deduplication + merge, always sorts by pubDate |
+| `SearchResultMerger` | Deduplication, merge and sorting |
 | `RelevanceScorer` | Title/excerpt/category/recency scoring |
 | `PortugueseLexicon` | Portuguese keyword mappings, stop words |
 
@@ -56,9 +59,23 @@ User query → Tokenizer (Portuguese) → Lemmatizer → Entity Extraction
 WordPress search returns mixed posts — always classify, never assume all results are news:
 - `podcastURL` non-empty → `.podcast` (with full `PodcastDB` data)
 - Otherwise → `.news`, including posts of the site's video category (`NewsCategoryMMTV`): they are
-  articles. `.video` is only for YouTube videos (`VideoDB`)
+  articles. `.video` is only for videos of the catalog (`Video`)
 
-Search results are **always sorted by pubDate descending** — no relevance sorting, newest first.
+Search results are sorted by `RelevanceScorer`, with ties broken by pubDate, newest first. Queries with
+a recency word ("recente", "último"…) are sorted by pubDate only.
+
+## Video system (VideosLibrary)
+
+| Type | Purpose |
+|------|---------|
+| `Video` | A video of the catalog (value type) |
+| `VideoCatalog` (`@Observable`) | Loads, refreshes and searches the catalog |
+| `SavedVideos` | Reads and writes `VideoDB` records, created only when a video is played or favorited |
+| `VideoPlayer` (`@Observable`) | The only player of the app: opening, closing, saved position |
+| `YouTubePage` | Page with YouTube's IFrame API, kept in the root view by `.videoPlayer(_:)` |
+| `AdaptiveVideoCard` | Card that opens its video |
+
+The entity and attribute names of `VideoDB` can't change: favorites saved since version 5 depend on them.
 
 ## Podcast system (PodcastLibrary)
 
@@ -105,5 +122,4 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
 | `UIComponents` | Shared UI, `Themeable` protocol |
 | `InApp` | StoreKit 2 / In-App Purchases |
-| `YouTube` | YouTube API, `VideoDB` model |
 | `Utilities` | Date formatting, obfuscation, helpers |

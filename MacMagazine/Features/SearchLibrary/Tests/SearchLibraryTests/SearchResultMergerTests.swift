@@ -22,7 +22,7 @@ struct SearchResultMergerTests {
             relevanceScore: 0,
             feedDB: nil,
             podcastDB: nil,
-            videoDB: nil
+            video: nil
         )
     }
 
@@ -92,6 +92,18 @@ struct SearchResultMergerTests {
 
         let merged = merger.merge(existing: [lowMatch], incoming: [highMatch], intent: intent)
         #expect(merged.first?.id == "news_2")
+    }
+
+    @Test("Relevance sort: old results with the same words come newest first")
+    func relevanceTie() {
+        let days = (0..<20).map { Date(timeIntervalSince1970: Double($0) * 86_400) }
+        let results = days.shuffled().map { day in
+            FeedDB(postId: "\(day.timeIntervalSince1970)", title: "iPhone", pubDate: day).toSearchResult()
+        }
+
+        let merged = merger.merge(existing: results, incoming: [], intent: processor.process("iphone"))
+
+        #expect(merged.map(\.pubDate) == days.reversed())
     }
 
     @Test("Empty merge returns empty")

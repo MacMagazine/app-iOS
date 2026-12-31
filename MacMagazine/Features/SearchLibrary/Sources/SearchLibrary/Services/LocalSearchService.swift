@@ -1,7 +1,6 @@
 import FeedLibrary
 import Foundation
 import SwiftData
-import YouTubeLibrary
 
 @MainActor
 protocol LocalSearchServiceProtocol {
@@ -20,16 +19,12 @@ struct LocalSearchService: LocalSearchServiceProtocol {
 
         let shouldSearchNews = intent.contentTypes.isEmpty || intent.contentTypes.contains(.news)
         let shouldSearchPodcasts = intent.contentTypes.isEmpty || intent.contentTypes.contains(.podcast)
-        let shouldSearchVideos = intent.contentTypes.isEmpty || intent.contentTypes.contains(.video)
 
         if shouldSearchNews {
             results += searchFeed(intent: intent, context: context)
         }
         if shouldSearchPodcasts {
             results += searchPodcasts(intent: intent, context: context)
-        }
-        if shouldSearchVideos {
-            results += searchVideos(intent: intent, context: context)
         }
 
         var scored = results.withoutPodcastsRepeatedAsNews
@@ -80,19 +75,6 @@ private extension LocalSearchService {
                 item.title.localizedStandardContains(query)
                     || item.subtitle.localizedStandardContains(query)
             }
-            .map { $0.toSearchResult() }
-    }
-
-    func searchVideos(intent: QueryIntent, context: ModelContext) -> [SearchResult] {
-        let query = intent.originalQuery.lowercased()
-        let descriptor = FetchDescriptor<VideoDB>(
-            sortBy: [SortDescriptor(\VideoDB.pubDate, order: .reverse)]
-        )
-
-        guard let allVideos = try? context.fetch(descriptor) else { return [] }
-
-        return allVideos
-            .filter { $0.title.localizedStandardContains(query) }
             .map { $0.toSearchResult() }
     }
 }

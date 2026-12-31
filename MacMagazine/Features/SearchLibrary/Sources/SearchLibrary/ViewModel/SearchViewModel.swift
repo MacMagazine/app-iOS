@@ -3,6 +3,7 @@ import Foundation
 import MacMagazineUILibrary
 import StorageLibrary
 import SwiftData
+import VideosLibrary
 
 public enum SearchStatus: Equatable {
     case idle
@@ -25,6 +26,7 @@ public final class SearchViewModel {
 
     private let queryProcessor: QueryProcessor
     private let localSearch: any LocalSearchServiceProtocol
+    private let videoSearch: (any VideoSearchServiceProtocol)?
     private let merger: any SearchResultMergerProtocol
     private let storage: Database
     private var remoteSearch: (any RemoteSearchServiceProtocol)?
@@ -33,16 +35,19 @@ public final class SearchViewModel {
     private var trendingTask: Task<Void, Never>?
     private static let trendingLifetime: TimeInterval = 30 * 60
     private static let maxRecentSearches = 20
+    /// The channel has many videos about the same subject, which would bury everything else.
+    private static let maxVideosAmongOthers = 20
     private static let debounceDuration: Duration = .milliseconds(2000)
     private var searchTask: Task<Void, Never>?
     private var filterTasks: [SearchFilter: Task<Void, Never>] = [:]
     private var requestedQuery: String?
     private var intent: QueryIntent?
 
-    public init(storage: Database) {
+    public init(storage: Database, videoCatalog: VideoCatalog) {
         self.storage = storage
         self.queryProcessor = QueryProcessor()
         self.localSearch = LocalSearchService()
+        self.videoSearch = VideoSearchService(catalog: videoCatalog)
         self.merger = SearchResultMerger()
         self.remoteSearch = RemoteFeedSearchService(storage: storage)
         self.trendingService = TrendingService(storage: storage)
@@ -54,11 +59,13 @@ public final class SearchViewModel {
         localSearch: some LocalSearchServiceProtocol,
         remoteSearch: (some RemoteSearchServiceProtocol)?,
         merger: some SearchResultMergerProtocol,
+        videoSearch: (any VideoSearchServiceProtocol)? = nil,
         trendingService: (any TrendingServiceProtocol)? = nil
     ) {
         self.storage = storage
         self.queryProcessor = QueryProcessor()
         self.localSearch = localSearch
+        self.videoSearch = videoSearch
         self.merger = merger
         self.remoteSearch = remoteSearch
         self.trendingService = trendingService
@@ -103,7 +110,9 @@ public final class SearchViewModel {
             }
             searchFiltered()
 
+            async let videos: Void = searchVideos(intent: intent)
             await searchRemote(intent: intent)
+            await videos
 
             guard !Task.isCancelled else { return }
             if case .error = status { return }
@@ -198,9 +207,13 @@ extension SearchViewModel {
         )
         filteredSearches[filter] = FilteredSearch(results: found.matching(filter), status: .searching)
 
-        filterTasks[filter] = Task {
+        filterTasks[filter] = Task { [localIntent] in
             do {
                 var results = found
+                if filter == .videos, let videoSearch {
+                    let videos = await videoSearch.search(intent: localIntent, limit: nil)
+                    results = merger.merge(existing: found, incoming: videos, intent: intent)
+                }
                 if let scope = filter.remoteScope, !intent.remoteSearchTerm.isEmpty, let remoteSearch {
                     let incoming = try await remoteSearch.search(term: intent.remoteSearchTerm, scope: scope, page: 0)
                     results = merger.merge(existing: found, incoming: incoming, intent: intent)
@@ -233,9 +246,18 @@ private extension SearchViewModel {
     }
 }
 
-// MARK: - Remote Search
+// MARK: - Video and Remote Search
 
 private extension SearchViewModel {
+
+    func searchVideos(intent: QueryIntent) async {
+        guard let videos = await videoSearch?.search(intent: intent, limit: Self.maxVideosAmongOthers),
+              !videos.isEmpty, !Task.isCancelled else { return }
+        results = merger.merge(existing: results, incoming: videos, intent: intent)
+        if status == .searching {
+            status = .localResults
+        }
+    }
 
     func searchRemote(intent: QueryIntent) async {
         guard !intent.remoteSearchTerm.isEmpty else { return }

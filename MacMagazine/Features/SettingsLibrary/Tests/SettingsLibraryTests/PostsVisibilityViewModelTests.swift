@@ -46,7 +46,6 @@ struct PostsVisibilityViewModelTests {
     func clearLocalResetsSessionState() async {
         let sessionState = SessionState()
         sessionState.hasFetchedFeed = true
-        sessionState.hasFetchedVideos = true
         sessionState.hasFetchedPodcasts = true
         let token = sessionState.contentResetToken
         let viewModel = makeSUT(sessionState: sessionState)
@@ -54,7 +53,6 @@ struct PostsVisibilityViewModelTests {
         await viewModel.flush(cache: .clearLocal)
 
         #expect(!sessionState.hasFetchedFeed)
-        #expect(!sessionState.hasFetchedVideos)
         #expect(!sessionState.hasFetchedPodcasts)
         #expect(sessionState.contentResetToken != token)
     }

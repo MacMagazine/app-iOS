@@ -37,7 +37,8 @@ struct SearchResultMerger: SearchResultMergerProtocol {
         case .recent:
             return scored.sorted { $0.pubDate > $1.pubDate }
         case .relevance:
-            return scored.sorted { $0.relevanceScore > $1.relevanceScore }
+            // The recency boost fades to nothing after a few years, leaving older results tied.
+            return scored.sorted { ($0.relevanceScore, $0.pubDate) > ($1.relevanceScore, $1.pubDate) }
         }
     }
 }
@@ -55,7 +56,7 @@ private extension SearchResultMerger {
             let postId = result.podcastDB?.postId ?? extractId(from: result.id, prefixes: ["podcast_", "remote_podcast_"])
             return "podcast_\(postId)"
         case .video:
-            let videoId = result.videoDB?.videoId ?? extractId(from: result.id, prefixes: ["video_", "remote_video_"])
+            let videoId = result.video?.id ?? extractId(from: result.id, prefixes: ["video_", "remote_video_"])
             return "video_\(videoId)"
         }
     }

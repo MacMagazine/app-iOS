@@ -5,7 +5,6 @@ import Observation
 @Observable
 public class SessionState {
     public var hasFetchedPodcasts = false
-    public var hasFetchedVideos = false
 
     public var isPlayingPodcasts = false
     public var isPlayingVideos = false
@@ -28,7 +27,6 @@ public class SessionState {
 
     public func resetFetchedContent() {
         hasFetchedFeed = false
-        hasFetchedVideos = false
         hasFetchedPodcasts = false
         contentResetToken = UUID()
     }

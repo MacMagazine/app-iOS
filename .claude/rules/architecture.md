@@ -11,7 +11,7 @@ MacMagazine (main app)
 ├── FeedLibrary                 # WordPress feed parsing, SwiftData models (FeedDB, PodcastDB)
 ├── NewsLibrary                 # News feature UI + ViewModel
 ├── PodcastLibrary              # Podcast playback, player manager, cards
-├── VideosLibrary               # YouTube videos integration
+├── VideosLibrary               # Videos of the YouTube channel: catalog, saved videos, player, cards
 ├── SearchLibrary               # NLP-powered search with progressive loading
 ├── MMLiveLibrary               # Live content streaming
 ├── OnboardingLibrary           # First-time user flow
