@@ -58,4 +58,24 @@ struct WidgetPostsCacheTests {
 
         #expect(cache.load() == posts)
     }
+
+    @Test("Cache is fresh only up to the maximum age", arguments: [
+        (0.0, true),
+        (300.0, true),
+        (301.0, false),
+        (12 * 24 * 3600.0, false),
+        (-60.0, false)
+    ])
+    func freshness(age: TimeInterval, expected: Bool) throws {
+        let savedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        try cache.save(posts)
+        try FileManager.default.setAttributes([.modificationDate: savedAt], ofItemAtPath: cache.fileURL.path())
+
+        #expect(cache.isFresh(at: savedAt.addingTimeInterval(age), maxAge: 300) == expected)
+    }
+
+    @Test("Missing file is never fresh")
+    func missingFileIsNotFresh() {
+        #expect(!cache.isFresh(at: Date(), maxAge: 300))
+    }
 }

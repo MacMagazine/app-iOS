@@ -18,11 +18,10 @@ struct MacMagazineTimelineProvider: AppIntentTimelineProvider {
         let family = context.family
         Self.logger.info("\(family.description, privacy: .public): getSnapshot, isPreview \(context.isPreview)")
         if context.isPreview {
-            let cached = Self.cache(for: family).load()
-            Self.logger.info("\(family.description, privacy: .public): preview with \(cached.count) cached posts")
+            let posts = await previewPosts(family: family, displaySize: context.displaySize, imagePosition: configuration.imagePosition)
             return WidgetEntry(
                 date: Date(),
-                posts: cached.isEmpty ? placeholder(in: context).posts : cached,
+                posts: posts.isEmpty ? placeholder(in: context).posts : posts,
                 imagePosition: configuration.imagePosition
             )
         }
@@ -46,6 +45,10 @@ struct MacMagazineTimelineProvider: AppIntentTimelineProvider {
 
 private extension MacMagazineTimelineProvider {
     static let feedDeadline: Duration = .seconds(15)
+    static let previewDeadline: Duration = .seconds(4)
+    static let previewMaxAge: TimeInterval = 5 * 60
+    static let previewRetryInterval: TimeInterval = 60
+    static var nextPreviewFetch = Date.distantPast
     static let imageTimeout: TimeInterval = 10
     static let pixelScale: CGFloat = 3
     nonisolated static let maxPixelCount = 340_000
@@ -56,6 +59,27 @@ private extension MacMagazineTimelineProvider {
 
     static func cache(for family: WidgetFamily) -> WidgetPostsCache {
         WidgetPostsCache(fileURL: URL.cachesDirectory.appending(path: "widget-posts-\(family.description).json"))
+    }
+
+    /// The gallery asks for every family in one batch, one after the other, and shows none until the last is ready.
+    /// A slow connection therefore pauses the fetches, so the remaining families answer from the cache at once.
+    func previewPosts(family: WidgetFamily, displaySize: CGSize, imagePosition: WidgetImagePosition) async -> [WidgetData] {
+        let cache = Self.cache(for: family)
+        let now = Date()
+        guard !cache.isFresh(at: now, maxAge: Self.previewMaxAge), now >= Self.nextPreviewFetch else {
+            Self.logger.info("\(family.description, privacy: .public): preview from cache")
+            return cache.load()
+        }
+
+        let content = await withDeadline(Self.previewDeadline) {
+            await getWidgetContent(family: family, displaySize: displaySize, imagePosition: imagePosition)
+        }
+        guard let content, content.succeeded else {
+            Self.nextPreviewFetch = Date().addingTimeInterval(Self.previewRetryInterval)
+            Self.logger.error("\(family.description, privacy: .public): preview fetch failed, using the cache")
+            return cache.load()
+        }
+        return content.posts
     }
 
     func getWidgetContent(
@@ -88,17 +112,25 @@ private extension MacMagazineTimelineProvider {
     }
 
     func fetchWithDeadline(limit: Int) async -> [WidgetData] {
-        await withTaskGroup(of: [WidgetData]?.self) { group in
-            group.addTask { @MainActor in
-                try? await viewModel.getWidgetData(limit: limit)
-            }
+        let posts = await withDeadline(Self.feedDeadline) {
+            try? await viewModel.getWidgetData(limit: limit)
+        }
+        return posts.flatMap { $0 } ?? []
+    }
+
+    func withDeadline<Value: Sendable>(
+        _ deadline: Duration,
+        operation: @escaping @MainActor @Sendable () async -> Value
+    ) async -> Value? {
+        await withTaskGroup(of: Value?.self) { group in
+            group.addTask { await operation() }
             group.addTask {
-                try? await Task.sleep(for: Self.feedDeadline)
+                try? await Task.sleep(for: deadline)
                 return nil
             }
             let first = await group.next()
             group.cancelAll()
-            return first.flatMap { $0 } ?? []
+            return first.flatMap { $0 }
         }
     }
 

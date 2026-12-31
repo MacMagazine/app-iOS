@@ -23,4 +23,15 @@ public struct WidgetPostsCache: Sendable {
         let data = try JSONEncoder().encode(posts)
         try data.write(to: fileURL, options: .atomic)
     }
+
+    /// Whether the posts were saved at most `maxAge` seconds before `date`.
+    ///
+    /// Only the families the user has on screen get timeline reloads, so the cache of the others can be days old.
+    public func isFresh(at date: Date, maxAge: TimeInterval) -> Bool {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: fileURL.path()),
+              let savedAt = attributes[.modificationDate] as? Date else {
+            return false
+        }
+        return (0...maxAge).contains(date.timeIntervalSince(savedAt))
+    }
 }

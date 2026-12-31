@@ -173,7 +173,7 @@ segunda notificação com outro post já aberto.
 
 ## 10. Widgets
 
-- 🐞 O widget pequeno não fica mais travado sem conteúdo, e os exemplos voltaram à galeria (#340).
+- 🐞 O widget pequeno não fica mais travado sem conteúdo, e os exemplos voltaram à galeria, sempre com os posts mais recentes (#340, #385).
 - 🆕 Tamanho extragrande, com cinco posts (exige o iOS 27).
 - 🆕 Opções ao editar o widget: mostrar ou esconder a imagem e colocá-la à esquerda. Sem imagens, cabem mais posts nos tamanhos grande e extragrande.
 - ✨ Datas fixas ("Hoje, 13:30"), que não ficam desatualizadas entre uma atualização e outra.
