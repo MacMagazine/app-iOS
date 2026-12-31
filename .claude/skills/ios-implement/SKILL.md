@@ -51,7 +51,7 @@ For each component:
 - Uses `@Observable` (not `ObservableObject`)
 - Clear separation of concerns
 - Proper error handling
-- Uses existing services (Database, Network)
+- Uses existing services (Database, HTTPClient)
 
 #### Views
 - Theme via `@Environment(\.theme)`

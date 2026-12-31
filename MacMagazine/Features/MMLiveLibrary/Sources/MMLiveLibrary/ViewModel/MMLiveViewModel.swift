@@ -1,12 +1,11 @@
 import Foundation
 import MacMagazineLibrary
-import NetworkLibrary
 import StorageLibrary
 
 @MainActor
 public class MMLiveViewModel {
     let storage: Storage
-    let networkService: NetworkService
+    private let client: HTTPClient
     let hours24: TimeInterval = 86400 // 24 hours
 
     private var injectedPushNotification: PushNotificationProtocol?
@@ -16,11 +15,11 @@ public class MMLiveViewModel {
     }
 
     public init(
-        network: Network? = nil,
+        client: HTTPClient = .live,
         storage: Storage? = nil,
     ) {
         self.storage = storage ?? DefaultStorage("MMLive", clean: false)
-        self.networkService = NetworkService(network: network)
+        self.client = client
     }
 
     public func isLive() async -> Bool {
@@ -50,16 +49,11 @@ private extension MMLiveViewModel {
 
 private extension MMLiveViewModel {
     func fetch() async throws -> MMLive {
-        do {
-            let data = try await networkService.fetch()
+        let data = try await client.get(.mmLive)
 
-            let decoder = JSONDecoder()
-            decoder.dateDecodingStrategy = .secondsSince1970
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
 
-            return try decoder.decode(MMLive.self, from: data)
-
-        } catch {
-            throw error
-        }
+        return try decoder.decode(MMLive.self, from: data)
     }
 }

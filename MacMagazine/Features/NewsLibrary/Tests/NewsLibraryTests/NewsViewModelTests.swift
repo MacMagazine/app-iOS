@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 @testable import NewsLibrary
 import StorageLibrary
 import Testing
@@ -14,7 +14,7 @@ struct NewsViewModelTests {
     @Test("Should start with idle status")
     func initialStatusIsIdle() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
 
         #expect(sut.status == .idle)
     }
@@ -22,7 +22,7 @@ struct NewsViewModelTests {
     @Test("Should start with home option")
     func initialOptionIsHome() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
 
         #expect(sut.options == .home)
     }
@@ -32,7 +32,7 @@ struct NewsViewModelTests {
     @Test("Should support search option with text")
     func supportsSearchOption() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
 
         sut.options = .search(text: "iPhone 16")
 
@@ -46,7 +46,7 @@ struct NewsViewModelTests {
     @Test("Should support empty search text")
     func supportsEmptySearchText() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
 
         sut.options = .search(text: "")
 
@@ -60,7 +60,7 @@ struct NewsViewModelTests {
     @Test("Should transition between home and search options")
     func transitionBetweenOptions() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
 
         #expect(sut.options == .home)
 
@@ -88,8 +88,8 @@ struct NewsViewModelTests {
     @Test("Should not trigger load when index is 0")
     func noLoadAtIndexZero() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         sut.loadMoreIfNeeded(index: 0)
 
@@ -99,8 +99,8 @@ struct NewsViewModelTests {
     @Test("Should not trigger load when index is less than threshold")
     func noLoadBelowThreshold() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         for index in 1..<16 {
             sut.loadMoreIfNeeded(index: index)
@@ -112,8 +112,8 @@ struct NewsViewModelTests {
     @Test("Should not trigger load at non-multiple indices")
     func noLoadAtNonMultiples() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         sut.loadMoreIfNeeded(index: 15)
         #expect(sut.status == .idle)
@@ -131,8 +131,8 @@ struct NewsViewModelTests {
     @Test("Should not trigger load when scrolling backwards")
     func noLoadOnBackwardScroll() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         sut.loadMoreIfNeeded(index: 16)
         sut.loadMoreIfNeeded(index: 15)
@@ -144,8 +144,8 @@ struct NewsViewModelTests {
     @Test("Should not trigger load for same index twice")
     func noLoadForSameIndex() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         sut.loadMoreIfNeeded(index: 16)
         sut.loadMoreIfNeeded(index: 16)
@@ -159,8 +159,8 @@ struct NewsViewModelTests {
     @Test("Should update status to done on successful fetch")
     func statusUpdatesOnSuccess() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         try await sut.getNews(status: .loading, page: 0)
 
@@ -170,7 +170,7 @@ struct NewsViewModelTests {
     @Test("reload should fetch again and finish as done")
     func reloadFetchesAgain() async {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: createMockNetwork())
+        let sut = NewsViewModel(storage: storage, client: .fixture("feed"))
 
         await sut.reload()
 
@@ -180,7 +180,7 @@ struct NewsViewModelTests {
     @Test("selectedNews should drop a post that was deleted from the database")
     func selectedNewsDropsDeletedPost() throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
         let post = FeedDB(postId: "1")
         storage.context.insert(post)
         try storage.context.save()
@@ -195,7 +195,7 @@ struct NewsViewModelTests {
     @Test("selectedNews should keep a post that still exists")
     func selectedNewsKeepsExistingPost() throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let sut = NewsViewModel(storage: storage, mapper: [])
+        let sut = NewsViewModel(storage: storage, client: .offline)
         let post = FeedDB(postId: "1")
         storage.context.insert(post)
         try storage.context.save()
@@ -208,8 +208,8 @@ struct NewsViewModelTests {
     @Test("Should set status to loading when explicitly passed")
     func setsLoadingStatus() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         #expect(sut.status == .idle)
 
@@ -221,8 +221,8 @@ struct NewsViewModelTests {
     @Test("Should keep previous status when nil is passed")
     func keepsStatusWhenNilPassed() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         try await sut.getNews(status: nil, page: 0)
 
@@ -232,8 +232,8 @@ struct NewsViewModelTests {
     @Test("Should set error status on network failure")
     func statusUpdatesOnError() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let failedNetwork = [NetworkMockData]()
-        let sut = NewsViewModel(storage: storage, mapper: failedNetwork)
+        let client = HTTPClient.offline
+        let sut = NewsViewModel(storage: storage, client: client)
 
         try await sut.getNews(status: .loading, page: 0)
 
@@ -249,8 +249,8 @@ struct NewsViewModelTests {
     @Test("Should fetch page 0 by default")
     func fetchesDefaultPage() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         try await sut.getNews()
 
@@ -260,8 +260,8 @@ struct NewsViewModelTests {
     @Test("Should fetch specified page number")
     func fetchesSpecifiedPage() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         try await sut.getNews(page: 2)
 
@@ -273,8 +273,8 @@ struct NewsViewModelTests {
     @Test("Should handle negative index gracefully")
     func handleNegativeIndex() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         sut.loadMoreIfNeeded(index: -1)
 
@@ -284,8 +284,8 @@ struct NewsViewModelTests {
     @Test("Should handle very large index without crashing")
     func handleVeryLargeIndex() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = NewsViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: client)
 
         sut.loadMoreIfNeeded(index: 1600)
         sut.loadMoreIfNeeded(index: 16000)
@@ -293,16 +293,4 @@ struct NewsViewModelTests {
 
         #expect(true, "Should handle large indices without crashing")
     }
-}
-
-// MARK: - Test Helpers
-
-private func createMockNetwork() -> [NetworkMockData] {
-    [
-        NetworkMockData(
-            api: "/feed/",
-            filename: "feed",
-            bundlePath: Bundle.module.resourcePath
-        )
-    ]
 }

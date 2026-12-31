@@ -1,6 +1,5 @@
 import Foundation
 import MacMagazineLibrary
-import NetworkLibrary
 import StorageLibrary
 import SwiftData
 
@@ -25,16 +24,16 @@ public class FeedViewModel {
     }
 
     let storage: Database
-    let networkService: NetworkService
+    private let feedService: FeedService
 
     public var context: ModelContext { storage.context }
 
     public init(
-        network: Network? = nil,
+        client: HTTPClient = .live,
         storage: Database
     ) {
         self.storage = storage
-        self.networkService = NetworkService(network: network)
+        self.feedService = FeedService(client: client)
     }
 
     public func getFeed(page: Int = 0) async throws {
@@ -42,13 +41,13 @@ public class FeedViewModel {
         status = .loading
         do {
             try await Task {
-                async let highlights = self.fetch(category: .highlights, page: page)
-                async let appletv = self.fetch(category: .appletv, page: page)
-                async let reviews = self.fetch(category: .reviews, page: page)
-                async let tutoriais = self.fetch(category: .tutorials, page: page)
-                async let rumors = self.fetch(category: .rumors, page: page)
-                async let offers = self.fetch(category: .offers, page: page)
-                async let news = self.fetch(category: .news, page: page)
+                async let highlights = self.feedService.posts(of: .highlights, page: page)
+                async let appletv = self.feedService.posts(of: .appletv, page: page)
+                async let reviews = self.feedService.posts(of: .reviews, page: page)
+                async let tutoriais = self.feedService.posts(of: .tutorials, page: page)
+                async let rumors = self.feedService.posts(of: .rumors, page: page)
+                async let offers = self.feedService.posts(of: .offers, page: page)
+                async let news = self.feedService.posts(of: .news, page: page)
 
                 let groups: [(category: NewsCategory, posts: [FeedDB])] = [
                     (.highlights, try await highlights.toFeedDB),
@@ -63,16 +62,16 @@ public class FeedViewModel {
             }.value
             status = .done
         } catch {
-            status = .error(reason: (error as? NetworkAPIError)?.description ?? error.localizedDescription)
+            status = .error(reason: error.localizedDescription)
         }
     }
 
     public func getWidgetData(limit: Int = 3) async throws -> [WidgetData] {
         do {
-            let data = try await fetch(category: .all, page: 0)
+            let data = try await feedService.posts(of: .all, page: 0)
             return Array(data.prefix(limit)).toWidgetData
         } catch {
-            status = .error(reason: (error as? NetworkAPIError)?.description ?? error.localizedDescription)
+            status = .error(reason: error.localizedDescription)
             return []
         }
     }
@@ -81,11 +80,11 @@ public class FeedViewModel {
         guard status != .loading else { return }
         do {
             status = .loading
-            let podcasts = try await fetch(category: .podcast, page: page)
+            let podcasts = try await feedService.posts(of: .podcast, page: page)
             storage.save(podcast: podcasts.toPodcastDB)
             status = .done
         } catch {
-            status = .error(reason: (error as? NetworkAPIError)?.description ?? error.localizedDescription)
+            status = .error(reason: error.localizedDescription)
         }
     }
 
@@ -101,20 +100,20 @@ extension FeedViewModel {
     public func getWatchFeed(keeping openPostId: String? = nil) async throws -> [FeedDB] {
         do {
             status = .loading
-            let feed = try await fetch(category: .all, page: 0, parseFullContent: true).toFeedDB
+            let feed = try await feedService.posts(of: .all, page: 0, parseFullContent: true).toFeedDB
             storage.save(feed: feed)
             storage.removePosts(notIn: feed, keeping: openPostId)
             status = .done
             return feed
         } catch {
-            status = .error(reason: (error as? NetworkAPIError)?.description ?? error.localizedDescription)
+            status = .error(reason: error.localizedDescription)
             return []
         }
     }
 
     /// Downloads the posts that come before the ones already listed. The first page is `getWatchFeed`.
     public func getWatchFeed(page: Int) async throws -> [FeedDB] {
-        let feed = try await fetch(category: .all, page: page, parseFullContent: true).toFeedDB
+        let feed = try await feedService.posts(of: .all, page: page, parseFullContent: true).toFeedDB
         storage.save(feed: feed)
         return feed
     }
@@ -128,16 +127,7 @@ extension FeedViewModel {
     /// Downloads a post by its address and saves it, returning `nil` when the site doesn't list it.
     public func storePost(at permalink: PostPermalink) async throws -> FeedDB? {
         for page in 1...Self.maximumPagesPerDay {
-            let data = try await networkService.fetch(publishedWith: permalink, page: page)
-            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
-                Self.parse(
-                    data,
-                    category: NewsCategory.news.filterKey,
-                    numberOfPosts: -1,
-                    parseFullContent: false,
-                    continuation: continuation
-                )
-            }
+            let posts = try await feedService.posts(publishedWith: permalink, page: page)
             guard !posts.isEmpty else { return nil }
 
             if let post = posts.first(where: { permalink.matches($0.link) }) {
@@ -157,16 +147,7 @@ extension FeedViewModel {
         scope: FeedSearchScope = .everything,
         page: Int = 0
     ) async throws -> (feed: [FeedDB], podcasts: [PodcastDB]) {
-        let data = try await networkService.search(term: term, scope: scope, page: page)
-        let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
-            Self.parse(
-                data,
-                category: "",
-                numberOfPosts: -1,
-                parseFullContent: false,
-                continuation: continuation
-            )
-        }
+        let posts = try await feedService.search(term: term, scope: scope, page: page)
         let podcastPosts = posts.filter { !$0.podcastURL.isEmpty }
         let feedPosts = posts.filter { $0.podcastURL.isEmpty }
         return (feed: feedPosts.toFeedDB, podcasts: podcastPosts.toPodcastDB)
@@ -188,16 +169,7 @@ extension FeedViewModel {
         var trending: [TrendingPost] = []
 
         for page in Self.trendingPages where trending.count < limit {
-            let data = try await networkService.fetchMostViewed(page: page)
-            let posts: [XMLPost] = try await withCheckedThrowingContinuation { continuation in
-                Self.parse(
-                    data,
-                    category: NewsCategory.news.filterKey,
-                    numberOfPosts: -1,
-                    parseFullContent: false,
-                    continuation: continuation
-                )
-            }
+            let posts = try await feedService.mostViewed(page: page)
             for post in posts.toTrendingPosts
             where post.pubDate >= oldestDate && !trending.contains(where: { $0.id == post.id }) {
                 trending.append(post)
@@ -205,46 +177,5 @@ extension FeedViewModel {
         }
 
         return Array(trending.prefix(limit))
-    }
-}
-
-extension FeedViewModel {
-    private func fetch(
-        category: NewsCategory,
-        page: Int,
-        parseFullContent: Bool = false
-    ) async throws -> [XMLPost] {
-        do {
-            let data = try await networkService.fetch(category: category, page: page)
-            return try await withCheckedThrowingContinuation { continuation in
-                Self.parse(
-                    data,
-                    category: category.filterKey,
-                    numberOfPosts: -1,
-                    parseFullContent: parseFullContent,
-                    continuation: continuation)
-            }
-
-        } catch {
-            throw error
-        }
-    }
-}
-
-extension FeedViewModel {
-    private static func parse(
-        _ data: Data,
-        category: String,
-        numberOfPosts: Int,
-        parseFullContent: Bool,
-        continuation: CheckedContinuation<[XMLPost], Error>?
-    ) {
-        let parser = XMLParser(data: data)
-        let apiParser = APIXMLParser(numberOfPosts: numberOfPosts,
-                                     category: category,
-                                     parseFullContent: parseFullContent,
-                                     continuation: continuation)
-        parser.delegate = apiParser
-        parser.parse()
     }
 }

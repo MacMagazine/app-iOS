@@ -1,5 +1,5 @@
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 
 public struct OfferFeedPage: Sendable {
     public let items: [OfferFeedItem]
@@ -13,14 +13,14 @@ public struct OfferFeedService: Sendable {
     static let accountID = "110413164839657128"
     static let pageSize = 40
 
-    private nonisolated(unsafe) let network: Network
+    private let client: HTTPClient
 
-    public init(network: Network? = nil) {
-        self.network = network ?? NetworkFactory.make()
+    public init(client: HTTPClient = .live) {
+        self.client = client
     }
 
     public func fetch(olderThan maxID: String? = nil) async throws -> OfferFeedPage {
-        let data = try await network.get(url: Self.endpoint(olderThan: maxID).url, headers: [:])
+        let data = try await client.get(Self.endpoint(olderThan: maxID))
         return try Self.parse(data)
     }
 
@@ -33,9 +33,7 @@ public struct OfferFeedService: Sendable {
         if let maxID {
             queryItems.append(URLQueryItem(name: "max_id", value: maxID))
         }
-        return Endpoint(customHost: CustomHost(host: host),
-                        api: "/api/v1/accounts/\(accountID)/statuses",
-                        queryItems: queryItems)
+        return Endpoint(host: host, path: "/api/v1/accounts/\(accountID)/statuses", queryItems: queryItems)
     }
 }
 

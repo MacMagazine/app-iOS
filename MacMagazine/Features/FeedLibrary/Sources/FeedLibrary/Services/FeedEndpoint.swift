@@ -1,8 +1,8 @@
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 
 enum APIDefinitions {
-    static let mainDomain = "macmagazine.com.br"
+    static let mainDomain = Endpoint.website
     static let mainURL = "https://\(mainDomain)/"
 
     static let patraoLoginUrl = "\(mainURL)loginpatrao"
@@ -32,28 +32,26 @@ extension Endpoint {
         publishedWith permalink: PostPermalink,
         paged: Int
     ) -> Self {
-        Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
-                 api: APIDefinitions.feed,
-                 queryItems: [
-                    URLQueryItem(name: APIDefinitions.search, value: ""),
-                    URLQueryItem(name: APIDefinitions.year, value: permalink.year),
-                    URLQueryItem(name: APIDefinitions.month, value: permalink.month),
-                    URLQueryItem(name: APIDefinitions.day, value: permalink.day),
-                    URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")
-                 ])
+        Endpoint(path: APIDefinitions.feed, queryItems: [
+            URLQueryItem(name: APIDefinitions.search, value: ""),
+            URLQueryItem(name: APIDefinitions.year, value: permalink.year),
+            URLQueryItem(name: APIDefinitions.month, value: permalink.month),
+            URLQueryItem(name: APIDefinitions.day, value: permalink.day),
+            URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")
+        ])
     }
 
+    /// `paged` goes last because WordPress redirects any other order.
     static func posts(
         paged: Int = 0,
         query: (String, String)? = nil
     ) -> Self {
-        var queryItems = [URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")]
+        var queryItems: [URLQueryItem] = []
         if let (name, value) = query {
             queryItems.append(URLQueryItem(name: name, value: value))
         }
-        return Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
-                        api: APIDefinitions.feed,
-                        queryItems: queryItems)
+        queryItems.append(URLQueryItem(name: APIDefinitions.paged, value: "\(paged)"))
+        return Endpoint(path: APIDefinitions.feed, queryItems: queryItems)
     }
 
     static func search(
@@ -68,21 +66,17 @@ extension Endpoint {
         if let (name, value) = scope.query {
             queryItems.append(URLQueryItem(name: name, value: value))
         }
-        return Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
-                        api: APIDefinitions.feed,
-                        queryItems: queryItems)
+        return Endpoint(path: APIDefinitions.feed, queryItems: queryItems)
     }
 
     /// Posts sorted by views, the same order as "Tendências da semana" on the website.
     /// `post_views` is provided by the site's MM Post Views plugin, and `paged` goes last
     /// because WordPress redirects any other order.
     static func mostViewed(paged: Int = 0) -> Self {
-        Endpoint(customHost: CustomHost(host: APIDefinitions.mainDomain),
-                 api: APIDefinitions.feed,
-                 queryItems: [
-                    URLQueryItem(name: APIDefinitions.orderBy, value: "post_views"),
-                    URLQueryItem(name: APIDefinitions.order, value: "desc"),
-                    URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")
-                 ])
+        Endpoint(path: APIDefinitions.feed, queryItems: [
+            URLQueryItem(name: APIDefinitions.orderBy, value: "post_views"),
+            URLQueryItem(name: APIDefinitions.order, value: "desc"),
+            URLQueryItem(name: APIDefinitions.paged, value: "\(paged)")
+        ])
     }
 }

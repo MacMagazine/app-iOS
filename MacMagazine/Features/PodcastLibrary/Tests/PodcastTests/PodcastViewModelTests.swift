@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import NetworkLibrary
+import MacMagazineLibrary
 @testable import PodcastLibrary
 import StorageLibrary
 import Testing
@@ -16,8 +16,8 @@ struct PodcastViewModelTests {
     func noLoadAtIndexZero() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When
         sut.loadMoreIfNeeded(index: 0)
@@ -30,8 +30,8 @@ struct PodcastViewModelTests {
     func noLoadBelowThreshold() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When - Try indices below threshold (16)
         for index in 1..<16 {
@@ -46,8 +46,8 @@ struct PodcastViewModelTests {
     func loadPage2AtThreshold() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When
         sut.loadMoreIfNeeded(index: 16)
@@ -69,8 +69,8 @@ struct PodcastViewModelTests {
     func loadPage3AtSecondThreshold() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When - Simulate scrolling past first threshold
         sut.loadMoreIfNeeded(index: 16) // First threshold, loads page 2
@@ -97,8 +97,8 @@ struct PodcastViewModelTests {
     func onlyLoadAtExactMultiples() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When - Try indices around threshold
         sut.loadMoreIfNeeded(index: 15) // Below threshold
@@ -123,8 +123,8 @@ struct PodcastViewModelTests {
     func noReloadSamePage() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When - Load page 2
         sut.loadMoreIfNeeded(index: 16)
@@ -146,8 +146,8 @@ struct PodcastViewModelTests {
     func correctPageCalculation() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // Test page calculation logic: page = Int(index / threshold) + 1
         // Index 16, threshold 16: page = 16/16 + 1 = 2
@@ -189,8 +189,8 @@ struct PodcastViewModelTests {
     func onlyLoadWhenIndexIncreases() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When - Load at index 16
         sut.loadMoreIfNeeded(index: 16)
@@ -218,8 +218,8 @@ struct PodcastViewModelTests {
     func handleRapidScrolling() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When - Rapidly scroll through multiple thresholds
         sut.loadMoreIfNeeded(index: 16) // Page 2
@@ -243,7 +243,7 @@ struct PodcastViewModelTests {
     func initialStatusIsIdle() async throws {
         // Given/When
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let sut = PodcastViewModel(storage: storage, mapper: [])
+        let sut = PodcastViewModel(storage: storage, client: .offline)
 
         // Then
         #expect(sut.status == .idle)
@@ -253,8 +253,8 @@ struct PodcastViewModelTests {
     func statusUpdatesOnSuccess() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When
         try await sut.getPodcasts(status: .loading, page: 1)
@@ -266,7 +266,7 @@ struct PodcastViewModelTests {
     @Test("reload should fetch again and finish as done")
     func reloadFetchesAgain() async {
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let sut = PodcastViewModel(storage: storage, mapper: createMockNetwork())
+        let sut = PodcastViewModel(storage: storage, client: .fixture("podcasts"))
 
         await sut.reload()
 
@@ -277,8 +277,8 @@ struct PodcastViewModelTests {
     func statusUpdatesOnError() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let failedNetwork = [NetworkMockData]() // Empty will cause parsing error
-        let sut = PodcastViewModel(storage: storage, mapper: failedNetwork)
+        let client = HTTPClient.offline
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When
         do {
@@ -299,8 +299,8 @@ struct PodcastViewModelTests {
     func preserveCustomStatus() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let mockNetwork = createMockNetwork()
-        let sut = PodcastViewModel(storage: storage, mapper: mockNetwork)
+        let client = HTTPClient.fixture("podcasts")
+        let sut = PodcastViewModel(storage: storage, client: client)
 
         // When
         try await sut.getPodcasts(status: .loading, page: 1)
@@ -315,7 +315,7 @@ struct PodcastViewModelTests {
     func initialOptionIsHome() async throws {
         // Given/When
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let sut = PodcastViewModel(storage: storage, mapper: [])
+        let sut = PodcastViewModel(storage: storage, client: .offline)
 
         // Then
         #expect(sut.options == .home)
@@ -325,7 +325,7 @@ struct PodcastViewModelTests {
     func supportsSearchOption() async throws {
         // Given
         let storage = Database(models: [FeedDB.self, PodcastDB.self], inMemory: true)
-        let sut = PodcastViewModel(storage: storage, mapper: [])
+        let sut = PodcastViewModel(storage: storage, client: .offline)
 
         // When
         sut.options = .search(text: "test query")
@@ -353,18 +353,4 @@ extension PodcastViewModelTests {
         }
         return false
     }
-}
-
-// MARK: - Test Helpers
-
-private func createMockNetwork() -> [NetworkMockData] {
-    // Create mock network that returns valid podcast data
-    // In a real scenario, you'd have a JSON fixture file
-    [
-        NetworkMockData(
-            api: "/podcasts.xml",
-            filename: "podcasts",
-            bundlePath: Bundle.module.resourcePath
-        )
-    ]
 }
