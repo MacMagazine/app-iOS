@@ -49,8 +49,10 @@ enum ProblemDiagnostics {
     static func logExcerpt(from raw: String,
                            maxEntries: Int = 200,
                            maxEntryLength: Int = 400) -> String {
+        // The log ends with a line break, which would make its last entry look like a multiline one.
+        let lines = raw.hasSuffix("\n") ? raw.dropLast() : raw[...]
         var entries: [[Substring]] = []
-        for line in raw.split(separator: "\n", omittingEmptySubsequences: false) {
+        for line in lines.split(separator: "\n", omittingEmptySubsequences: false) {
             if isEntryStart(line) {
                 entries.append([line])
             } else if !entries.isEmpty {

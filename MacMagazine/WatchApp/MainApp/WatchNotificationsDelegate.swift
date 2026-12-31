@@ -12,6 +12,10 @@ final class WatchNotificationsDelegate: NSObject, WKApplicationDelegate {
     private var pendingLink: String?
 
     func applicationDidFinishLaunching() {
+        if let documents = LogFile.directory {
+            LogFile.trim(in: documents)
+        }
+
         Task {
             let notificationCenter = UNUserNotificationCenter.current()
             notificationCenter.delegate = self
