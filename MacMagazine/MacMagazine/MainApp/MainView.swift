@@ -1,5 +1,6 @@
 import MacMagazineLibrary
 import MacMagazineUILibrary
+import PodcastLibrary
 import SearchLibrary
 import SettingsLibrary
 import SwiftUI
@@ -19,6 +20,7 @@ struct MainView: View {
     @Environment(\.theme) var theme: ThemeColor
     @Environment(\.macWindowState) private var macWindowState
     @Environment(MainViewModel.self) var viewModel
+    @Environment(PodcastPlayerManager.self) var podcastPlayerManager
 
     @Environment(\.menuTarget) private var menuTarget
 
@@ -179,5 +181,6 @@ struct MainView: View {
         .environment(\.theme, ThemeColor())
         .environment(viewModel)
         .environment(viewModel.offersBadge)
+        .environment(viewModel.tabBarPreferences)
 }
 #endif

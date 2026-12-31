@@ -100,6 +100,7 @@ private extension SettingsView {
                 AppearanceView()
                 IconsView()
                 CustomTabView()
+                TabBarPreferencesView()
                 CustomSocialView()
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
@@ -264,5 +265,6 @@ import StorageLibrary
         .environment(SettingsViewModel(storage: storage, models: []))
         .environment(SessionState())
         .environment(OffersBadge())
+        .environment(TabBarPreferences())
 }
 #endif

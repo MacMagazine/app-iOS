@@ -40,6 +40,7 @@ class MainViewModel {
     let pushNotification: PushNotification
     let sessionState = SessionState()
     let offersBadge = OffersBadge()
+    let tabBarPreferences = TabBarPreferences()
     let storage: Database
     let theme = ThemeColor()
     let logger: LoggerProtocol?

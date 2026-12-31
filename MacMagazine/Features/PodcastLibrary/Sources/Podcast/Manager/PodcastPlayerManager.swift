@@ -20,6 +20,9 @@ public class PodcastPlayerManager {
     var isScrubbing = false
     var chapters = [PodcastChapter]()
 
+    /// Whether the mini player is on screen, playing or paused.
+    public var hasPodcast: Bool { currentPodcast != nil }
+
     /// Returns the currently playing chapter based on currentTime
     var currentChapter: PodcastChapter? {
         chapters.first { chapter in
