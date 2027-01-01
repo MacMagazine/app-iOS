@@ -1,8 +1,9 @@
 {
   "images" : [
     {
-      "filename" : "logo.png",
-      "idiom" : "universal"
+      "filename" : "logo@2x.png",
+      "idiom" : "universal",
+      "scale" : "2x"
     }
   ],
   "info" : {

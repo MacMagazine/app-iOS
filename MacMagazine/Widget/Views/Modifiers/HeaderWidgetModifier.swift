@@ -2,10 +2,6 @@ import SwiftUI
 import WidgetKit
 
 extension View {
-    func overlayHeader() -> some View {
-        modifier(OverlayHeaderWidgetModifier())
-    }
-
     func header(title: String, spacing: CGFloat) -> some View {
         modifier(HeaderWidgetModifier(title: title, spacing: spacing))
     }
@@ -41,36 +37,5 @@ private struct HeaderWidgetModifier: ViewModifier {
             content
         }
         .padding()
-    }
-}
-
-private struct OverlayHeaderWidgetModifier: ViewModifier {
-    @Environment(\.widgetRenderingMode) var renderingMode
-
-    var logo: String {
-        if renderingMode == .accented {
-            "logo_white"
-        } else {
-            "logo_color"
-        }
-    }
-
-    func body(content: Content) -> some View {
-        content
-            .padding()
-            .overlay {
-                VStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        Spacer()
-                        Image(logo)
-                            .resizable()
-                            .widgetAccentedRenderingMode(.fullColor)
-                            .scaledToFit()
-                            .frame(width: 30)
-                    }
-                    Spacer()
-                }
-                .padding()
-            }
     }
 }

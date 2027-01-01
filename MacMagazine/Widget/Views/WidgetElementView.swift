@@ -39,9 +39,7 @@ private extension WidgetElementView {
     var accessoryRectangularWidget: some View {
         HStack(spacing: 5) {
             VStack {
-                Image("logo_white")
-                    .resizable()
-                    .scaledToFit()
+                Image("macmagazine_icon_lock")
                     .frame(width: 24, height: 24)
                 Spacer(minLength: 0)
             }

@@ -47,9 +47,9 @@ struct FeedRowView: View {
     private var content: some View {
         VStack(spacing: 6) {
             HStack {
+                // The image is drawn at its exact size and includes room for the shadow.
                 Image("logo_color")
-                    .resizable()
-                    .scaledToFit()
+                    .padding(EdgeInsets(top: -2, leading: -4, bottom: -6, trailing: -4))
                 if post.favorite {
                     Image(systemName: "star.fill")
                         .font(.caption)
