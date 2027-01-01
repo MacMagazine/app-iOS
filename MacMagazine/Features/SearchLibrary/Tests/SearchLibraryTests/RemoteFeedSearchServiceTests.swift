@@ -1,5 +1,6 @@
 import FeedLibrary
 import Foundation
+import MacMagazineLibrary
 @testable import SearchLibrary
 import Testing
 
@@ -45,6 +46,28 @@ struct RemoteFeedSearchServiceTests {
         )
         let result = classifyFeed(feed)
         #expect(result.type == .news)
+    }
+
+    // MARK: - Order
+
+    @Test("Posts and episodes keep the order of the website")
+    @MainActor
+    func keepsWebsiteOrder() async throws {
+        let items = [(1, ""), (2, "https://example.com/a.mp3"), (3, "")].map { id, audio in
+            "<item><title>Post \(id)</title><post-id>\(id)</post-id>"
+                + (audio.isEmpty ? "" : "<enclosure url=\"\(audio)\" length=\"1\" type=\"audio/mpeg\" />") + "</item>"
+        }
+        let feed = "<?xml version=\"1.0\"?><rss><channel>\(items.joined())</channel></rss>"
+        let service = RemoteFeedSearchService(feedViewModel: FeedViewModel(
+            client: HTTPClient { _ in Data(feed.utf8) },
+            storage: Database(models: [FeedDB.self], inMemory: true)
+        ))
+
+        let results = try await service.search(term: "iPhone", scope: .everything)
+
+        #expect(results.map(\.id) == ["1", "2", "3"])
+        #expect(results.map(\.type) == [.news, .podcast, .news])
+        #expect(results.map(\.websiteRank) == [0, 1, 2])
     }
 
     // MARK: - Podcast Results

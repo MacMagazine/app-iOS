@@ -21,8 +21,15 @@ struct RemoteFeedSearchService: RemoteSearchServiceProtocol {
 
     @MainActor
     func search(term: String, scope: FeedSearchScope, page: Int = 0) async throws -> [SearchResult] {
-        let (feedResults, podcastResults) = try await feedViewModel.search(term: term, scope: scope, page: page)
+        let items = try await feedViewModel.search(term: term, scope: scope, page: page)
 
-        return feedResults.map { $0.toSearchResult() } + podcastResults.map { $0.toSearchResult() }
+        return items.enumerated().map { rank, item in
+            var result = switch item {
+            case let .post(post): post.toSearchResult()
+            case let .podcast(podcast): podcast.toSearchResult()
+            }
+            result.websiteRank = rank
+            return result
+        }
     }
 }

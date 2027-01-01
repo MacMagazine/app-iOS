@@ -13,6 +13,9 @@ struct SearchResult: Identifiable {
     let type: SearchResultType
     let pubDate: Date
     var relevanceScore: Double
+    /// Position in the search of the website, which knows the whole text of every post and puts the
+    /// best match first. Videos and what was found only on the device have none.
+    var websiteRank: Int?
     let feedDB: FeedDB?
     let podcastDB: PodcastDB?
     let video: Video?

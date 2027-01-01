@@ -288,7 +288,9 @@ extension SearchViewModel {
 
         func pointingToStoredPost(_ result: SearchResult) -> SearchResult {
             guard result.type == .news, result.id == feed.postId else { return result }
-            return post.toSearchResult(relevanceScore: result.relevanceScore)
+            var stored = post.toSearchResult(relevanceScore: result.relevanceScore)
+            stored.websiteRank = result.websiteRank
+            return stored
         }
         results = results.map(pointingToStoredPost)
         for filter in filteredSearches.keys {

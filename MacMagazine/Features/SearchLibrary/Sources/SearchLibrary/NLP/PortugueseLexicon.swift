@@ -42,6 +42,9 @@ enum PortugueseLexicon {
         "podcast", "ouvir", "episodio"
     ]
 
+    /// Their other forms mean something else: "ouvido", in "fones de ouvido", isn't about podcasts.
+    private static let contentTypeVerbs: Set<String> = ["assistir", "ouvir", "ver"]
+
     // MARK: - Recency Mappings
 
     static let recencyKeywords: Set<String> = [
@@ -75,9 +78,9 @@ enum PortugueseLexicon {
         return matched
     }
 
-    static func matchContentTypes(terms: [String]) -> Set<ContentType> {
+    static func matchContentTypes(terms: [String], typedWords: Set<String>) -> Set<ContentType> {
         var types = Set<ContentType>()
-        for term in terms {
+        for term in terms where !contentTypeVerbs.contains(term) || typedWords.contains(term) {
             if videoKeywords.contains(term) { types.insert(.video) }
             if podcastKeywords.contains(term) { types.insert(.podcast) }
         }

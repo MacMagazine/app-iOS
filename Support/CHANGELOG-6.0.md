@@ -115,6 +115,7 @@ conexão.
 - 🆕 **Tendências da semana:** os cinco posts mais vistos entre os publicados nos últimos 7 dias.
 - 🆕 **Busca completa de vídeos:** encontra os vídeos de todo o canal, desde 2009, e não só os mais recentes (os cortes do podcast ficam de fora, como na lista). Em Tudo aparecem até 20 vídeos, e no filtro Vídeos, todos.
 - 🆕 **Filtros nos resultados:** Tudo, Posts, Vídeos e Podcasts. Posts e Podcasts fazem uma busca própria no site e encontram itens que não aparecem em Tudo.
+- ✨ **Ordem dos resultados igual à do site:** os mais relevantes primeiro, com mais peso para os posts recentes. Em Tudo, os vídeos ficam intercalados, e o que só existe no aparelho vai para o fim.
 - ✨ O campo de busca fica sempre visível no topo, e o teclado só abre com um toque nele.
 - ✨ A aba já abre pronta, com o campo e as tendências no lugar, sem nada se mexer na tela.
 - ✨ Buscas recentes com novo alinhamento, e "Limpar" pede confirmação.
@@ -124,7 +125,8 @@ conexão.
 - 🐞 Os vídeos abrem no primeiro toque e podem ser reabertos.
 - 🐞 Fim dos espaços vazios entre os resultados, no lugar de episódios do podcast que também eram destaque e de posts com vídeo.
 - 🐞 Tocar numa busca recente, ou em Buscar no teclado, começa a busca na hora, sem 2 segundos de espera.
-- 🐞 Resultados antigos igualmente relevantes aparecem do mais novo para o mais antigo, e não mais em ordem aleatória.
+- 🐞 Sem conexão, resultados antigos igualmente relevantes aparecem do mais novo para o mais antigo, e não mais em ordem aleatória.
+- 🐞 O site recebe exatamente o que foi digitado: "fones de ouvido", por exemplo, era procurado só como "fone".
 - 🐞 Tocar o primeiro podcast a partir da Busca não derruba mais o app (iOS 26.1 ou superior).
 
 **Para testar:** ir direto à Busca ao abrir o app, procurar um episódio antigo e tocá-lo; abrir um

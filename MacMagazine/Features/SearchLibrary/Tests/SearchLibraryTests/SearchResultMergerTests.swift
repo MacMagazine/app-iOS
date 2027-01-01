@@ -106,6 +106,64 @@ struct SearchResultMergerTests {
         #expect(merged.map(\.pubDate) == days.reversed())
     }
 
+    // MARK: - Order of the website
+
+    private func ranked(_ ids: [String], type: SearchResultType = .news) -> [SearchResult] {
+        ids.enumerated().map { rank, id in
+            var result = makeResult(id: id, type: type, pubDate: Date(timeIntervalSince1970: Double(rank)))
+            result.websiteRank = rank
+            return result
+        }
+    }
+
+    @Test("The order of the website wins over dates and recency words", arguments: ["iPhone", "iPhone recente"])
+    func websiteOrder(query: String) {
+        let merged = merger.merge(
+            existing: [makeResult(id: "stored only"), makeResult(id: "c")],
+            incoming: ranked(["a", "b", "c", "d"]),
+            intent: processor.process(query)
+        )
+
+        #expect(merged.map(\.id) == ["a", "b", "c", "d", "stored only"])
+    }
+
+    @Test("Videos are spread among the website results, whichever arrives first", arguments: [true, false])
+    func videosAmongWebsiteResults(videosFirst: Bool) {
+        let intent = processor.process("iPhone")
+        let website = ranked(["a", "b", "c", "d", "e"])
+        let videos = [
+            makeResult(id: "old video", type: .video, pubDate: Date(timeIntervalSince1970: 0)),
+            makeResult(id: "new video", type: .video)
+        ]
+        let first = merger.merge(existing: [], incoming: videosFirst ? videos : website, intent: intent)
+        let merged = merger.merge(existing: first, incoming: videosFirst ? website : videos, intent: intent)
+
+        #expect(merged.map(\.id) == ["a", "b", "c", "new video", "d", "e", "old video"])
+    }
+
+    @Test("A new website search replaces the order of the previous one")
+    func newWebsiteOrder() {
+        let merged = merger.merge(
+            existing: ranked(["a", "b", "c"]),
+            incoming: ranked(["c", "x", "a"]),
+            intent: processor.process("iPhone")
+        )
+
+        #expect(merged.map(\.id) == ["c", "x", "a", "b"])
+    }
+
+    @Test("An episode stored as podcast keeps the position the website gave to its post")
+    func podcastKeepsPositionOfItsPost() {
+        let merged = merger.merge(
+            existing: [makeResult(id: "b", type: .podcast)],
+            incoming: ranked(["a", "b", "c"]),
+            intent: processor.process("iPhone")
+        )
+
+        #expect(merged.map(\.id) == ["a", "b", "c"])
+        #expect(merged[1].type == .podcast)
+    }
+
     @Test("Empty merge returns empty")
     func emptyMerge() {
         let intent = processor.process("test")

@@ -5,6 +5,8 @@ protocol SearchResultMergerProtocol {
 }
 
 struct SearchResultMerger: SearchResultMergerProtocol {
+    private static let websiteResultsPerVideo = 3
+
     private let scorer = RelevanceScorer()
 
     func merge(
@@ -28,18 +30,57 @@ struct SearchResultMerger: SearchResultMergerProtocol {
             resultMap[key] = result
         }
 
+        let ranks = websiteRanks(existing: existing, incoming: incoming)
         var scored = Array(resultMap.values).withoutPodcastsRepeatedAsNews
         for index in scored.indices {
             scored[index].relevanceScore = scorer.score(result: scored[index], intent: intent)
+            scored[index].websiteRank = scored[index].type == .video ? nil : ranks[scored[index].id]
         }
 
-        switch intent.sortPreference {
+        let sorted = sortedOnDevice(scored, by: intent.sortPreference)
+        return ranks.isEmpty ? sorted : sortedAsWebsite(sorted)
+    }
+}
+
+// MARK: - Order
+
+private extension SearchResultMerger {
+
+    /// Positions of two different searches can't be mixed, so the ones just received replace the others.
+    func websiteRanks(existing: [SearchResult], incoming: [SearchResult]) -> [String: Int] {
+        let source = incoming.contains { $0.websiteRank != nil } ? incoming : existing
+        return source.reduce(into: [:]) { ranks, result in
+            ranks[result.id] = result.websiteRank
+        }
+    }
+
+    func sortedOnDevice(_ results: [SearchResult], by preference: SortPreference) -> [SearchResult] {
+        switch preference {
         case .recent:
-            return scored.sorted { $0.pubDate > $1.pubDate }
+            return results.sorted { $0.pubDate > $1.pubDate }
         case .relevance:
             // The recency boost fades to nothing after a few years, leaving older results tied.
-            return scored.sorted { ($0.relevanceScore, $0.pubDate) > ($1.relevanceScore, $1.pubDate) }
+            return results.sorted { ($0.relevanceScore, $0.pubDate) > ($1.relevanceScore, $1.pubDate) }
         }
+    }
+
+    /// Results of the website in its own order, with the newest videos spread among them, and then
+    /// whatever exists only on the device.
+    func sortedAsWebsite(_ results: [SearchResult]) -> [SearchResult] {
+        let ranked = results
+            .filter { $0.websiteRank != nil }
+            .sorted { ($0.websiteRank ?? 0) < ($1.websiteRank ?? 0) }
+        var videos = results.filter { $0.type == .video }.sorted { $0.pubDate > $1.pubDate }[...]
+        let deviceOnly = results.filter { $0.websiteRank == nil && $0.type != .video }
+
+        var merged: [SearchResult] = []
+        for (index, result) in ranked.enumerated() {
+            merged.append(result)
+            if (index + 1).isMultiple(of: Self.websiteResultsPerVideo), let video = videos.popFirst() {
+                merged.append(video)
+            }
+        }
+        return merged + videos + deviceOnly
     }
 }
 

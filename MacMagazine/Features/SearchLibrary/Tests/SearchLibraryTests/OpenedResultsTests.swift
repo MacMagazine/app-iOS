@@ -30,7 +30,9 @@ struct OpenedResultsTests {
         let remote = FeedDB(postId: "1", title: "Remote")
         let other = FeedDB(postId: "2", title: "Other")
         let sut = SearchViewModel(storage: storage, videoCatalog: VideoCatalog())
-        sut.results = [other.toSearchResult(), remote.toSearchResult(relevanceScore: 3)]
+        var opened = remote.toSearchResult(relevanceScore: 3)
+        opened.websiteRank = 1
+        sut.results = [other.toSearchResult(), opened]
 
         sut.storeOpenedResult(remote)
 
@@ -39,6 +41,7 @@ struct OpenedResultsTests {
         #expect(sut.results.last?.feedDB?.favorite == true)
         #expect(sut.results.last?.feedDB?.read == true)
         #expect(sut.results.last?.relevanceScore == 3)
+        #expect(sut.results.last?.websiteRank == 1)
     }
 
     private func storedPosts() throws -> [FeedDB] {

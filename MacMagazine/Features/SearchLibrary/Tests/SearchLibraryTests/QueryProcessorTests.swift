@@ -68,12 +68,16 @@ struct QueryProcessorTests {
         #expect(intent.suggestedCategories?.contains(.tutorials) == true)
     }
 
-    @Test("Remote search term removes meta keywords")
-    func remoteSearchTermCleaned() {
-        let intent = processor.process("video recente iPhone")
-        // Should not contain "video" or "recente" in remote search term
-        #expect(!intent.remoteSearchTerm.contains("video"))
-        #expect(!intent.remoteSearchTerm.contains("recente"))
-        #expect(intent.remoteSearchTerm.lowercased().contains("iphone"))
+    @Test("The website receives the query as it was typed", arguments: [
+        "video recente iPhone", "fones de ouvido", "Como fazer backup", "novos iPhones"
+    ])
+    func remoteSearchTermIsUntouched(query: String) {
+        #expect(processor.process(" \(query) ").remoteSearchTerm == query)
+    }
+
+    @Test("A word that only comes from a verb doesn't limit the type of the results")
+    func verbFormsAreNotContentTypes() {
+        #expect(processor.process("fones de ouvido").contentTypes.isEmpty)
+        #expect(processor.process("ouvir entrevista").contentTypes == [.podcast])
     }
 }
