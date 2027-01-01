@@ -56,7 +56,7 @@ private extension PeekPopModifier {
     var favoritePost: some View {
         if let favorite {
             Button { favorite() }
-            label: { Label("Favorito", systemImage: favoriteImage) }
+            label: { Label(FavoriteButton.menuTitle(favorite: item.favorite), systemImage: favoriteImage) }
         }
     }
 

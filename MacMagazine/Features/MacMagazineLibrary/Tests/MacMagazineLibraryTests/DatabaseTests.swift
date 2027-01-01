@@ -1,3 +1,4 @@
+import CloudKit
 import CoreData
 import Foundation
 @testable import MacMagazineLibrary
@@ -65,5 +66,20 @@ struct DatabaseTests {
         #expect(!failure.isFinishedImport)
         #expect(failure.error != nil)
         #expect(CloudEvent(Notification(name: NSPersistentCloudKitContainer.eventChangedNotification)) == nil)
+    }
+
+    @Test("Should tell why iCloud refused a batch, and not only that it was refused")
+    func refusedBatch() {
+        let reason = "Cannot create or modify field"
+        let refused = CKError(.invalidArguments, userInfo: [NSLocalizedDescriptionKey: reason])
+        let batch = CKError(.partialFailure, userInfo: [
+            CKPartialErrorsByItemIDKey: [
+                CKRecord.ID(recordName: "1"): CKError(.batchRequestFailed),
+                CKRecord.ID(recordName: "2"): refused,
+                CKRecord.ID(recordName: "3"): CKError(.batchRequestFailed)
+            ]
+        ])
+
+        #expect(CloudEvent(type: .export, endDate: .now, succeeded: false, error: batch).error == reason)
     }
 }

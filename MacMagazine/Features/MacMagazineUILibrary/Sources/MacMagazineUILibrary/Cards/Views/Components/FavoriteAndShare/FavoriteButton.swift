@@ -41,6 +41,11 @@ public struct FavoriteButton: View {
         .tooltip(favorite ? "Remover dos Favoritos" : "Adicionar aos Favoritos")
     }
 
+    /// Says what the tap does, because menus on the Mac don't show the star.
+    public static func menuTitle(favorite: Bool) -> String {
+        favorite ? "Remover favorito" : "Favoritar"
+    }
+
     static func announcement(wasFavorite: Bool) -> String {
         wasFavorite ? "Não favoritado." : "Favoritado."
     }

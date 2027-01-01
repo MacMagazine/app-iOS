@@ -1,3 +1,4 @@
+import CloudKit
 import CoreData
 import Foundation
 import SwiftData
@@ -89,7 +90,14 @@ struct CloudEvent: Sendable {
 
     init(type: NSPersistentCloudKitContainer.EventType, endDate: Date?, succeeded: Bool, error: (any Error)?) {
         isFinishedImport = type == .import && endDate != nil && succeeded
-        self.error = error?.localizedDescription
+        self.error = error.map(Self.reason)
+    }
+
+    /// When iCloud refuses one record it cancels the whole batch, and only the refused one tells the reason.
+    private static func reason(of error: any Error) -> String {
+        let refused = (error as? CKError)?.partialErrorsByItemID?.values
+            .first { ($0 as? CKError)?.code != .batchRequestFailed }
+        return (refused ?? error).localizedDescription
     }
 
     init?(_ notification: Notification) {
