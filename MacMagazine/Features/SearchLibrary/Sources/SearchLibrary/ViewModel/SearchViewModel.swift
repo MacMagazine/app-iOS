@@ -38,8 +38,8 @@ public final class SearchViewModel {
     /// The channel has many videos about the same subject, which would bury everything else.
     private static let maxVideosAmongOthers = 20
     private static let debounceDuration: Duration = .milliseconds(2000)
-    private var searchTask: Task<Void, Never>?
-    private var filterTasks: [SearchFilter: Task<Void, Never>] = [:]
+    private(set) var searchTask: Task<Void, Never>?
+    private(set) var filterTasks: [SearchFilter: Task<Void, Never>] = [:]
     private var requestedQuery: String?
     private var intent: QueryIntent?
 
