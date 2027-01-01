@@ -194,6 +194,7 @@ segunda notificação com outro post já aberto.
 - 🐞 O widget pequeno não fica mais travado sem conteúdo, e os exemplos voltaram à galeria, sempre com os posts mais recentes (#340, #385).
 - 🆕 Tamanho extragrande, com cinco posts (exige o iOS 27).
 - 🆕 Opções ao editar o widget: mostrar ou esconder a imagem e colocá-la à esquerda. Sem imagens, cabem mais posts nos tamanhos grande e extragrande.
+- ✨ Logo do MacMagazine redesenhado a partir dos arquivos originais, com contorno liso e a sombra de volta, nos modos claro e escuro. Vale também para o Apple Watch, as boas-vindas e a escolha do ícone em Ajustes.
 - ✨ Datas fixas ("Hoje, 13:30"), que não ficam desatualizadas entre uma atualização e outra.
 
 **Para testar:** todos os tamanhos, com e sem imagem.

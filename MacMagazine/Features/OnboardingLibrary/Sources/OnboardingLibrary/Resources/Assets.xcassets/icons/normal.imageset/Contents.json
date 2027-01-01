@@ -1,8 +1,19 @@
 {
   "images" : [
     {
-      "filename" : "phone_1.png",
-      "idiom" : "universal"
+      "filename" : "phone_1@1x.png",
+      "idiom" : "universal",
+      "scale" : "1x"
+    },
+    {
+      "filename" : "phone_1@2x.png",
+      "idiom" : "universal",
+      "scale" : "2x"
+    },
+    {
+      "filename" : "phone_1@3x.png",
+      "idiom" : "universal",
+      "scale" : "3x"
     }
   ],
   "info" : {
