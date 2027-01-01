@@ -1,7 +1,5 @@
 {
-  "fill" : {
-    "solid" : "extended-gray:1.00000,1.00000"
-  },
+  "fill" : "system-dark",
   "groups" : [
     {
       "blur-material" : null,
@@ -11,7 +9,18 @@
           "glass" : true,
           "hidden" : false,
           "image-name" : "layer_3.svg",
-          "name" : "letra_MM"
+          "name" : "letra_MM",
+          "fill-specializations" : [
+            {
+              "value" : "none"
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "solid" : "extended-gray:1.00000,1.00000"
+              }
+            }
+          ]
         },
         {
           "glass" : false,
@@ -38,18 +47,18 @@
         {
           "hidden" : false,
           "image-name" : "layer_1.svg",
-          "name" : "base-pasta"
-        },
-        {
-          "blend-mode-specializations" : [
+          "name" : "base-pasta",
+          "opacity-specializations" : [
             {
-              "value" : "normal"
+              "value" : 1
             },
             {
-              "appearance" : "dark",
-              "value" : "normal"
+              "appearance" : "tinted",
+              "value" : 0.55
             }
-          ],
+          ]
+        },
+        {
           "fill-specializations" : [
             {
               "value" : "none"
@@ -77,12 +86,17 @@
               0,
               0
             ]
-          }
+          },
+          "opacity-specializations" : [
+            {
+              "value" : 0.6
+            }
+          ]
         }
       ],
       "name" : "pasta",
       "shadow" : {
-        "kind" : "neutral",
+        "kind" : "none",
         "opacity" : 0.5
       },
       "specular" : true,

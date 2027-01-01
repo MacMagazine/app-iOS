@@ -16,6 +16,7 @@ struct PostsVisibilityViewModelTests {
         var webScopes: [WebContentScope] = []
         var pushPreferences: [PushPreference] = []
         var restoreIconCount = 0
+        var appIcon = IconType.normal
         var authorization: PushPermissionStatus = .authorized
 
         var dependencies: PostsVisibilityViewModel.Dependencies {
@@ -23,6 +24,7 @@ struct PostsVisibilityViewModelTests {
                 clearWebData: { [self] scope in webScopes.append(scope) },
                 pushAuthorization: { [self] in authorization },
                 updatePushPreference: { [self] preference in pushPreferences.append(preference) },
+                currentAppIcon: { [self] in appIcon },
                 restoreDefaultAppIcon: { [self] in restoreIconCount += 1 }
             )
         }
@@ -213,12 +215,11 @@ struct PostsVisibilityViewModelTests {
         #expect(harness.webScopes == [.everything])
     }
 
-    @Test("Reset should put an alternative app icon back to the default")
-    func resetRestoresAlternativeIcon() async {
+    @Test("Reset should put any other app icon back to the default", arguments: [IconType.normalDark, .alternative, .alternativeDark])
+    func resetRestoresAlternativeIcon(icon: IconType) async {
         let harness = Harness()
+        harness.appIcon = icon
         let storage = Database(models: [SettingsDB.self], inMemory: true)
-        storage.context.insert(SettingsDB(icon: .alternative))
-        try? storage.context.save()
         let viewModel = makeSUT(storage: storage, models: [SettingsDB.self], harness: harness)
 
         await viewModel.flush(cache: .reset)

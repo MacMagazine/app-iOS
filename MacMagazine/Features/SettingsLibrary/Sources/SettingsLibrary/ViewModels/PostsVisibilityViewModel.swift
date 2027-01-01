@@ -15,12 +15,14 @@ final class PostsVisibilityViewModel {
         var clearWebData: @MainActor (WebContentScope) async -> Void
         var pushAuthorization: @MainActor () async -> PushPermissionStatus
         var updatePushPreference: @MainActor (PushPreference) async -> Void
+        var currentAppIcon: @MainActor () -> IconType
         var restoreDefaultAppIcon: @MainActor () async -> Void
 
         static let live = Dependencies(
             clearWebData: { await WebContentCache.clear($0) },
             pushAuthorization: { await PushNotification.authorizationStatus },
             updatePushPreference: { await PushNotification.updatePreference($0) },
+            currentAppIcon: { IconType(appIcon: UIApplication.shared.alternateIconName) },
             restoreDefaultAppIcon: {
                 guard UIApplication.shared.supportsAlternateIcons else { return }
                 try? await UIApplication.shared.setAlternateIconName(IconType.normal.appIcon)
@@ -102,7 +104,7 @@ private extension PostsVisibilityViewModel {
 
     @MainActor
     func resetSettings() async {
-        let hadAlternativeIcon = storage?.settings?.icon == .alternative
+        let hadAlternativeIcon = dependencies.currentAppIcon() != .normal
         let preference = PushPreference(saved: nil, status: await dependencies.pushAuthorization())
         storage?.resetSettings(notification: preference.rawValue)
         await dependencies.updatePushPreference(preference)
