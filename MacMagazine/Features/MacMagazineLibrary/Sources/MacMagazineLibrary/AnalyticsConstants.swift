@@ -176,6 +176,8 @@ public enum AnalyticsConstants {
         case rememberFilter(String)
         case offersBadge(String)
         case tabBarOnlyIcons(String)
+        case systemTextSize(String)
+        case textSize(String)
 
         // MARK: Settings - Push Notifications
         case pushNotifications(String)
@@ -283,6 +285,8 @@ public enum AnalyticsConstants {
             case let .rememberFilter(value): "remember_lastused_filter \(value)"
             case let .offersBadge(value): "show_offers_badge \(value)"
             case let .tabBarOnlyIcons(value): "tab_bar_only_icons \(value)"
+            case let .systemTextSize(value): "system_text_size \(value)"
+            case let .textSize(value): "text_size \(value)"
 
             // Settings - Push Notifications
             case let .pushNotifications(value): "push_notifications \(value)"

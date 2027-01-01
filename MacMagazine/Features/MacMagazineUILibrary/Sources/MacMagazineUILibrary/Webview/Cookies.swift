@@ -131,23 +131,24 @@ public extension Cookies {
 }
 
 #if os(iOS) || os(visionOS)
+import SwiftUI
 import UIKit
 
-private extension Cookies {
+extension Cookies {
     @MainActor
-    static var fontSizeUserAgent: String {
-        let contentSize = UIApplication.shared.preferredContentSizeCategory
-        if contentSize == .unspecified {
-            return "large"
-        }
-        let size = contentSize.rawValue.replacingOccurrences(of: "UICTContentSizeCategory", with: "")
+    fileprivate static var fontSizeUserAgent: String {
+        fontSize(for: TextSizePreferences.shared.size)
+    }
+
+    /// Name the site gives to a text size.
+    static func fontSize(for size: DynamicTypeSize) -> String {
+        UIContentSizeCategory(size).rawValue
+            .replacingOccurrences(of: "UICTContentSizeCategory", with: "")
             .replacingOccurrences(of: "X", with: "Extra")
             .replacingOccurrences(of: "L", with: "Large")
             .replacingOccurrences(of: "S", with: "Small")
             .replacingOccurrences(of: "M", with: "Medium")
             .llamaCase()
-
-        return size
     }
 }
 #else

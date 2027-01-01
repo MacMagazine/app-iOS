@@ -68,6 +68,7 @@ struct SceneView: View {
             .onChange(of: viewModel.sessionState.onboardingRestartToken) {
                 viewModel.offersBadge.restoreDefaults()
                 viewModel.tabBarPreferences.restoreDefaults()
+                TextSizePreferences.shared.restoreDefaults()
                 Task { await viewModel.restartOnboarding() }
             }
             .onChange(of: pushNotification.pendingNotificationURL) {

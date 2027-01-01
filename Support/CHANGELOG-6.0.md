@@ -43,6 +43,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
 - 🆕 Opção "Apenas ícones" em Ajustes > Aparência: esconde as legendas das abas e faz a barra encolher um pouco enquanto a tela rola para baixo. Vem desligada.
+- 🆕 "Tamanho do texto" em Ajustes > Aparência: o app segue o tamanho definido no sistema, como sempre, ou usa um tamanho próprio, menor ou maior, também nos posts. No Mac, continua valendo o zoom do menu Visualizar.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
 - ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
 - ✨ Data e autor mais próximos dos seus ícones em Notícias e Ofertas, como já era nos vídeos.

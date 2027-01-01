@@ -96,6 +96,7 @@ private extension SettingsView {
         NavigationLink {
             List {
                 AppearanceView()
+                TextSizeView()
                 IconsView()
                 CustomTabView()
                 TabBarPreferencesView()
