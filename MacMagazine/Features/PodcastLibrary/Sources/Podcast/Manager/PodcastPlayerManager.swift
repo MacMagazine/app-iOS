@@ -3,6 +3,7 @@ import Combine
 import FeedLibrary
 import Foundation
 import MacMagazineLibrary
+import MacMagazineUILibrary
 import MediaPlayer
 import Observation
 import SwiftData
@@ -42,14 +43,21 @@ public class PodcastPlayerManager {
     private var isAudioSessionSetup = false
     private var isRemoteControlsSetup = false
 
+    private var cover: UIImage?
+
     private let notificationCenter: NotificationCenter
+    private let downloadCover: () async -> UIImage?
 
     public convenience init() {
-        self.init(notificationCenter: .default)
+        self.init(notificationCenter: .default) {
+            guard let url = URL(string: Constants.coverURL) else { return nil }
+            return await ImagePreloader.image(at: url, side: 600)
+        }
     }
 
-    init(notificationCenter: NotificationCenter) {
+    init(notificationCenter: NotificationCenter = .default, downloadCover: @escaping () async -> UIImage?) {
         self.notificationCenter = notificationCenter
+        self.downloadCover = downloadCover
     }
 
     public func observeSessionState(_ sessionState: SessionState) {
@@ -106,6 +114,9 @@ public extension PodcastPlayerManager {
 
         Task {
             chapters = await getChapter(using: url)
+        }
+        Task {
+            await loadCover()
         }
 
         setupTimeObserver()
@@ -338,25 +349,42 @@ private extension PodcastPlayerManager {
     }
 
     func updateNowPlayingInfo() {
-        guard let podcast = currentPodcast else { return }
+        guard let nowPlayingInfo else { return }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
+    }
+}
 
-        let title = podcast.title
-        let currentTimeValue = currentTime
-        let durationValue = duration.isFinite && !duration.isNaN ? duration : 0
-        let rateValue = isPlaying ? playbackRate : 0.0
+// MARK: - Lock screen and Control Center -
 
-        Task.detached {
-            var nowPlayingInfo = [String: Any]()
-            nowPlayingInfo[MPMediaItemPropertyTitle] = title
-            nowPlayingInfo[MPMediaItemPropertyArtist] = "MacMagazine"
-            nowPlayingInfo[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTimeValue
-            nowPlayingInfo[MPMediaItemPropertyPlaybackDuration] = durationValue
-            nowPlayingInfo[MPNowPlayingInfoPropertyPlaybackRate] = rateValue
+extension PodcastPlayerManager {
+    var nowPlayingInfo: [String: Any]? {
+        guard let currentPodcast else { return nil }
 
-            await MainActor.run {
-                MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlayingInfo
-            }
+        let length: TimeInterval = duration.isFinite ? duration : 0
+        let rate: Float = isPlaying ? playbackRate : 0
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: currentPodcast.title,
+            MPMediaItemPropertyArtist: "MacMagazine",
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
+            MPMediaItemPropertyPlaybackDuration: length,
+            MPNowPlayingInfoPropertyPlaybackRate: rate
+        ]
+        if let cover {
+            info[MPMediaItemPropertyArtwork] = Self.artwork(cover)
         }
+        return info
+    }
+
+    /// Without a connection there is no cover, and the next episode tries again.
+    func loadCover() async {
+        guard cover == nil, let image = await downloadCover() else { return }
+        cover = image
+        updateNowPlayingInfo()
+    }
+
+    /// The system asks for the image outside the main thread, so this can't belong to the main actor.
+    nonisolated static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 }
 

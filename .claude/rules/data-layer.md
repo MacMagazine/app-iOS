@@ -22,6 +22,12 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 store and people would lose their favorites. New properties need a default value. `imports()` tells when records arrive
 from iCloud. Before changing a model, install the App Store version in a simulator, mark favorites, and update over it.
 
+**A new model or property also has to reach iCloud before the app goes to TestFlight.** Builds made by Xcode use the
+Development environment, which accepts new fields by itself; TestFlight and the App Store use Production, which refuses
+the whole batch and stops the sync ("Cannot create or modify field … in production schema"). In the CloudKit Console,
+container `iCloud.com.brit.macmagazine.cloudkit`, use Deploy Schema Changes. Fields can't be removed from Production.
+A sync test only counts between two TestFlight builds.
+
 ## Data sources
 
 - **HTTP** — `HTTPClient` and `Endpoint` (MacMagazineLibrary). Tests pass their own `HTTPClient { url in … }`

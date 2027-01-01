@@ -14,6 +14,12 @@ struct AccessibilityTests {
         #expect(FavoriteButton.announcement(wasFavorite: wasFavorite) == expected)
     }
 
+    @Test("The favorite option of the menus says what the tap does")
+    func favoriteMenuTitle() {
+        #expect(FavoriteButton.menuTitle(favorite: true) == "Remover favorito")
+        #expect(FavoriteButton.menuTitle(favorite: false) == "Favoritar")
+    }
+
     @Test("Hides the site's off-canvas menu along with its header")
     func siteHeaderScriptHidesOffCanvasMenu() {
         #expect(MMWebViewUserScripts.hideSiteHeader.source.contains(".cs-offcanvas"))

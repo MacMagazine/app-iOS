@@ -37,7 +37,7 @@ public struct MenuContent: View {
             }
         }
 
-        Button("Favorito", systemImage: favoriteImage) {
+        Button(FavoriteButton.menuTitle(favorite: data.favorite), systemImage: favoriteImage) {
             data.favoriteAction()
         }
 

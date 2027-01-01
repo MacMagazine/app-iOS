@@ -2,6 +2,7 @@ import AVFoundation
 import FeedLibrary
 import Foundation
 import MacMagazineLibrary
+import MediaPlayer
 @testable import PodcastLibrary
 import SwiftData
 import Testing
@@ -336,7 +337,7 @@ struct PodcastPlayerManagerTests {
 @MainActor
 struct PodcastPlayerManagerProgressTests {
     private let storage = Database(models: [PodcastDB.self], inMemory: true)
-    private let manager = PodcastPlayerManager()
+    private let manager = PodcastPlayerManager { nil }
 
     private func episode(_ postId: String, current: Double = 0) -> PodcastDB {
         let podcast = PodcastDB(
@@ -465,13 +466,61 @@ struct PodcastPlayerManagerProgressTests {
     func termination() {
         let podcast = episode("1")
         let notificationCenter = NotificationCenter()
-        let manager = PodcastPlayerManager(notificationCenter: notificationCenter)
+        let manager = PodcastPlayerManager(notificationCenter: notificationCenter) { nil }
         manager.loadPodcast(podcast, using: storage.context)
         manager.seek(to: 25)
 
         notificationCenter.post(name: UIApplication.willTerminateNotification, object: nil)
 
         #expect(podcast.current == 25)
+    }
+}
+
+@Suite("PodcastPlayerManager Lock Screen Tests")
+@MainActor
+struct PodcastPlayerManagerLockScreenTests {
+    private func manager(playing title: String, cover: UIImage?) -> PodcastPlayerManager {
+        let manager = PodcastPlayerManager { cover }
+        manager.currentPodcast = PodcastDB(postId: "1", title: title)
+        return manager
+    }
+
+    @Test("Should send the cover to the lock screen")
+    func cover() async throws {
+        let cover = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 60)).image { _ in }
+        let manager = manager(playing: "MacMagazine no Ar", cover: cover)
+
+        await manager.loadCover()
+
+        let artwork = try #require(manager.nowPlayingInfo?[MPMediaItemPropertyArtwork] as? MPMediaItemArtwork)
+        #expect(artwork.bounds.size == cover.size)
+    }
+
+    @Test("Should give the cover outside the main thread, which is where the system asks for it")
+    @concurrent
+    nonisolated func coverOutsideMainThread() async {
+        let cover = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 60)).image { _ in }
+        #expect(PodcastPlayerManager.artwork(cover).image(at: cover.size)?.size == cover.size)
+    }
+
+    @Test("Should keep the title and the time when there is no connection for the cover")
+    func withoutCover() async {
+        let manager = manager(playing: "MacMagazine no Ar", cover: nil)
+        manager.currentTime = 90
+        manager.duration = .nan
+
+        await manager.loadCover()
+
+        let info = manager.nowPlayingInfo
+        #expect(info?[MPMediaItemPropertyArtwork] == nil)
+        #expect(info?[MPMediaItemPropertyTitle] as? String == "MacMagazine no Ar")
+        #expect(info?[MPNowPlayingInfoPropertyElapsedPlaybackTime] as? TimeInterval == 90)
+        #expect(info?[MPMediaItemPropertyPlaybackDuration] as? TimeInterval == 0)
+    }
+
+    @Test("Should have nothing to show without an episode")
+    func withoutEpisode() {
+        #expect(PodcastPlayerManager { nil }.nowPlayingInfo == nil)
     }
 }
 

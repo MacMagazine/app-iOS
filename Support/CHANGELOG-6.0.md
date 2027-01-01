@@ -162,6 +162,7 @@ no meio e retomar.
 - ✨ O ponto do episódio também é salvo ao trocar de episódio, ao fechar o app, ao terminar e quando o sistema pausa o áudio, como numa ligação.
 - 🆕 No iPad, botão de fechar no player e na lista de capítulos.
 - 🐞 As abas não são mais recriadas quando o mini player aparece.
+- 🐞 A capa do podcast aparece na Tela Bloqueada e na Central de Controle.
 - 🐞 No iPad com a barra lateral aberta, o mini player não encosta mais na barra nem na borda da tela.
 
 **Para testar:** pausar pela tela bloqueada, pela Central de Controle e pelo fone; encerrar o app com
@@ -180,6 +181,7 @@ segunda notificação com outro post já aberto.
 ## 9. Favoritos
 
 - 🆕 Botão "Limpar os favoritos", com confirmação. Limpa só a lista que está na tela.
+- ✨ O menu de três pontinhos diz "Favoritar" ou "Remover favorito", e não só "Favorito".
 - ✨ Mensagens próprias quando não há favoritos, conforme a lista. Vale também para Ofertas.
 - 🆕 Favoritos iguais no iPhone e no Apple Watch (veja a seção 11).
 
