@@ -39,6 +39,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             .environment(\.contentActions, menuTarget.content)
 
         window = UIWindow(windowScene: windowScene)
+        window?.followTextSize()
         if ProcessInfo.processInfo.isiOSAppOnMac {
             windowScene.sizeRestrictions?.minimumSize = Self.minimumMacWindowSize
             showMacWindow(.main) { state in

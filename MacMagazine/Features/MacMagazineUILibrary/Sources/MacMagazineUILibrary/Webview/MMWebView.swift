@@ -6,6 +6,7 @@ import SwiftUI
 public struct MMWebView: View {
     @Environment(\.removeAds) private var removeAds
     @Environment(\.colorScheme) var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPresented
@@ -82,6 +83,7 @@ public struct MMWebView: View {
                 applyColorScheme(colorScheme)
             }
         }
+        .task(id: TextSizeTrigger(size: typeSize, hasPage: page != nil)) { await applyTextSize() }
         .refreshCommand { refresh() }
         .pageCommands(url: url, title: page?.title ?? "", goBack: isPresented ? { dismiss() } : nil)
         .onChange(of: zoom.level) { applyZoom() }
@@ -92,6 +94,11 @@ public struct MMWebView: View {
             reloadFromScratch()
         }
     }
+}
+
+private struct TextSizeTrigger: Equatable {
+    let size: DynamicTypeSize
+    let hasPage: Bool
 }
 
 // MARK: - Setup
@@ -111,6 +118,23 @@ private extension MMWebView {
         appliedColorScheme = scheme
         isGalleryOpen = false
         page?.reload()
+    }
+
+    /// The site only reads the text size while loading. The wait avoids a reload for each step of the settings slider.
+    func applyTextSize() async {
+        guard let page else { return }
+        guard let appliedSize = WebPageTextSizes.shared.size(of: page) else {
+            WebPageTextSizes.shared.set(typeSize, for: page)
+            return
+        }
+        guard appliedSize != typeSize else { return }
+
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        await updateCookies(for: colorScheme)
+        WebPageTextSizes.shared.set(typeSize, for: page)
+        isGalleryOpen = false
+        page.reload()
     }
 
     /// There is nothing to reload in a page whose first load failed or was interrupted.
