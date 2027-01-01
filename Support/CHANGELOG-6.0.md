@@ -222,7 +222,7 @@ segunda notificação com outro post já aberto.
 - 🆕 Visual de app nativo: barra lateral translúcida até o topo e sem a barra de título.
 - 🆕 Textos, cards e posts maiores por padrão, com zoom pelo menu.
 - 🆕 Janela centralizada na primeira vez, que depois lembra tamanho e posição.
-- 🆕 Ajustes em janela própria.
+- 🆕 Ajustes em janela própria, que acompanha a altura de cada área, sem sobras nem rolagem quando o conteúdo cabe na tela.
 - 🆕 Barra de menus completa, com atalhos para todas as seções (incluindo Ofertas) e menu Ajuda, que também abre o relato de problemas.
 - 🆕 Vídeos do YouTube em 1080p (antes, 360p).
 - ✨ Tela cheia sem faixa sobre os títulos.
@@ -268,6 +268,7 @@ de seção pelo menu Ir com um vídeo aberto e depois tocar um podcast.
 - 🆕 Relato de problemas guiado: o que aconteceu, em que tela (incluindo Ofertas) e com que frequência, com um diagnóstico anexado e sem dados sensíveis.
 - 🆕 "Classificar na App Store" em Ajustes > Sobre.
 - 🆕 Atalhos para as redes sociais do MacMagazine em Ajustes > Sobre.
+- ✨ Texto sobre o projeto de código aberto centralizado em Ajustes > Sobre.
 
 **Atenção:** "Redefinir ajustes do app" apaga os favoritos de verdade, e isso pode chegar aos outros
 aparelhos pelo iCloud.

@@ -21,15 +21,38 @@ enum SettingsWindow {
         resize(windowScene, to: height > 0 ? height : initialHeight)
     }
 
-    static func fit(_ windowScene: UIWindowScene, to height: CGFloat) {
-        UserDefaults.standard.set(Double(height), forKey: heightKey)
-        resize(windowScene, to: height)
+    /// Follows the height of each screen. Only the one of the first screen is kept for the next time.
+    static func fit(_ window: UIWindow, to height: CGFloat, opensWindow: Bool, state: MacWindowState) {
+        guard let windowScene = window.windowScene else { return }
+        if opensWindow { UserDefaults.standard.set(Double(height), forKey: heightKey) }
+
+        let size = size(fitting: height, in: windowScene)
+        guard let restrictions = windowScene.sizeRestrictions, abs(restrictions.maximumSize.height - size.height) >= roundingMargin else {
+            return
+        }
+        let currentHeight = window.bounds.height
+        let isAnimated = state.animateHeight(to: size.height, in: window) {
+            restrict(windowScene, to: size)
+        }
+        guard isAnimated else {
+            restrict(windowScene, to: size)
+            return
+        }
+        restrictions.minimumSize.height = min(currentHeight, size.height)
+        restrictions.maximumSize.height = max(currentHeight, size.height)
+    }
+
+    private static func resize(_ windowScene: UIWindowScene, to height: CGFloat) {
+        restrict(windowScene, to: size(fitting: height, in: windowScene))
     }
 
     /// The content scrolls when a small screen does not leave room for all of it.
-    private static func resize(_ windowScene: UIWindowScene, to height: CGFloat) {
+    private static func size(fitting height: CGFloat, in windowScene: UIWindowScene) -> CGSize {
         let availableHeight = windowScene.screen.bounds.height * 0.85 / macScale
-        let size = CGSize(width: width, height: min(height + roundingMargin, availableHeight))
+        return CGSize(width: width, height: min(height + roundingMargin, availableHeight))
+    }
+
+    private static func restrict(_ windowScene: UIWindowScene, to size: CGSize) {
         windowScene.sizeRestrictions?.minimumSize = size
         windowScene.sizeRestrictions?.maximumSize = size
     }

@@ -94,6 +94,28 @@ struct SubscriptionViewModelTests {
         #expect(storage.settings?.modifiedAt == modifiedAt)
     }
 
+    // MARK: - isLoadingProducts
+
+    @Test("Should be loading until the products arrive or fail", arguments: [true, false])
+    func loadingProducts(isAvailable: Bool) async {
+        if !isAvailable { service.catalog = .failure(.init()) }
+        #expect(sut.isLoadingProducts)
+
+        await sut.loadProducts()
+
+        #expect(!sut.isLoadingProducts)
+    }
+
+    @Test("Should not be loading when there is nothing to buy")
+    func nothingToLoad() {
+        service.canPurchase = false
+        #expect(!sut.isLoadingProducts)
+
+        service.canPurchase = true
+        sut.isPatrao = true
+        #expect(!sut.isLoadingProducts)
+    }
+
     // MARK: - refreshEntitlements()
 
     @Test("Should save the expiry date of the App Store without loading the products")
