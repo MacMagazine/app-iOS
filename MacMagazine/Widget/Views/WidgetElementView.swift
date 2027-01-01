@@ -97,10 +97,9 @@ private extension WidgetElementView {
     var smallWidget: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Image(renderingMode == .accented ? "logo_white" : "logo_color")
-                    .resizable()
+                Image(renderingMode == .accented ? "macmagazine_icon_clear" : "macmagazine_icon")
                     .widgetAccentedRenderingMode(.fullColor)
-                    .scaledToFit()
+                    .widgetLogoMargins()
                 Spacer()
             }
             .frame(height: 20)
