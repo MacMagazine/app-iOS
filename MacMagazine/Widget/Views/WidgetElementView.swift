@@ -46,7 +46,9 @@ private extension WidgetElementView {
                 Spacer(minLength: 0)
             }
             VStack(spacing: 0) {
-                Text(post.title).widgetURL(post.url)
+                Text(post.title)
+                    .font(.contentTitle(.headline))
+                    .widgetURL(post.url)
                 Spacer(minLength: 0)
             }
         }
@@ -67,7 +69,7 @@ private extension WidgetElementView {
             }
             HStack {
                 Text(post.title)
-                    .font(.callout)
+                    .font(.contentTitle(.callout))
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
                 Spacer(minLength: 0)
@@ -107,8 +109,7 @@ private extension WidgetElementView {
             Spacer()
 
             Text(post.title)
-                .font(.headline)
-                .fontWeight(.bold)
+                .font(.contentTitle(.headline))
                 .foregroundStyle(.primary)
                 .lineLimit(3)
 

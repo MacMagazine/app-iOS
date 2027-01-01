@@ -162,7 +162,6 @@ private extension GlassCardView {
     var titleRow: some View {
         Text(data.title)
             .font(density.titleFont(isHeader: data.type.style == .header).contentScaled)
-            .fontWeight(.bold)
             .multilineTextAlignment(.leading)
             .lineLimit(data.titleLines > 0 ? titleLineLimit : nil)
             .foregroundStyle(.white)

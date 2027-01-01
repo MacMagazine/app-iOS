@@ -63,5 +63,9 @@
 		<key>UIImageName</key>
 		<string>logo</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>MacMagazineLibrary_MacMagazineLibrary.bundle/MMTitulos-SemiBold.ttf</string>
+	</array>
 </dict>
 </plist>

@@ -1,3 +1,4 @@
+import MacMagazineLibrary
 import SwiftUI
 
 struct Ticker: View {
@@ -13,7 +14,7 @@ struct Ticker: View {
     var body: some View {
         // Takes the height of one line at the current text size, so that large letters are never cut.
         Text(verbatim: " ")
-            .font(.body)
+            .font(.contentTitle(.body))
             .frame(maxWidth: .infinity)
             .overlay { scrollingText }
     }
@@ -24,7 +25,7 @@ private extension Ticker {
         TimelineView(.animation) { timeline in
             GeometryReader { geometry in
                 Text(text)
-                    .font(.body)
+                    .font(.contentTitle(.body))
                     .lineLimit(1)
                     .fixedSize()
                     .onGeometryChange(for: CGFloat.self, of: \.size.width) { update(width: $0) }

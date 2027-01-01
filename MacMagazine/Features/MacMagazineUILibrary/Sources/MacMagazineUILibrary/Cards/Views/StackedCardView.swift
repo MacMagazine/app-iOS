@@ -78,8 +78,7 @@ private extension StackedCardView {
                 Text(data.pubDate.toTimeAgoDisplay(showTime: false))
                     .font(.caption)
                 Text(data.title)
-                    .font(.headline)
-                    .fontWeight(.bold)
+                    .font(.contentTitle(.headline))
                     .multilineTextAlignment(.leading)
                     .lineLimit(3, reservesSpace: true)
             }

@@ -47,6 +47,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 - ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
 - ✨ Data e autor mais próximos dos seus ícones em Notícias e Ofertas, como já era nos vídeos.
 - ✨ Títulos de destaques, vídeos e podcasts com o mesmo tamanho e em negrito, também na Busca. Só o carrossel do topo de Notícias tem letra maior.
+- 🆕 Títulos de posts, ofertas, vídeos e podcasts com a fonte dos títulos do site, também no player de podcast, nos widgets e no Apple Watch. O resto do app continua com a fonte do sistema.
 - ✨ Ícones novos para Mídias, Podcast (microfone), Reviews e Rumores.
 - ✨ O ícone de compartilhar agora parece centralizado dentro do círculo.
 - ✨ Sobre imagens quase pretas, o botão de três pontinhos fica com vidro escuro e pontinhos brancos, para não sumir.

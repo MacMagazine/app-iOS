@@ -98,7 +98,7 @@ private extension WatchWidgetEntryView {
             }
 
             Text(entry.post.title)
-                .font(.callout)
+                .font(.contentTitle(.callout))
                 .lineLimit(2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
