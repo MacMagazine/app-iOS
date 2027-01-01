@@ -68,7 +68,10 @@ aberta e fechada, e compartilhar nos Stories e voltar ao app.
 - 🐞 Posts que deixam de ser destaque no site voltam ao card normal (#322).
 - 🐞 Imagens de posts novos não ficam mais presas na rodinha: o app tenta de novo sozinho e ao ser reaberto.
 - 🐞 Tocar de novo na aba Notícias também leva o carrossel de destaques ao primeiro card.
+- 🐞 Os posts antigos continuam carregando no fim da lista mesmo quando uma das categorias já não tem mais posts.
+- 🐞 A prévia que aparece ao segurar um card não mostra mais o post anterior enquanto o novo carrega.
 - 🆕 O MM Live aparece como um destaque no topo de Notícias ("Acompanhe o evento da Apple!", com a marca "AO VIVO"), e não mais como uma aba.
+- 🐞 O MM Live aparece já na primeira abertura, mesmo depois de mais de um dia sem usar o app.
 - ✨ Posts de ofertas saíram da lista, dos filtros e dos destaques de Notícias e ganharam uma aba própria.
 
 **Para testar:** abrir o app depois de horas fechado, com posts novos, e ver se todas as imagens
@@ -139,6 +142,7 @@ vídeo, fechar e abrir o mesmo de novo; trocar de filtro e apagar o texto, que v
 - 🐞 O erro de rede não pisca mais na primeira vez que a lista carrega.
 - 🐞 Miniaturas trocadas no YouTube são atualizadas no app.
 - 🐞 Vídeos apagados ou tornados privados no YouTube saem do app, inclusive dos favoritos.
+- ✨ Um vídeo em tela cheia dá lugar ao post aberto por um link, widget ou notificação, e às seções escolhidas no menu do iPad e do Mac. Na janela flutuante, ele continua tocando.
 - ✨ Visualizações, curtidas e duração mais bem agrupadas no card.
 
 **Problemas conhecidos:** desligar a legenda no meio do vídeo pode deixar a última frase na tela.
@@ -245,6 +249,9 @@ de seção pelo menu Ir com um vídeo aberto e depois tocar um podcast.
   - **Redefinir ajustes do app** pede confirmação, apaga favoritos, personalizações e buscas recentes e volta às telas de boas-vindas. A assinatura é mantida.
 - ✨ As listas recarregam sozinhas depois da limpeza.
 - ✨ Listas vazias ou com erro têm um visual melhor e o botão "Tentar novamente".
+- 🐞 A data de vencimento da assinatura é a informada pela App Store, e reembolsos são reconhecidos mesmo com o app aberto.
+- 🐞 A assinatura não se perde mais quando os ajustes de outro aparelho chegam pelo iCloud.
+- ✨ "Recuperar compra" e compras que esperam aprovação agora mostram o resultado, e os preços são sempre os da App Store.
 - ✨ Cache de imagens limitado a 200 MB, e o das páginas é limpo toda semana.
 - 🐞 O registro interno do app não cresce mais sem limite (chegou a 11 MB num iPhone).
 - 🆕 Relato de problemas guiado: o que aconteceu, em que tela (incluindo Ofertas) e com que frequência, com um diagnóstico anexado e sem dados sensíveis.
