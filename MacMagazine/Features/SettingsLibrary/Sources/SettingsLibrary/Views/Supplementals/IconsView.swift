@@ -48,9 +48,7 @@ private extension IconsView {
 
     @ViewBuilder
     var optionsView: some View {
-        HStack(alignment: .top, spacing: 30) {
-            Spacer()
-
+        HStack(alignment: .top, spacing: 16) {
             ForEach(IconType.allCases, id: \.self) { type in
                 Button(action: {
                     guard viewModel.icon != type else { return }
@@ -64,11 +62,13 @@ private extension IconsView {
                         Image(type.rawValue, bundle: .module)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 80, height: 80)
-                            .cornerRadius(16)
+                            .frame(maxWidth: 80)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                    .stroke(theme.button.primary.color ?? .blue, lineWidth: viewModel.icon == type ? 2 : 0)
+                                    .stroke(
+                                        viewModel.icon == type ? (theme.button.primary.color ?? .blue) : .secondary.opacity(0.3),
+                                        lineWidth: viewModel.icon == type ? 2 : 0.5
+                                    )
                             )
                             .shadow(color: viewModel.icon == type ? (theme.button.primary.color?.opacity(0.3) ?? .blue.opacity(0.3)) : .clear, radius: 8, x: 0, y: 4)
 
@@ -79,15 +79,14 @@ private extension IconsView {
                         }
                     }
                 })
-                .opacity(viewModel.icon == type ? 1 : 0.7)
+                .buttonStyle(.plain)
                 .scaleEffect(viewModel.icon == type ? 1.05 : 1)
                 .animation(.spring(response: 0.3, dampingFraction: 0.7), value: viewModel.icon)
                 .accessibilityLabel(type.accessibilityText)
                 .accessibilityAddTraits(viewModel.icon == type ? .isSelected : [])
             }
-
-            Spacer()
         }
+        .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
     }
 }

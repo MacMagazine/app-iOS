@@ -27,10 +27,10 @@ extension Database {
     @MainActor
     func update(appIcon: IconType) {
         if let item = settings {
-            item.icon = appIcon
+            item.icon = appIcon.synced
             item.modifiedAt = Date()
         } else {
-            context.insert(SettingsDB(icon: appIcon))
+            context.insert(SettingsDB(icon: appIcon.synced))
         }
         try? context.save()
     }

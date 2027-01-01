@@ -43,6 +43,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
 - 🆕 Opção "Apenas ícones" em Ajustes > Aparência: esconde as legendas das abas e faz a barra encolher um pouco enquanto a tela rola para baixo. Vem desligada.
+- 🆕 Duas opções escuras de ícone em Ajustes > Aparência: a pasta azul e a pasta branca, ambas com fundo preto, para quem quer só o MacMagazine escuro na Tela de Início.
 - 🆕 "Tamanho do texto" em Ajustes > Aparência: o app segue o tamanho definido no sistema, como sempre, ou usa um tamanho próprio, menor ou maior, também nos posts. No Mac, continua valendo o zoom do menu Visualizar.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.
 - ✨ As pílulas do filtro de Notícias ficam mais perto do botão que as abre.
@@ -197,6 +198,7 @@ segunda notificação com outro post já aberto.
 - 🆕 Tamanho extragrande, com cinco posts (exige o iOS 27).
 - 🆕 Opções ao editar o widget: mostrar ou esconder a imagem e colocá-la à esquerda. Sem imagens, cabem mais posts nos tamanhos grande e extragrande.
 - ✨ Logo do MacMagazine redesenhado a partir dos arquivos originais, com contorno liso e a sombra de volta, nos modos claro e escuro. Vale também para o Apple Watch, as boas-vindas e a escolha do ícone em Ajustes.
+- ✨ Ícone do app retocado: sombra suave como no logo original, fundo preto neutro no modo escuro e letras mais legíveis no modo tingido.
 - ✨ Datas fixas ("Hoje, 13:30"), que não ficam desatualizadas entre uma atualização e outra.
 
 **Para testar:** todos os tamanhos, com e sem imagem.
