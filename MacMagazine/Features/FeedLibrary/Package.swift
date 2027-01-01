@@ -10,14 +10,12 @@ let package = Package(
         .library(name: "FeedLibrary", targets: ["FeedLibrary"])
     ],
 	dependencies: [
-        .package(name: "MacMagazineLibrary", path: "../MacMagazineLibrary"),
-        .package(url: "https://github.com/cassio-rossi/Libraries.git", branch: "main")
+        .package(name: "MacMagazineLibrary", path: "../MacMagazineLibrary")
 	],
     targets: [
         .target(name: "FeedLibrary",
 				dependencies: [
-                    "MacMagazineLibrary",
-                    .product(name: "Storage", package: "Libraries")
+                    "MacMagazineLibrary"
                 ]),
         .testTarget(name: "FeedLibraryTests",
                     dependencies: ["FeedLibrary"],

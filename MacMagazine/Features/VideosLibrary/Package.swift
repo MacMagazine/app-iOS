@@ -12,13 +12,11 @@ let package = Package(
 	dependencies: [
         .package(name: "MacMagazineLibrary", path: "../MacMagazineLibrary"),
 		.package(name: "MacMagazineUILibrary", path: "../MacMagazineUILibrary"),
-        .package(url: "https://github.com/cassio-rossi/Libraries.git", branch: "main"),
         .package(url: "https://github.com/onevcat/Kingfisher.git", from: "8.0.0")
 	],
     targets: [
 		.target(name: "VideosLibrary",
 				dependencies: ["MacMagazineLibrary", "MacMagazineUILibrary",
-                               .product(name: "Storage", package: "Libraries"),
                                .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary"),
                                .product(name: "Kingfisher", package: "Kingfisher")]),
         .testTarget(name: "VideosLibraryTests",

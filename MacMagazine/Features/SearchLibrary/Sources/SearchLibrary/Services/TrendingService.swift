@@ -1,5 +1,5 @@
 import FeedLibrary
-import StorageLibrary
+import MacMagazineLibrary
 
 protocol TrendingServiceProtocol {
     @MainActor func trending() async throws -> [TrendingPost]

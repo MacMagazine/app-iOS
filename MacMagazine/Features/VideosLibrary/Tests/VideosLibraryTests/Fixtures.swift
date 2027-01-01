@@ -1,5 +1,5 @@
 import Foundation
-import StorageLibrary
+import MacMagazineLibrary
 import SwiftData
 @testable import VideosLibrary
 
@@ -24,5 +24,5 @@ func makeVideo(
 
 @MainActor
 func makeContext() -> ModelContext {
-    Database(models: [VideoDB.self], inMemory: true).context
+    ModelContext(Database(models: [VideoDB.self], inMemory: true).sharedModelContainer)
 }

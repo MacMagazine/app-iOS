@@ -17,6 +17,11 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 - `ModelFavoritable` — delete non-favorites cleanup
 - `ModelDuplicable` — iCloud deduplication on sync
 
+`Database` (MacMagazineLibrary) opens the store and has one context, the one of the screens. Never change the App Group
+(`group.com.brit.macmagazine.data`), the file name (`default.store`) or the name of a model: the app would open an empty
+store and people would lose their favorites. New properties need a default value. `imports()` tells when records arrive
+from iCloud. Before changing a model, install the App Store version in a simulator, mark favorites, and update over it.
+
 ## Data sources
 
 - **HTTP** — `HTTPClient` and `Endpoint` (MacMagazineLibrary). Tests pass their own `HTTPClient { url in … }`
@@ -24,7 +29,7 @@ All models use the `DB` suffix. Schema registered in `MainViewModel.init()`.
 - **Video catalog** — Every video of the channel, in one JSON file published by the website
   (`/feed/?mm-videos=1`). `VideoCatalog` keeps it in memory and on disk; it is never stored in SwiftData
 - **SwiftData** — Local persistence with iCloud sync
-- **Storage** — Key-value persistent storage (external Libraries package)
+- **UserDefaults** — Small values: push preference and token (shared with the notification extension), MM Live event
 
 ## Search system (SearchLibrary)
 
@@ -123,12 +128,6 @@ that never had a subscription leaves it alone, because it can come from another 
 - macOS and visionOS via `#if os()` where needed. Primary targets: iOS and watchOS.
 
 ## External dependencies
-
-### Private Libraries package (`https://github.com/cassio-rossi/Libraries.git`)
-
-| Product | Purpose |
-|---------|---------|
-| `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
 
 ### Firebase (`https://github.com/firebase/firebase-ios-sdk`)
 

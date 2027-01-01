@@ -1,7 +1,7 @@
 import FeedLibrary
 import Foundation
+import MacMagazineLibrary
 @testable import PodcastLibrary
-import StorageLibrary
 import SwiftData
 import Testing
 

@@ -1,6 +1,6 @@
 import FeedLibrary
 import Foundation
-import StorageLibrary
+import MacMagazineLibrary
 
 protocol RemoteSearchServiceProtocol {
     @MainActor func search(term: String, scope: FeedSearchScope, page: Int) async throws -> [SearchResult]

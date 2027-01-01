@@ -1,6 +1,5 @@
 import Foundation
 import MacMagazineLibrary
-import StorageLibrary
 import SwiftData
 
 // MARK: - User options -
@@ -9,12 +8,9 @@ extension Database {
     @MainActor
     var settings: SettingsDB? {
         let settings = fetch(SettingsDB.self)
-        if settings.count > 1 {
-            for index in 1..<settings.count {
-                context.delete(settings[index])
-            }
-        }
-        return settings.first
+        guard settings.count > 1 else { return settings.first }
+        SettingsDB.deduplicate(using: context)
+        return fetch(SettingsDB.self).first
     }
 
     @MainActor
@@ -108,12 +104,9 @@ extension Database {
     @MainActor
     var customization: CustomizationDB? {
         let customization = fetch(CustomizationDB.self)
-        if customization.count > 1 {
-            for index in 1..<customization.count {
-                context.delete(customization[index])
-            }
-        }
-        return customization.first
+        guard customization.count > 1 else { return customization.first }
+        CustomizationDB.deduplicate(using: context)
+        return fetch(CustomizationDB.self).first
     }
 
     @MainActor

@@ -1,8 +1,8 @@
 import AVFoundation
 import FeedLibrary
 import Foundation
+import MacMagazineLibrary
 @testable import PodcastLibrary
-import StorageLibrary
 import SwiftData
 import Testing
 import UIKit
@@ -464,9 +464,12 @@ struct PodcastPlayerManagerProgressTests {
     @Test("Should save when the app is closed")
     func termination() {
         let podcast = episode("1")
-        play(podcast, until: 25)
+        let notificationCenter = NotificationCenter()
+        let manager = PodcastPlayerManager(notificationCenter: notificationCenter)
+        manager.loadPodcast(podcast, using: storage.context)
+        manager.seek(to: 25)
 
-        NotificationCenter.default.post(name: UIApplication.willTerminateNotification, object: nil)
+        notificationCenter.post(name: UIApplication.willTerminateNotification, object: nil)
 
         #expect(podcast.current == 25)
     }

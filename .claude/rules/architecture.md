@@ -21,9 +21,9 @@ MacMagazine (main app)
 
 ## Dependency rules (enforced by review + the architecture-guardian agent)
 
-- Dependencies flow downward only: App → Feature libraries → MacMagazineUILibrary/FeedLibrary → MacMagazineLibrary → external Libraries package.
+- Dependencies flow downward only: App → Feature libraries → MacMagazineUILibrary/FeedLibrary → MacMagazineLibrary.
 - **Feature libraries never import each other.** Documented exception: `SearchLibrary → PodcastLibrary` (for podcast card views).
-- `MacMagazineLibrary` has zero dependencies. `MacMagazineUILibrary` depends on MacMagazineLibrary only. `FeedLibrary` depends on MacMagazineLibrary, Storage.
+- `MacMagazineLibrary` has zero dependencies. `MacMagazineUILibrary` depends on MacMagazineLibrary only. `FeedLibrary` depends on MacMagazineLibrary only.
 - If a type is needed in two features, it belongs in `MacMagazineLibrary` (domain) or `MacMagazineUILibrary` (UI) — never copied.
 
 ## Build targets
@@ -97,7 +97,7 @@ Notifications, site links, widgets, Handoff from the Watch and the icon shortcut
 - **D** — depend on abstractions; ViewModels take protocol dependencies, injected via `@Environment` or `init`.
 - **DRY** — search before creating. Shared logic goes to `MacMagazineLibrary`; shared UI goes to `MacMagazineUILibrary`. But don't over-abstract: the third occurrence is the signal to extract, not the first.
 - **Value types first** — prefer `struct`/`enum`; `class`/`actor` only for reference semantics or isolation.
-- Patterns in use: MVVM (Views + ViewModels), Coordinator (onboarding), Repository (`FeedService`/Storage), Observer (`@Observable`).
+- Patterns in use: MVVM (Views + ViewModels), Coordinator (onboarding), Repository (`FeedService`/`Database`), Observer (`@Observable`).
 
 ## When the pattern doesn't fit
 
