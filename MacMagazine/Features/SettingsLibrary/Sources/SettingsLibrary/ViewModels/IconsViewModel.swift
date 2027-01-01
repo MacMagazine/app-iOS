@@ -1,4 +1,4 @@
-import StorageLibrary
+import MacMagazineLibrary
 import UIKit
 
 @Observable

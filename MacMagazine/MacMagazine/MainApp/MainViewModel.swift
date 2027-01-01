@@ -5,7 +5,6 @@ import NewsLibrary
 import OnboardingLibrary
 import SearchLibrary
 import SettingsLibrary
-import StorageLibrary
 import SwiftData
 import SwiftUI
 import VideosLibrary
@@ -73,7 +72,6 @@ class MainViewModel {
         self.storage = Database(
             models: models,
             appGroupID: inMemory ? nil : "group.com.brit.macmagazine.data",
-            cloudKitDatabase: .automatic,
             inMemory: inMemory
         )
 
@@ -88,8 +86,7 @@ class MainViewModel {
         self.social = settingsViewModel.social.first ?? .videos
         self.news = settingsViewModel.filter ?? settingsViewModel.news.first ?? .all
 
-        // Observe storage status changes
-        observeStorageStatus()
+        observeImports()
         favoritesSync.start()
     }
 }
@@ -145,26 +142,19 @@ extension MainViewModel {
 }
 
 extension MainViewModel {
-    private func observeStorageStatus() {
-        func track() {
-            withObservationTracking {
-                _ = storage.status
-            } onChange: {
-                Task { @MainActor in
-                    switch self.storage.status {
-                    case let .done(type):
-                        if type == .imported {
-                            self.deduplicate()
-                            self.favoritesSync.sendIfNeeded()
-                            await self.settingsViewModel.syncNotificationPreference()
-                        }
-                    default: break
-                    }
-                    track()
-                }
+    private func observeImports() {
+        let imports = storage.imports()
+        Task { [weak self] in
+            for await _ in imports {
+                await self?.didImport()
             }
         }
-        track()
+    }
+
+    private func didImport() async {
+        deduplicate()
+        favoritesSync.sendIfNeeded()
+        await settingsViewModel.syncNotificationPreference()
     }
 
     func deduplicate() {

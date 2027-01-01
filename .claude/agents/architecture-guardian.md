@@ -11,7 +11,7 @@ You guard the MacMagazine architecture. Your only job: confirm structural rules 
 ## Checks (report PASS/FAIL with evidence for each)
 
 1. **Dependency direction** — App → Feature libraries → MacMagazineUILibrary/FeedLibrary →
-   MacMagazineLibrary → external Libraries. Inspect each `MacMagazine/Features/*/Package.swift`
+   MacMagazineLibrary. Inspect each `MacMagazine/Features/*/Package.swift`
    and `import` statements. FAIL on any upward or circular dependency.
 2. **No cross-feature imports** — grep `MacMagazine/Features/*/Sources` for one feature library
    importing another (`import NewsLibrary`, `import SettingsLibrary`, …). The single allowed

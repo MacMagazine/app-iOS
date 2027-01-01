@@ -2,7 +2,6 @@ import FeedLibrary
 import Foundation
 import MacMagazineLibrary
 @testable import PodcastLibrary
-import StorageLibrary
 import Testing
 
 @Suite("PodcastViewModel Tests")
@@ -288,7 +287,7 @@ struct PodcastViewModelTests {
 
         // Then
         if case .done = sut.status {
-            #expect(storage.count(PodcastDB.self) == 0)
+            #expect(storage.fetch(PodcastDB.self).isEmpty)
         } else {
             Issue.record("Expected done")
         }

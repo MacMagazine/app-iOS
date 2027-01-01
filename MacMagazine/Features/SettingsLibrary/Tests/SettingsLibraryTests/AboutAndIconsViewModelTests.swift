@@ -1,6 +1,6 @@
 import Foundation
+import MacMagazineLibrary
 @testable import SettingsLibrary
-import StorageLibrary
 import Testing
 
 @Suite("AboutViewModel.ButtonAction Tests")

@@ -1,5 +1,5 @@
 import FeedLibrary
-import StorageLibrary
+import MacMagazineLibrary
 import SwiftData
 import SwiftUI
 import WatchKit

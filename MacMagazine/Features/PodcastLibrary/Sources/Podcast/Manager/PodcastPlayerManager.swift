@@ -42,7 +42,15 @@ public class PodcastPlayerManager {
     private var isAudioSessionSetup = false
     private var isRemoteControlsSetup = false
 
-    public init() {}
+    private let notificationCenter: NotificationCenter
+
+    public convenience init() {
+        self.init(notificationCenter: .default)
+    }
+
+    init(notificationCenter: NotificationCenter) {
+        self.notificationCenter = notificationCenter
+    }
 
     public func observeSessionState(_ sessionState: SessionState) {
         Task { @MainActor [weak self] in
@@ -285,7 +293,7 @@ private extension PodcastPlayerManager {
         guard !isTerminationObserved else { return }
         isTerminationObserved = true
 
-        NotificationCenter.default.addObserver(
+        notificationCenter.addObserver(
             forName: UIApplication.willTerminateNotification,
             object: nil,
             queue: nil

@@ -15,15 +15,13 @@ let package = Package(
         .package(name: "MacMagazineUILibrary", path: "../MacMagazineUILibrary"),
         .package(name: "NewsLibrary", path: "../NewsLibrary"),
         .package(name: "PodcastLibrary", path: "../PodcastLibrary"),
-        .package(name: "VideosLibrary", path: "../VideosLibrary"),
-        .package(url: "https://github.com/cassio-rossi/Libraries.git", branch: "main")
+        .package(name: "VideosLibrary", path: "../VideosLibrary")
     ],
     targets: [
         .target(name: "SearchLibrary",
                 dependencies: ["FeedLibrary", "MacMagazineLibrary", "MacMagazineUILibrary",
                                "PodcastLibrary", "NewsLibrary", "VideosLibrary",
-                               .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary"),
-                               .product(name: "Storage", package: "Libraries")]),
+                               .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary")]),
         .testTarget(name: "SearchLibraryTests",
                     dependencies: ["SearchLibrary"])
     ]

@@ -56,9 +56,9 @@ Utility scripts in `Support/Scripts/`: `generate-firebase-config.sh`, `clean-bui
 ```
 MacMagazine (app) ─▶ Feature libraries ─▶ MacMagazineUILibrary ─▶ MacMagazineLibrary (0 deps)
                      NewsLibrary  PodcastLibrary  VideosLibrary   └▶ FeedLibrary (iOS+watch)
-                     SearchLibrary  MMLiveLibrary                      └▶ Storage
+                     SearchLibrary  MMLiveLibrary
                      OnboardingLibrary  SettingsLibrary
-External: Firebase · Storage · Kingfisher
+External: Firebase · Kingfisher
 ```
 
 - **Feature libraries never import each other.** Only exception: SearchLibrary → PodcastLibrary.

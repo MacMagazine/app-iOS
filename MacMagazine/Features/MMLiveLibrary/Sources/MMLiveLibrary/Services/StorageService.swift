@@ -1,19 +1,14 @@
 import Foundation
-import StorageLibrary
-import SwiftData
 
-extension Storage {
-    @MainActor
+extension UserDefaults {
+    private static let mmLiveKey = "mmLive"
+
     func save(event: MMLive) {
-        if let encoded = try? JSONEncoder().encode(event) {
-            self.save(object: encoded, key: "mmLive")
-        }
+        guard let data = try? JSONEncoder().encode(event) else { return }
+        set(data, forKey: Self.mmLiveKey)
     }
 
-    @MainActor
-    func get() -> MMLive? {
-        guard let data = self.get(key: "mmLive") as? Data,
-              let event = try? JSONDecoder().decode(MMLive.self, from: data) else { return nil }
-        return event
+    func savedEvent() -> MMLive? {
+        data(forKey: Self.mmLiveKey).flatMap { try? JSONDecoder().decode(MMLive.self, from: $0) }
     }
 }

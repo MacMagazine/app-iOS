@@ -28,7 +28,7 @@ struct FeatureTests {
 
 - One `@Suite` per type under test; descriptive `@Test("…")` names; `#expect` for assertions.
 - `@MainActor` on suites that touch `@MainActor` types (ViewModels, player manager).
-- **Database isolation:** use `Database(models:inMemory: true)` from the Storage package — never the shared container.
+- **Database isolation:** use `Database(models:inMemory: true)` and keep it alive while its context is used — never the shared container.
 - Tests are deterministic: no network, no real time/sleeps, fixture data.
 - Use `arguments:` for parameterised cases.
 - **Every bug fix starts with a failing reproduction test**, then the fix. Never adjust an assertion just to make it green.

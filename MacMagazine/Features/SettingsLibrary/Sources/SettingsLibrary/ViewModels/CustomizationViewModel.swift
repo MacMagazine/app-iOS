@@ -1,6 +1,5 @@
 import Foundation
 import MacMagazineLibrary
-import StorageLibrary
 
 @Observable
 final class CustomizationViewModel {

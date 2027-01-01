@@ -1,6 +1,6 @@
 @testable import FeedLibrary
 import Foundation
-import StorageLibrary
+import MacMagazineLibrary
 import SwiftData
 import Testing
 

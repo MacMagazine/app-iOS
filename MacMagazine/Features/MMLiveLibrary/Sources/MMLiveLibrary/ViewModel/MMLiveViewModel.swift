@@ -1,12 +1,10 @@
 import Foundation
 import MacMagazineLibrary
-import StorageLibrary
 
 @MainActor
 public class MMLiveViewModel {
-    let storage: Storage
+    private let defaults: UserDefaults
     private let client: HTTPClient
-    let hours24: TimeInterval = 86400 // 24 hours
 
     private var injectedPushNotification: PushNotificationProtocol?
 
@@ -16,21 +14,20 @@ public class MMLiveViewModel {
 
     public init(
         client: HTTPClient = .live,
-        storage: Storage? = nil,
+        defaults: UserDefaults? = nil
     ) {
-        self.storage = storage ?? DefaultStorage("MMLive", clean: false)
+        self.defaults = defaults ?? UserDefaults(suiteName: "MMLive") ?? .standard
         self.client = client
     }
 
+    /// The saved event is only for when the site doesn't answer.
     public func isLive() async -> Bool {
-        guard let event = storage.get(),
-              let lastChecked = event.lastChecked,
-              Date() > lastChecked.addingTimeInterval(hours24) else {
-            guard let event = try? await fetch() else { return false }
+        if let event = try? await fetch() {
             pushNotification.setLocalNotification(for: event)
+            defaults.save(event: event)
             return isLive(event: event)
         }
-        return isLive(event: event)
+        return defaults.savedEvent().map(isLive(event:)) ?? false
     }
 
     func set(pushNotification: PushNotificationProtocol) {
@@ -40,10 +37,8 @@ public class MMLiveViewModel {
 
 private extension MMLiveViewModel {
     func isLive(event: MMLive) -> Bool {
-        var event = event
-        event.lastChecked = Date()
-        storage.save(event: event)
-        return Date() > event.inicio && Date() < event.fim
+        let now = Date()
+        return now > event.inicio && now < event.fim
     }
 }
 

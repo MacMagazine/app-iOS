@@ -1,7 +1,7 @@
 import Foundation
 import MacMagazineAnalytics
+import MacMagazineLibrary
 @testable import SettingsLibrary
-import StorageLibrary
 import Testing
 
 @MainActor

@@ -1,7 +1,6 @@
 @testable import FeedLibrary
 import Foundation
 import MacMagazineLibrary
-import StorageLibrary
 import Testing
 
 @Suite("FeedService Tests")

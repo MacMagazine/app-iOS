@@ -1,5 +1,4 @@
 import Foundation
-import StorageLibrary
 import UserNotifications
 
 public enum PushNotificationStore {
@@ -9,8 +8,8 @@ public enum PushNotificationStore {
     private static let preferenceKey = "notification_preference"
     private static let validationKey = "notification_validation"
 
-    private static var storage: Storage {
-        DefaultStorage(suiteName, clean: false)
+    private static var defaults: UserDefaults {
+        UserDefaults(suiteName: suiteName) ?? .standard
     }
 }
 
@@ -18,13 +17,13 @@ public enum PushNotificationStore {
 
 extension PushNotificationStore {
     public static func incrementBadgeCount() -> NSNumber {
-        let nextCount = ((storage.get(key: badgeCountKey) as? Int) ?? 0) + 1
-        storage.save(object: nextCount, key: badgeCountKey)
+        let nextCount = ((defaults.object(forKey: badgeCountKey) as? Int) ?? 0) + 1
+        defaults.set(nextCount, forKey: badgeCountKey)
         return NSNumber(value: nextCount)
     }
 
     public static func resetBadge() {
-        storage.save(object: 0, key: badgeCountKey)
+        defaults.set(0, forKey: badgeCountKey)
 #if os(iOS) || os(visionOS)
         UNUserNotificationCenter.current().setBadgeCount(0)
 #endif
@@ -35,24 +34,24 @@ extension PushNotificationStore {
 
 extension PushNotificationStore {
     public static var preference: PushPreference {
-        guard let status = storage.get(key: preferenceKey) as? String else {
+        guard let status = defaults.object(forKey: preferenceKey) as? String else {
             return .all
         }
         return PushPreference(rawValue: status) ?? .all
     }
 
     public static func set(preference: PushPreference) {
-        storage.save(object: preference.rawValue, key: preferenceKey)
+        defaults.set(preference.rawValue, forKey: preferenceKey)
     }
 
     static var lastSyncedSubscription: PushNotificationSubscriptionInput? {
-        guard let data = storage.get(key: validationKey) as? Data else { return nil }
+        guard let data = defaults.object(forKey: validationKey) as? Data else { return nil }
         return try? JSONDecoder().decode(PushNotificationSubscriptionInput.self, from: data)
     }
 
     static func set(lastSyncedSubscription: PushNotificationSubscriptionInput) {
         guard let data = try? JSONEncoder().encode(lastSyncedSubscription) else { return }
-        storage.save(object: data, key: validationKey)
+        defaults.set(data, forKey: validationKey)
     }
 }
 
@@ -60,10 +59,10 @@ extension PushNotificationStore {
 
 extension PushNotificationStore {
     public static var token: Data? {
-        storage.get(key: tokenKey) as? Data
+        defaults.object(forKey: tokenKey) as? Data
     }
 
     public static func set(token: Data) {
-        storage.save(object: token, key: tokenKey)
+        defaults.set(token, forKey: tokenKey)
     }
 }

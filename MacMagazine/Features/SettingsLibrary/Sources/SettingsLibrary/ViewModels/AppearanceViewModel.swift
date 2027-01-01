@@ -1,5 +1,5 @@
 import Foundation
-import StorageLibrary
+import MacMagazineLibrary
 
 @Observable
 final class AppearanceViewModel {

@@ -1,6 +1,6 @@
 import Foundation
+import MacMagazineLibrary
 @testable import SettingsLibrary
-import StorageLibrary
 import Testing
 
 @Suite("Database Extensions Tests")
@@ -57,6 +57,37 @@ struct DatabaseExtensionsTests {
         // Then
         #expect(settings != nil, "Should return a settings object")
         #expect(database.fetch(SettingsDB.self).count == 1, "Should delete duplicates, leaving only one")
+    }
+
+    @Test("Should keep the subscription and the latest choices when iCloud brings another record", arguments: [true, false])
+    func settingsMergeDuplicates(isSubscriptionOnLatest: Bool) {
+        let database = Database(models: [SettingsDB.self], inMemory: true)
+        let subscription = Subscription(isPatrao: false, expirationDate: .now.addingTimeInterval(86_400))
+        database.context.insert(SettingsDB(
+            mode: .light,
+            subscription: isSubscriptionOnLatest ? nil : subscription,
+            modifiedAt: .now.addingTimeInterval(-3_600)
+        ))
+        database.context.insert(SettingsDB(mode: .dark, subscription: isSubscriptionOnLatest ? subscription : nil))
+
+        let settings = database.settings
+
+        #expect(settings?.mode == .dark)
+        #expect(settings?.subscription.isValidSubscription == true)
+        #expect(database.fetch(SettingsDB.self).count == 1)
+    }
+
+    @Test("Should keep the latest customization when iCloud brings another record")
+    func customizationKeepsLatest() {
+        let database = Database(models: [CustomizationDB.self], inMemory: true)
+        let latest = CustomizationDB(lines: 5)
+        let older = CustomizationDB(lines: 2)
+        older.modifiedAt = .now.addingTimeInterval(-3_600)
+        database.context.insert(older)
+        database.context.insert(latest)
+
+        #expect(database.customization?.lines == 5)
+        #expect(database.fetch(CustomizationDB.self).count == 1)
     }
 
     // MARK: - Customization Singleton and Duplicate Cleanup Tests

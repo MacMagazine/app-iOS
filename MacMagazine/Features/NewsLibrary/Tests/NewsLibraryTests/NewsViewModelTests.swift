@@ -2,7 +2,6 @@ import FeedLibrary
 import Foundation
 import MacMagazineLibrary
 @testable import NewsLibrary
-import StorageLibrary
 import Testing
 
 @Suite("NewsViewModel Tests")
@@ -238,7 +237,7 @@ struct NewsViewModelTests {
         try await sut.getNews(status: .loading, page: 0)
 
         if case .done = sut.status {
-            #expect(storage.count(FeedDB.self) == 0)
+            #expect(storage.fetch(FeedDB.self).isEmpty)
         } else if case let .error(reason) = sut.status {
             #expect(!reason.isEmpty)
         }

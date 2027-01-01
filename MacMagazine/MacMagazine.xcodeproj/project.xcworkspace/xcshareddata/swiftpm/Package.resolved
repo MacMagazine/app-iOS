@@ -1,5 +1,5 @@
 {
-  "originHash" : "7f730daf6b79c3980c78b31188815f5ca51b8297a65279eb3a698da19d386bcd",
+  "originHash" : "3dda08dedfa4ba7b4c376ea8be4423266d30bfd1583ee86fa1adf324c7b089ef",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -107,24 +107,6 @@
       "state" : {
         "revision" : "a0bc79961d7be727d258d33d5a6b2f1023270ba1",
         "version" : "1.22.5"
-      }
-    },
-    {
-      "identity" : "libraries",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/cassio-rossi/Libraries.git",
-      "state" : {
-        "branch" : "main",
-        "revision" : "695a0ce2062728e9fbc5ce03912ee913c7037f1a"
-      }
-    },
-    {
-      "identity" : "lottie-ios",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/airbnb/lottie-ios.git",
-      "state" : {
-        "revision" : "f4db77d7feacba0c2360b84a40c38a6ce8ff399d",
-        "version" : "4.6.1"
       }
     },
     {

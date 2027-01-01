@@ -12,8 +12,7 @@ let package = Package(
     dependencies: [
         .package(name: "MacMagazineLibrary", path: "../MacMagazineLibrary"),
         .package(name: "MacMagazineUILibrary", path: "../MacMagazineUILibrary"),
-        .package(name: "MMLiveLibrary", path: "../MMLiveLibrary"),
-        .package(url: "https://github.com/cassio-rossi/Libraries.git", branch: "main")
+        .package(name: "MMLiveLibrary", path: "../MMLiveLibrary")
     ],
     targets: [
         .target(name: "SettingsLibrary",
@@ -21,7 +20,6 @@ let package = Package(
                     "MacMagazineLibrary",
                     "MacMagazineUILibrary",
                     "MMLiveLibrary",
-                    .product(name: "Storage", package: "Libraries"),
                     .product(name: "MacMagazineAnalytics", package: "MacMagazineLibrary")
                 ],
                 resources: [.process("Resources")]),

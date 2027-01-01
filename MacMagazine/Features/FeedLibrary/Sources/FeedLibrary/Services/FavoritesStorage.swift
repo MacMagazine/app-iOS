@@ -1,5 +1,5 @@
 import Foundation
-import StorageLibrary
+import MacMagazineLibrary
 import SwiftData
 
 extension Database {

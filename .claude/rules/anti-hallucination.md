@@ -10,7 +10,7 @@ and by review (the swift-code-reviewer & architecture-guardian agents).
   signature, verify before using it: Grep / open the file for project symbols; check the
   dependency source or docs for Apple/third-party APIs.
 - Do not write an API "from memory". The version that matters is the one this project builds
-  against (Swift 6.2, iOS 26, the pinned Libraries package).
+  against (Swift 6.2, iOS 26, the versions in `Package.resolved`).
 - If after checking you still can't confirm it exists, say so and propose the closest real API.
 
 ## 2. Mirror the project's patterns — don't freelance
