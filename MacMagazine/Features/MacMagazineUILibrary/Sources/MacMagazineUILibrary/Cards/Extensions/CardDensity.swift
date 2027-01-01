@@ -1,3 +1,4 @@
+import MacMagazineLibrary
 import SwiftUI
 
 /// How much room a card has for its title.
@@ -10,8 +11,8 @@ public enum CardDensity {
 public extension CardDensity {
     var titleFont: Font {
         switch self {
-        case .compact: .subheadline
-        case .regular, .spacious: .headline
+        case .compact: .contentTitle(.subheadline)
+        case .regular, .spacious: .contentTitle(.headline)
         }
     }
 
@@ -27,8 +28,8 @@ public extension CardDensity {
     func titleFont(isHeader: Bool) -> Font {
         guard isHeader else { return titleFont }
         return switch self {
-        case .compact: .title3
-        case .regular, .spacious: .title2
+        case .compact: .contentTitle(.title3)
+        case .regular, .spacious: .contentTitle(.title2)
         }
     }
 

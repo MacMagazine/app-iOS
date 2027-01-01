@@ -54,7 +54,7 @@ struct OfferFeedCard: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 4) {
                 Text(item.title)
-                    .font(.headline.contentScaled)
+                    .font(.contentTitle(.headline).contentScaled)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Color.clear

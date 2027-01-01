@@ -1,4 +1,5 @@
 import FeedLibrary
+import MacMagazineLibrary
 import SwiftUI
 
 struct FeedDetailView: View {
@@ -45,8 +46,7 @@ struct FeedDetailView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(post.title)
-                .font(.title3)
-                .bold()
+                .font(.contentTitle(.title3))
                 .accessibilityAddTraits(.isHeader)
 
             Text(post.dateText)

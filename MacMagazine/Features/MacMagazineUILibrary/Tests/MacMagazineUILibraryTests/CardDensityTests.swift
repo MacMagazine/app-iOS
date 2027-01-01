@@ -39,7 +39,11 @@ struct CardDensityTests {
 
     @Test("Should use the default title font per density")
     func defaultFont() {
-        let cases: [(CardDensity, Font)] = [(.compact, .subheadline), (.regular, .headline), (.spacious, .headline)]
+        let cases: [(CardDensity, Font)] = [
+            (.compact, .contentTitle(.subheadline)),
+            (.regular, .contentTitle(.headline)),
+            (.spacious, .contentTitle(.headline))
+        ]
 
         for (density, expected) in cases {
             #expect(density.titleFont == expected)
@@ -60,7 +64,11 @@ struct CardDensityTests {
 
     @Test("Should use a larger title font for headers")
     func headerFont() {
-        let cases: [(CardDensity, Font)] = [(.compact, .title3), (.regular, .title2), (.spacious, .title2)]
+        let cases: [(CardDensity, Font)] = [
+            (.compact, .contentTitle(.title3)),
+            (.regular, .contentTitle(.title2)),
+            (.spacious, .contentTitle(.title2))
+        ]
 
         for (density, expected) in cases {
             #expect(density.titleFont(isHeader: true) == expected)

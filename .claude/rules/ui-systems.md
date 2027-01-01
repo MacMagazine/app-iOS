@@ -119,6 +119,12 @@ CSS/JS injection is a last resort — prefer native SwiftUI modifiers (e.g. `.sc
 
 Colors resolve via `String.color` → `Color(name, bundle: .module)`, supporting dark/light mode automatically.
 
+## Title font
+
+Titles of content (posts, offers, videos, podcasts, including the player, the widgets and the Watch) use the font of
+the site: `.font(.contentTitle(.headline))`, from `MacMagazineLibrary`. It follows Dynamic Type and comes only in
+semibold, so don't add a weight. Everything else uses the system font. A new target must list the file in `UIAppFonts`.
+
 ## Accessibility
 
 Respect Dynamic Type (the card system's accessibility fallbacks exist for this), label controls, avoid fixed heights that break with larger text. Handle iPad vs iPhone layout (`\.iPad`, `\.shouldUseSidebar`).

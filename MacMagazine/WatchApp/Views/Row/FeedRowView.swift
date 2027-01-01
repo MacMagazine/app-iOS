@@ -1,4 +1,5 @@
 import FeedLibrary
+import MacMagazineLibrary
 import SwiftUI
 
 struct FeedRowView: View {
@@ -59,8 +60,7 @@ struct FeedRowView: View {
             .padding(.bottom, 6)
 
             Text(post.title)
-                .font(.headline)
-                .fontWeight(.bold)
+                .font(.contentTitle(.headline))
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(3)
