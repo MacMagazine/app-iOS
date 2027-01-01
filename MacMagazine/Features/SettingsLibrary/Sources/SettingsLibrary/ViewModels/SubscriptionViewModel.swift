@@ -1,157 +1,134 @@
 import Foundation
-import InAppLibrary
 import MacMagazineAnalytics
 import MacMagazineLibrary
-import os
 import StorageLibrary
-import UIKit
-
-private let logger = Logger(subsystem: "com.macmagazine", category: "Subscription")
 
 @MainActor
 @Observable
 public final class SubscriptionViewModel {
-    enum Status {
+    enum Status: Equatable {
         case idle
         case loading
-        case purchasable(products: [InAppProduct])
+        case purchasable(products: [SubscriptionProduct])
         case error(reason: String)
-
-        func product(using identifier: String) -> InAppProduct? {
-            switch self {
-            case let .purchasable(products):
-                products.first(where: { $0.identifier == identifier })
-            default: nil
-            }
-        }
     }
 
     var isPatrao = false
-    var isValidSubscription = false
-    var status: Status = .idle
+    private(set) var isValidSubscription = false
+    private(set) var status: Status = .idle
+    /// What came out of the last purchase or restoration, when there is something to tell.
+    private(set) var message: String?
+    private(set) var isBusy = false
+
     var storage: Database?
-    var analytics: AnalyticsManager?
 
-    let inAppLibrary: any InAppManaging
-    private var observationTask: Task<Void, Never>?
+    var isAdFree: Bool { isPatrao || isValidSubscription }
 
-    public init(inAppLibrary: any InAppManaging = InAppManager()) {
-        self.inAppLibrary = inAppLibrary
-        setupListeners()
+    private let service: any SubscriptionService
+    @ObservationIgnored private var observation: Task<Void, Never>?
+
+    public convenience init() {
+        self.init(service: AppStoreSubscriptionService())
     }
 
-    func setupListeners() {
-        observationTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                await withCheckedContinuation { continuation in
-                    withObservationTracking {
-                        _ = self.inAppLibrary.status
-                    } onChange: {
-                        continuation.resume()
-                    }
-                }
-                guard !Task.isCancelled else { return }
-                await self.process(purchased: self.inAppLibrary.status)
+    init(service: any SubscriptionService) {
+        self.service = service
+
+        let changes = service.changes()
+        observation = Task { [weak self] in
+            for await _ in changes {
+                await self?.refreshEntitlements()
             }
         }
     }
+
+    deinit {
+        observation?.cancel()
+    }
 }
 
+// MARK: - State -
+
 extension SubscriptionViewModel {
-    func get() async {
+    func get() {
         isValidSubscription = storage?.settings?.subscription.isValidSubscription ?? false
         isPatrao = storage?.settings?.subscription.isPatrao ?? false
     }
 
     func change(isPatrao: Bool) async {
         storage?.update(isPatrao: isPatrao)
+        await refreshEntitlements()
     }
 
-    func change(expirationDate: Date) async {
-        storage?.update(expirationDate: expirationDate)
-    }
-}
-
-extension SubscriptionViewModel {
-    func getPurchasableProducts() async throws {
-        if inAppLibrary.canPurchase {
-            do {
-                status = .loading
-                let products = try await inAppLibrary.getProducts(for: ["MMASSINATURAMENSAL", "MMASSINATURAANUAL"])
-                status = .purchasable(products: products)
-            } catch {
-                status = .error(reason: error.localizedDescription)
-            }
-        }
-    }
-
-    func restore() {
-        Task {
-            await inAppLibrary.restore()
-        }
-    }
-
+    /// The saved date may have come, through iCloud, from a device with another Apple Account in the App Store. That is
+    /// why an account that never had a subscription doesn't change it.
     func refreshEntitlements() async {
-        try? await getPurchasableProducts()
-        await inAppLibrary.restore()
-    }
-
-    func purchase(
-        using identifier: String,
-        analytics: AnalyticsManager
-    ) {
-        guard let product = status.product(using: identifier) else { return }
-        self.analytics = analytics
-
-        Task {
-            analytics.track(
-                .purchaseInitiated(productId: identifier, price: product.price)
-            )
-            await inAppLibrary.purchase(product)
+        if let date = await service.expirationDate(),
+           date != storage?.settings?.subscription.expirationDate {
+            storage?.update(expirationDate: date)
+        }
+        isValidSubscription = storage?.settings?.subscription.isValidSubscription ?? false
+        if isValidSubscription {
+            message = nil
         }
     }
 }
 
+// MARK: - App Store -
+
 extension SubscriptionViewModel {
-    func process(purchased: InAppStatus) async {
-        logger.debug("[process] InApp status: \(String(describing: purchased))")
+    func loadProducts() async {
+        guard service.canPurchase else { return }
+        if case .purchasable = status { return }
 
-        switch purchased {
-        case let .purchased(identifier):
-            logger.debug("[process] .purchased identifier: \(identifier)")
-            logger.debug("[process] ViewModel status: \(String(describing: self.status))")
-
-            if status.product(using: identifier) == nil {
-                try? await getPurchasableProducts()
-            }
-
-            if let transaction = status.product(using: identifier) {
-                logger.debug("[process] Found product, expirationDate: \(transaction.expirationDate)")
-                analytics?.track(
-                    .purchaseCompleted(productId: identifier,
-                                       revenue: transaction.price)
-                )
-                await change(expirationDate: transaction.expirationDate)
-                isValidSubscription = storage?.settings?.subscription.isValidSubscription ?? false
-                logger.debug("[process] isValidSubscription: \(self.isValidSubscription)")
-                logger.debug("[process] storage removeAds: \(self.storage?.settings?.subscription.removeAds ?? false)")
-            } else {
-                logger.error("[process] FAILED: status.product(using: \(identifier)) returned nil")
-            }
-
-        case .cancelled:
-            analytics?.track(.purchaseCancelled)
-
-        case let .error(reason):
-            analytics?.track(
-                .error(code: "", message: reason.localizedDescription, screen: AnalyticsConstants.Screen.settings.name)
-            )
-        case .pending:
-            analytics?.track(.purchasePending)
-
-        default: break
+        status = .loading
+        do {
+            status = .purchasable(products: try await service.products())
+        } catch {
+            status = Task.isCancelled ? .idle : .error(reason: error.localizedDescription)
         }
-        inAppLibrary.status = .unknown
+    }
+
+    func purchase(_ product: SubscriptionProduct, analytics: AnalyticsManager) async {
+        await perform(analytics: analytics) {
+            analytics.track(.purchaseInitiated(productId: product.id, price: product.price))
+
+            switch try await service.purchase(product.id) {
+            case .purchased:
+                await refreshEntitlements()
+            case .pending:
+                analytics.track(.purchasePending)
+                message = "A compra aguarda aprovação."
+            case .cancelled:
+                analytics.track(.purchaseCancelled)
+            }
+        }
+    }
+
+    func restore(analytics: AnalyticsManager) async {
+        await perform(analytics: analytics) {
+            await refreshEntitlements()
+            guard !isValidSubscription, try await service.sync() else { return }
+            await refreshEntitlements()
+            if !isValidSubscription {
+                message = "Nenhuma assinatura ativa foi encontrada."
+            }
+        }
+    }
+
+    private func perform(analytics: AnalyticsManager, _ action: () async throws -> Void) async {
+        guard !isBusy else { return }
+        isBusy = true
+        message = nil
+        defer { isBusy = false }
+
+        do {
+            try await action()
+        } catch {
+            message = error.localizedDescription
+            analytics.track(
+                .error(code: "", message: error.localizedDescription, screen: AnalyticsConstants.Screen.settings.name)
+            )
+        }
     }
 }

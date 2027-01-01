@@ -1,6 +1,7 @@
 import FirebaseAnalytics
 import FirebaseCore
 import Foundation
+import StoreKit
 
 /// Where the events go. Tests pass a closure of their own.
 public struct AnalyticsService: Sendable {
@@ -17,6 +18,13 @@ public extension AnalyticsService {
     static let firebase = AnalyticsService { name, parameters in
         guard isConfigured else { return }
         Analytics.logEvent(name, parameters: parameters)
+    }
+
+    /// Firebase takes the price and the currency from the App Store. Call it before the transaction is finished.
+    @MainActor
+    static func report(_ transaction: Transaction) {
+        guard isConfigured else { return }
+        Analytics.logTransaction(transaction)
     }
 
     /// Without a valid configuration file, as in a fresh checkout, nothing is sent.

@@ -103,6 +103,17 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 - iPad: `safeAreaInset` floating player
 - Full player sheet available from all contexts (search, news, podcasts)
 
+## Subscription (SettingsLibrary)
+
+| Type | Purpose |
+|------|---------|
+| `SubscriptionService` | Protocol for the App Store; tests pass their own |
+| `AppStoreSubscriptionService` | StoreKit 2: products, purchases, renewals and refunds |
+| `SubscriptionViewModel` | State of the Settings section; saves the expiry date in `SettingsDB` |
+
+The saved date is the one the App Store gives: end of the period, end of the grace period, or refund. An account
+that never had a subscription leaves it alone, because it can come from another device through iCloud.
+
 ## Multi-platform
 
 - **watchOS (`WatchApp/`)** — Minimal feed reader: `FeedMainViewModel` fetches news via `FeedLibrary` in pages of 20, stored with their HTML in `FeedDB.fullContent`. `PostContentParser` turns it into `PostBlock`s, keeping only the blocks known to be text; editors can hide any other block with the `ocultar-no-watch` CSS class. Paragraphs with a class of their own (notices) are left out too. `FavoritesSync` keeps the favorites equal to the iPhone's through WatchConnectivity (the latest change to each post wins; read status is never sent), and the post on screen, open or in the list, is offered to the iPhone by Handoff (`ReadingActivity`).
@@ -118,7 +129,6 @@ Global audio playback state injected via `@Environment`. Available everywhere. M
 | Product | Purpose |
 |---------|---------|
 | `Storage` | SwiftData wrapper (`Database`, `ModelContainer`) |
-| `InApp` | StoreKit 2 / In-App Purchases |
 
 ### Firebase (`https://github.com/firebase/firebase-ios-sdk`)
 

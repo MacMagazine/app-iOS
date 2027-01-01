@@ -217,7 +217,7 @@ struct SettingsViewModelTests {
             models: [SettingsDB.self, CustomizationDB.self],
             inMemory: true
         )
-        let subscriptionViewModel = SubscriptionViewModel(inAppLibrary: FakeInAppManager())
+        let subscriptionViewModel = SubscriptionViewModel(service: FakeSubscriptionService())
         let sut = SettingsViewModel(
             storage: storage,
             models: [SettingsDB.self, CustomizationDB.self],
@@ -233,8 +233,9 @@ struct SettingsViewModelTests {
             models: [SettingsDB.self, CustomizationDB.self],
             inMemory: true
         )
-        let fake = FakeInAppManager()
-        let subscriptionViewModel = SubscriptionViewModel(inAppLibrary: fake)
+        let fake = FakeSubscriptionService()
+        fake.expiration = .now.addingTimeInterval(86_400)
+        let subscriptionViewModel = SubscriptionViewModel(service: fake)
         let sut = SettingsViewModel(
             storage: storage,
             models: [SettingsDB.self, CustomizationDB.self],
@@ -243,7 +244,7 @@ struct SettingsViewModelTests {
 
         await sut.refreshSubscriptionEntitlement()
 
-        #expect(fake.getProductsCallCount == 1)
-        #expect(fake.restoreCallCount == 1)
+        #expect(sut.subscriptionViewModel.isValidSubscription)
+        #expect(storage.settings?.subscription.removeAds == true)
     }
 }
