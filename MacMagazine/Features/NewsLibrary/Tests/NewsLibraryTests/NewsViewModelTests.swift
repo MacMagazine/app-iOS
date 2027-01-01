@@ -2,6 +2,7 @@ import FeedLibrary
 import Foundation
 import MacMagazineLibrary
 @testable import NewsLibrary
+import Synchronization
 import Testing
 
 @Suite("NewsViewModel Tests")
@@ -140,17 +141,77 @@ struct NewsViewModelTests {
         #expect(true, "Should not crash when scrolling backwards")
     }
 
-    @Test("Should not trigger load for same index twice")
+    @Test("Scrolling back and forth over the same post downloads its page only once")
     func noLoadForSameIndex() async throws {
         let storage = Database(models: [FeedDB.self], inMemory: true)
-        let client = HTTPClient.fixture("feed")
-        let sut = NewsViewModel(storage: storage, client: client)
+        let requests = Mutex(0)
+        let site = HTTPClient.fixture("feed")
+        let sut = NewsViewModel(storage: storage, client: HTTPClient { url in
+            requests.withLock { $0 += 1 }
+            return try await site.get(url)
+        })
 
         sut.loadMoreIfNeeded(index: 16)
+        try await waitUntil { sut.status == .done }
+        let firstLoad = requests.withLock { $0 }
+        sut.status = .idle
+        sut.loadMoreIfNeeded(index: 15)
         sut.loadMoreIfNeeded(index: 16)
-        sut.loadMoreIfNeeded(index: 16)
+        await Task.yield()
 
-        #expect(true, "Should not crash when calling with same index multiple times")
+        #expect(firstLoad > 0)
+        #expect(requests.withLock { $0 } == firstLoad)
+        #expect(sut.status == .idle)
+    }
+
+    @Test("A page that failed to download is tried again when its post comes back")
+    func retriesFailedPage() async throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = NewsViewModel(storage: storage, client: .offline)
+
+        sut.loadMoreIfNeeded(index: 16)
+        try await waitUntil { sut.status == .done }
+        sut.status = .idle
+        sut.loadMoreIfNeeded(index: 16)
+        try await waitUntil { sut.status == .done }
+
+        #expect(sut.status == .done)
+    }
+
+    @Test("Older posts wait for the list to stop before going in")
+    func olderPostsWaitForScrollPause() async throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = NewsViewModel(storage: storage, client: .fixture("feed"))
+        sut.isScrolling = true
+
+        sut.loadMoreIfNeeded(index: 16)
+        try await Task.sleep(for: .milliseconds(300))
+        let countWhileScrolling = storage.fetch(FeedDB.self).count
+        sut.isScrolling = false
+        try await waitUntil { sut.status == .done }
+
+        #expect(countWhileScrolling == 0)
+        #expect(!storage.fetch(FeedDB.self).isEmpty)
+    }
+
+    @Test("The newest posts never wait for the list")
+    func newestPostsDoNotWait() async throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let sut = NewsViewModel(storage: storage, client: .fixture("feed"))
+        sut.isScrolling = true
+        let start = ContinuousClock.now
+
+        try await sut.getNews()
+
+        #expect(!storage.fetch(FeedDB.self).isEmpty)
+        #expect(ContinuousClock.now - start < .seconds(1.5))
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<2_000 where !condition() {
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        try #require(condition())
     }
 
     // MARK: - Status Tests

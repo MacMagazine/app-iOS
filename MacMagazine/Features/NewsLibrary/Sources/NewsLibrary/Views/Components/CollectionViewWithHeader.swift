@@ -25,6 +25,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
 
     private let header: (() -> Header)?
     private let retryAction: (() -> Void)?
+    private let onScrolling: ((Bool) -> Void)?
     private let content: () -> Content
 
     private let grid = GridItem(
@@ -45,7 +46,8 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
         quantity: Int = 0,
         @ViewBuilder header: @escaping () -> Header,
         @ViewBuilder content: @escaping () -> Content,
-        retryAction: (() -> Void)? = nil
+        retryAction: (() -> Void)? = nil,
+        onScrolling: ((Bool) -> Void)? = nil
     ) {
         self.title = title
         self.status = status
@@ -56,6 +58,7 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
         self.header = header
         self.content = content
         self.retryAction = retryAction
+        self.onScrolling = onScrolling
 
         _scrollPosition = scrollPosition
     }
@@ -91,6 +94,9 @@ public struct CollectionViewWithHeader<Header: View, Content: View>: View {
             }
             .scrollPosition($scrollPosition)
             .softTopEdgeEffect()
+            .onScrollPhaseChange { _, phase in
+                onScrolling?(phase != .idle)
+            }
         }
         .contentWidth { value in
             cardWidth = value
@@ -110,7 +116,8 @@ extension CollectionViewWithHeader where Header == EmptyView {
         isSearching: Bool = false,
         quantity: Int = 0,
         @ViewBuilder content: @escaping () -> Content,
-        retryAction: (() -> Void)? = nil
+        retryAction: (() -> Void)? = nil,
+        onScrolling: ((Bool) -> Void)? = nil
     ) {
         self.title = title
         self.status = status
@@ -121,6 +128,7 @@ extension CollectionViewWithHeader where Header == EmptyView {
         self.header = nil
         self.content = content
         self.retryAction = retryAction
+        self.onScrolling = onScrolling
 
         _scrollPosition = scrollPosition
     }

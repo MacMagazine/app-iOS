@@ -142,6 +142,10 @@ extension NewsView {
             }
         }
 
+        // Filtering reads the categories of every stored post, so it happens once per update.
+        let highlights = shownHighlights
+        let news = news(excluding: highlights)
+
         CollectionViewWithHeader(
             title: category == .offers ? NewsCategory.offers.rawValue : "Notícias",
             status: viewModel.status,
@@ -153,7 +157,7 @@ extension NewsView {
             quantity: favorite ? max(news.count, 1) : (search.isEmpty ? news.count : 0),
             header: {
                 filters
-                if shouldShowHighlights {
+                if !highlights.isEmpty {
                     FeedHighlightsCarouselView(
                         highlights: highlights,
                         scrollPosition: $highlightsScrollPosition,
@@ -169,19 +173,20 @@ extension NewsView {
             },
             content: {
                 Section {
-                    newsCards
+                    newsCards(news)
                 } footer: {
-                    favoritesFooter
+                    favoritesFooter(news)
                 }
             },
-            retryAction: favorite ? nil : retryAction
+            retryAction: favorite ? nil : retryAction,
+            onScrolling: { viewModel.isScrolling = $0 }
         )
     }
 
     // MARK: - News Cards
 
     @ViewBuilder
-    private var newsCards: some View {
+    private func newsCards(_ news: [FeedDB]) -> some View {
         PaginatedForEach(news) { index, item in
             let data = item.toCardContent(
                 using: modelContext,
@@ -228,7 +233,7 @@ extension NewsView {
     }
 
     @ViewBuilder
-    private var favoritesFooter: some View {
+    private func favoritesFooter(_ news: [FeedDB]) -> some View {
         if favorite {
             FavoritesFooter(kind: favoritesKind, quantity: news.count) {
                 analytics.track(.buttonTap(
@@ -315,20 +320,20 @@ extension NewsView {
 
     /// Filtered highlights from allNews
     private var highlights: [FeedDB] {
-        Array(allNews.listed(in: .highlights).prefix(highlightsLimit))
+        allNews.highlights(limit: highlightsLimit)
     }
 
-    /// Filtered news based on category
-    private var news: [FeedDB] {
+    /// Highlights of the carousel, which only shows up when not filtering and category is "all"
+    private var shownHighlights: [FeedDB] {
+        !favorite && category == .all ? highlights : []
+    }
+
+    /// Filtered news based on category, without the posts of the carousel
+    private func news(excluding highlights: [FeedDB]) -> [FeedDB] {
         let posts = allNews.listed(in: category)
-        guard shouldShowHighlights else { return posts }
+        guard !highlights.isEmpty else { return posts }
         let highlightIDs = Set(highlights.map(\.postId))
         return posts.filter { !highlightIDs.contains($0.postId) }
-    }
-
-    /// Show highlights only when not filtering and category is "all"
-    private var shouldShowHighlights: Bool {
-        !favorite && category == .all && !highlights.isEmpty
     }
 
     /// Aspect ratio of the image based on the category selected

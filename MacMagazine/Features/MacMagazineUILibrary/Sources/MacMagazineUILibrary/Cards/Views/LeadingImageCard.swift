@@ -17,9 +17,9 @@ struct LeadingImageCard: View {
 
     let data: CardContent
 
-    @State private var cardWidth: CGFloat = .zero
+    @State private var cardWidth: CGFloat?
 
-    private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardWidth)) }
+    private var density: CardDensity { .from(measuredWidth: cardWidth) }
 
     init(data: CardContent) {
         self.data = data

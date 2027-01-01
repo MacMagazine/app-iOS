@@ -35,7 +35,8 @@ public class FeedViewModel {
         self.feedService = FeedService(client: client)
     }
 
-    public func getFeed(page: Int = 0) async throws {
+    /// - Parameter readyToSave: Waited for after the download. Saving updates the lists on the main thread.
+    public func getFeed(page: Int = 0, readyToSave: @escaping @MainActor () async -> Void = {}) async throws {
         guard status != .loading else { return }
         status = .loading
         do {
@@ -57,6 +58,7 @@ public class FeedViewModel {
                     (.offers, try await offers.toFeedDB),
                     (.news, try await news.toFeedDB)
                 ]
+                await readyToSave()
                 self.storage.save(feed: groups)
             }.value
             status = .done

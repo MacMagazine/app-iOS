@@ -15,7 +15,7 @@ public struct GlassCardView: View {
     @State private var artwork: UIImage?
     @State private var isOverDarkArtwork = false
 
-    private var density: CardDensity { .from(width: ContentScale.layoutWidth(for: cardSize.width)) }
+    private var density: CardDensity { .from(measuredWidth: cardSize.width) }
 
     public init(data: CardContent) {
         self.data = data

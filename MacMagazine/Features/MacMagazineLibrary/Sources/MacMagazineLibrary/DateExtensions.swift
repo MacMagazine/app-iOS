@@ -42,10 +42,21 @@ public extension Date {
 extension Date {
     /// "15/12/2026" or "15/12/2026 08:00", always in the time of the newsroom, the one shown on the site.
     func toAbsoluteDisplay(showTime: Bool) -> String {
+        let formatter = showTime ? DisplayFormatters.dateAndTime : DisplayFormatters.date
+        return formatter.string(from: self)
+    }
+}
+
+/// Date formatters are slow to create, and every card that comes into view needs one.
+private enum DisplayFormatters {
+    static let dateAndTime = absolute("dd/MM/yyyy HH:mm")
+    static let date = absolute("dd/MM/yyyy")
+
+    private static func absolute(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "pt_BR")
         formatter.timeZone = TimeZone(identifier: "America/Sao_Paulo")
-        formatter.dateFormat = showTime ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy"
-        return formatter.string(from: self)
+        formatter.dateFormat = format
+        return formatter
     }
 }

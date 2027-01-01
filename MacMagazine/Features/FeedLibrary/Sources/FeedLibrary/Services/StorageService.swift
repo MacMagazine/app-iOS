@@ -8,16 +8,18 @@ extension Database {
     @MainActor
     func save(feed: [FeedDB]) {
         let ctx = sharedModelContainer.mainContext
-        feed.forEach {
-            _ = save(feed: $0, in: ctx)
-        }
+        merge(feed, in: ctx)
+        try? ctx.save()
         FeedDB.deduplicate(using: ctx)
     }
 
     @MainActor
     @discardableResult
     func save(feed: FeedDB) -> FeedDB {
-        save(feed: feed, in: sharedModelContainer.mainContext)
+        let ctx = sharedModelContainer.mainContext
+        merge([feed], in: ctx)
+        try? ctx.save()
+        return feed
     }
 
     /// Deletes every post outside the given list, except `openPostId`, favorites and the posts removed
@@ -53,40 +55,34 @@ extension Database {
     @MainActor
     func save(feed groups: [(category: NewsCategory, posts: [FeedDB])]) {
         let ctx = sharedModelContainer.mainContext
-        for group in groups {
-            group.posts.forEach {
-                _ = save(feed: $0, in: ctx)
-            }
-        }
+        merge(groups.flatMap(\.posts), in: ctx)
         for group in groups {
             reconcile(category: group.category, fetched: group.posts, in: ctx)
         }
         removeDeletedPosts(groups: groups, in: ctx)
-        FeedDB.deduplicate(using: ctx)
+        try? ctx.save()
+        FeedDB.deduplicate(postIds: groups.flatMap { $0.posts.map(\.postId) }, using: ctx)
     }
 
+    /// Updates the stored posts and inserts the new ones, leaving the save to the caller.
+    ///
+    /// This runs on the main thread while people scroll, so it looks up all the posts at once and never writes a
+    /// value that did not change: each write redraws the cards of that post and sends it to iCloud again.
     @MainActor
-    private func save(feed: FeedDB, in ctx: ModelContext) -> FeedDB {
-        let postId = feed.postId
-        let predicate = #Predicate<FeedDB> { $0.postId == postId }
-        let descriptor = FetchDescriptor(predicate: predicate)
+    private func merge(_ feed: [FeedDB], in ctx: ModelContext) {
+        let postIds = Array(Set(feed.map(\.postId)))
+        let descriptor = FetchDescriptor<FeedDB>(predicate: #Predicate { postIds.contains($0.postId) })
+        guard !postIds.isEmpty, let existing = try? ctx.fetch(descriptor) else { return }
 
-        if let existing = (try? ctx.fetch(descriptor))?.first {
-            existing.title = feed.title
-            existing.subtitle = feed.subtitle
-            existing.pubDate = feed.pubDate
-            existing.author = feed.author
-            existing.artworkURL = feed.artworkURL
-            existing.link = feed.link
-            existing.categories = Array(Set(existing.categories + feed.categories))
-            existing.excerpt = feed.excerpt
-            existing.fullContent = feed.fullContent
-        } else {
-            ctx.insert(feed)
+        var stored = Dictionary(existing.map { ($0.postId, $0) }, uniquingKeysWith: { first, _ in first })
+        for post in feed {
+            if let existing = stored[post.postId] {
+                existing.update(from: post)
+            } else {
+                ctx.insert(post)
+                stored[post.postId] = post
+            }
         }
-
-        try? ctx.save()
-        return feed
     }
 
     /// Categories whose membership is reconciled (added and removed) on each fetch.
@@ -113,13 +109,11 @@ extension Database {
         let stale = candidates.filter { post in
             !fetchedIds.contains(post.postId) && post.categories.contains { markers.contains($0) }
         }
-        guard !stale.isEmpty else { return }
 
         for post in stale {
             post.categories.removeAll { markers.contains($0) }
             post.modifiedAt = Date()
         }
-        try? ctx.save()
     }
 
     /// Category strings that mark a post as a member of `category`.
@@ -156,10 +150,7 @@ extension Database {
 
         guard let candidates = try? ctx.fetch(descriptor) else { return }
         let removed = candidates.filter { !fetchedIds.contains($0.postId) }
-        guard !removed.isEmpty else { return }
-
         removed.forEach { ctx.delete($0) }
-        try? ctx.save()
     }
 }
 
@@ -169,40 +160,77 @@ extension Database {
     @MainActor
     func save(podcast: [PodcastDB]) {
         let ctx = sharedModelContainer.mainContext
-        podcast.forEach {
-            _ = save(podcast: $0, in: ctx)
-        }
+        merge(podcast, in: ctx)
+        try? ctx.save()
         PodcastDB.deduplicate(using: ctx)
     }
 
     @MainActor
     @discardableResult
     func save(podcast: PodcastDB) -> PodcastDB {
-        save(podcast: podcast, in: sharedModelContainer.mainContext)
+        let ctx = sharedModelContainer.mainContext
+        merge([podcast], in: ctx)
+        try? ctx.save()
+        return podcast
     }
 
     @MainActor
-    private func save(podcast: PodcastDB, in ctx: ModelContext) -> PodcastDB {
-        let postId = podcast.postId
-        let predicate = #Predicate<PodcastDB> { $0.postId == postId }
-        let descriptor = FetchDescriptor(predicate: predicate)
+    private func merge(_ podcasts: [PodcastDB], in ctx: ModelContext) {
+        let postIds = Array(Set(podcasts.map(\.postId)))
+        let descriptor = FetchDescriptor<PodcastDB>(predicate: #Predicate { postIds.contains($0.postId) })
+        guard !postIds.isEmpty, let existing = try? ctx.fetch(descriptor) else { return }
 
-        if let existing = (try? ctx.fetch(descriptor))?.first {
-            existing.title = podcast.title
-            existing.subtitle = podcast.subtitle
-            existing.pubDate = podcast.pubDate
-            existing.artworkURL = podcast.artworkURL
-            existing.link = podcast.link
-            existing.podcastURL = podcast.podcastURL
-            existing.podcastSize = podcast.podcastSize
-            existing.duration = podcast.duration
-            existing.podcastFrame = podcast.podcastFrame
-            existing.playable = podcast.playable
-        } else {
-            ctx.insert(podcast)
+        var stored = Dictionary(existing.map { ($0.postId, $0) }, uniquingKeysWith: { first, _ in first })
+        for podcast in podcasts {
+            if let existing = stored[podcast.postId] {
+                existing.update(from: podcast)
+            } else {
+                ctx.insert(podcast)
+                stored[podcast.postId] = podcast
+            }
         }
+    }
+}
 
-        try? ctx.save()
-        return podcast
+// MARK: - Updates -
+
+private extension PersistentModel {
+    func set<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<Self, Value>, to value: Value) {
+        guard self[keyPath: keyPath] != value else { return }
+        self[keyPath: keyPath] = value
+    }
+}
+
+private extension FeedDB {
+    func update(from post: FeedDB) {
+        set(\.title, to: post.title)
+        set(\.subtitle, to: post.subtitle)
+        set(\.pubDate, to: post.pubDate)
+        set(\.author, to: post.author)
+        set(\.artworkURL, to: post.artworkURL)
+        set(\.link, to: post.link)
+        set(\.excerpt, to: post.excerpt)
+        set(\.fullContent, to: post.fullContent)
+
+        let current = Set(categories)
+        let added = Set(post.categories).subtracting(current)
+        if !added.isEmpty {
+            categories += added.sorted()
+        }
+    }
+}
+
+private extension PodcastDB {
+    func update(from podcast: PodcastDB) {
+        set(\.title, to: podcast.title)
+        set(\.subtitle, to: podcast.subtitle)
+        set(\.pubDate, to: podcast.pubDate)
+        set(\.artworkURL, to: podcast.artworkURL)
+        set(\.link, to: podcast.link)
+        set(\.podcastURL, to: podcast.podcastURL)
+        set(\.podcastSize, to: podcast.podcastSize)
+        set(\.duration, to: podcast.duration)
+        set(\.podcastFrame, to: podcast.podcastFrame)
+        set(\.playable, to: podcast.playable)
     }
 }
