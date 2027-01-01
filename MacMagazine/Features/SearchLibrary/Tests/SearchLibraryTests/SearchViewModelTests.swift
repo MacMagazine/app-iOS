@@ -115,8 +115,11 @@ struct SearchViewModelTests {
         )
     }
 
-    private func waitForTask() async throws {
-        try await Task.sleep(for: .milliseconds(200))
+    private func waitForSearch(_ viewModel: SearchViewModel) async {
+        await viewModel.searchTask?.value
+        for task in viewModel.filterTasks.values {
+            await task.value
+        }
     }
 
     // MARK: - Search State
@@ -149,21 +152,21 @@ struct SearchViewModelTests {
     }
 
     @Test("Search with local results shows localResults then done")
-    func searchShowsLocalThenDone() async throws {
+    func searchShowsLocalThenDone() async {
         let localResults = [makeResult(title: "iPhone 17")]
         let viewModel = makeViewModel(localResults: localResults)
 
         viewModel.searchText = "iPhone"
         viewModel.performSearch(debounce: false)
 
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         #expect(viewModel.status == .done)
         #expect(!viewModel.results.isEmpty)
     }
 
     @Test("Search with remote error sets error status")
-    func searchWithRemoteError() async throws {
+    func searchWithRemoteError() async {
         let viewModel = makeViewModel(
             remoteError: URLError(.notConnectedToInternet)
         )
@@ -171,7 +174,7 @@ struct SearchViewModelTests {
         viewModel.searchText = "iPhone"
         viewModel.performSearch(debounce: false)
 
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         if case .error = viewModel.status {
             // expected
@@ -181,7 +184,7 @@ struct SearchViewModelTests {
     }
 
     @Test("Search merges local and remote results")
-    func searchMergesResults() async throws {
+    func searchMergesResults() async {
         let local = [makeResult(id: "local_1", title: "Local Result")]
         let remote = [makeResult(id: "remote_1", title: "Remote Result")]
         let viewModel = makeViewModel(localResults: local, remoteResults: remote)
@@ -189,7 +192,7 @@ struct SearchViewModelTests {
         viewModel.searchText = "test"
         viewModel.performSearch(debounce: false)
 
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         #expect(viewModel.results.count == 2)
         #expect(viewModel.status == .done)
@@ -204,24 +207,24 @@ struct SearchViewModelTests {
     }
 
     @Test("Search saves to recent searches after completion")
-    func searchSavesToRecent() async throws {
+    func searchSavesToRecent() async {
         let viewModel = makeViewModel()
         viewModel.searchText = "iPhone test"
         viewModel.performSearch(debounce: false)
 
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         #expect(!viewModel.recentSearches.isEmpty)
         #expect(viewModel.recentSearches.first?.query == "iPhone test")
     }
 
     @Test("clearRecentSearches removes all history")
-    func clearRecentSearches() async throws {
+    func clearRecentSearches() async {
         let viewModel = makeViewModel()
 
         viewModel.searchText = "test query"
         viewModel.performSearch(debounce: false)
-        try await waitForTask()
+        await waitForSearch(viewModel)
         #expect(!viewModel.recentSearches.isEmpty)
 
         viewModel.clearRecentSearches()
@@ -229,16 +232,16 @@ struct SearchViewModelTests {
     }
 
     @Test("removeRecentSearch removes specific entry")
-    func removeSpecificRecentSearch() async throws {
+    func removeSpecificRecentSearch() async {
         let viewModel = makeViewModel()
 
         viewModel.searchText = "first query"
         viewModel.performSearch(debounce: false)
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         viewModel.searchText = "second query"
         viewModel.performSearch(debounce: false)
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         let countBefore = viewModel.recentSearches.count
         #expect(countBefore >= 2)
@@ -254,12 +257,14 @@ struct SearchViewModelTests {
     // MARK: - Recent search tapped
 
     @Test("A recent search isn't delayed by the text change that comes with it")
-    func recentSearchStartsAtOnce() async throws {
+    func recentSearchStartsAtOnce() async {
         let viewModel = makeViewModel(remoteResults: [makeResult()])
 
         viewModel.selectRecentSearch(RecentSearchDB(query: "ipad"))
+        let startedSearch = viewModel.searchTask
         viewModel.performSearch()
-        try await waitForTask()
+        #expect(viewModel.searchTask == startedSearch)
+        await waitForSearch(viewModel)
 
         #expect(viewModel.status == .done)
         #expect(viewModel.results.count == 1)
@@ -270,7 +275,7 @@ struct SearchViewModelTests {
     private func makeFilterableSearch(
         local: [SearchResult] = [],
         videos: MockVideoSearchService? = nil
-    ) async throws -> (viewModel: SearchViewModel, remote: MockRemoteSearchService) {
+    ) async -> (viewModel: SearchViewModel, remote: MockRemoteSearchService) {
         let remote = MockRemoteSearchService()
         remote.resultsByScope = [
             .everything: [makeResult(id: "podcast", type: .podcast)],
@@ -286,37 +291,37 @@ struct SearchViewModelTests {
         )
         viewModel.searchText = "ipad"
         viewModel.performSearch(debounce: false)
-        try await waitForTask()
+        await waitForSearch(viewModel)
         return (viewModel, remote)
     }
 
     @Test("A filter asks the website for its type and shows nothing else")
-    func filterSearchesItsType() async throws {
-        let (viewModel, remote) = try await makeFilterableSearch()
+    func filterSearchesItsType() async {
+        let (viewModel, remote) = await makeFilterableSearch()
         #expect(viewModel.visibleResults.map(\.id) == ["podcast"])
 
         viewModel.filter = .posts
         viewModel.searchFiltered()
         #expect(viewModel.visibleResults.isEmpty)
         #expect(viewModel.visibleStatus == .searching)
-        try await waitForTask()
+        await waitForSearch(viewModel)
         #expect(viewModel.visibleResults.map(\.id) == ["post"])
         #expect(viewModel.visibleStatus == .done)
 
         viewModel.filter = .podcast
         viewModel.searchFiltered()
-        try await waitForTask()
+        await waitForSearch(viewModel)
         #expect(Set(viewModel.visibleResults.map(\.id)) == ["podcast", "old podcast"])
         #expect(remote.scopes == [.everything, .posts, .podcasts])
     }
 
     @Test("Going back to a filter doesn't search again, and everything stays as it was")
-    func filterIsKept() async throws {
-        let (viewModel, remote) = try await makeFilterableSearch()
+    func filterIsKept() async {
+        let (viewModel, remote) = await makeFilterableSearch()
         for filter in [SearchFilter.posts, .all, .posts] {
             viewModel.filter = filter
             viewModel.searchFiltered()
-            try await waitForTask()
+            await waitForSearch(viewModel)
         }
         #expect(remote.scopes == [.everything, .posts])
 
@@ -325,15 +330,15 @@ struct SearchViewModelTests {
     }
 
     @Test("Everything shows some videos, and the filter shows all of them without asking the website")
-    func videosFilter() async throws {
+    func videosFilter() async {
         let videos = MockVideoSearchService(results: (0..<30).map { makeResult(id: "video \($0)", type: .video) })
-        let (viewModel, remote) = try await makeFilterableSearch(local: [makeResult(id: "stored post")], videos: videos)
+        let (viewModel, remote) = await makeFilterableSearch(local: [makeResult(id: "stored post")], videos: videos)
         #expect(viewModel.visibleResults.count { $0.type == .video } == 20)
         #expect(viewModel.visibleResults.count == 22)
 
         viewModel.filter = .videos
         viewModel.searchFiltered()
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         #expect(viewModel.visibleResults.count == 30)
         #expect(viewModel.visibleResults.allSatisfy { $0.type == .video })
@@ -343,13 +348,13 @@ struct SearchViewModelTests {
     }
 
     @Test("A filter that failed is tried again when chosen again")
-    func filterFailure() async throws {
-        let (viewModel, remote) = try await makeFilterableSearch()
+    func filterFailure() async {
+        let (viewModel, remote) = await makeFilterableSearch()
 
         remote.errorToThrow = URLError(.notConnectedToInternet)
         viewModel.filter = .posts
         viewModel.searchFiltered()
-        try await waitForTask()
+        await waitForSearch(viewModel)
         guard case .error = viewModel.visibleStatus else {
             Issue.record("Expected .error, got \(viewModel.visibleStatus)")
             return
@@ -358,20 +363,20 @@ struct SearchViewModelTests {
 
         remote.errorToThrow = nil
         viewModel.searchFiltered()
-        try await waitForTask()
+        await waitForSearch(viewModel)
         #expect(viewModel.visibleResults.map(\.id) == ["post"])
     }
 
     @Test("A new query keeps the filter, and erasing the text goes back to everything")
-    func filterAcrossSearches() async throws {
-        let (viewModel, remote) = try await makeFilterableSearch()
+    func filterAcrossSearches() async {
+        let (viewModel, remote) = await makeFilterableSearch()
         viewModel.filter = .posts
         viewModel.searchFiltered()
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         viewModel.searchText = "ipad mini"
         viewModel.performSearch(debounce: false)
-        try await waitForTask()
+        await waitForSearch(viewModel)
         #expect(viewModel.filter == .posts)
         #expect(viewModel.visibleResults.map(\.id) == ["post"])
         #expect(remote.scopes.count { $0 == .posts } == 2)
@@ -419,28 +424,30 @@ struct SearchViewModelTests {
     // MARK: - Debounce & Cancellation
 
     @Test("Rapid searches cancel previous tasks")
-    func rapidSearchesCancelPrevious() async throws {
+    func rapidSearchesCancelPrevious() async {
         let viewModel = makeViewModel()
 
         viewModel.searchText = "first"
         viewModel.performSearch(debounce: false)
+        let firstSearch = viewModel.searchTask
 
         viewModel.searchText = "second"
         viewModel.performSearch(debounce: false)
 
-        try await waitForTask()
+        await firstSearch?.value
+        await waitForSearch(viewModel)
 
         #expect(viewModel.recentSearches.contains { $0.query == "second" })
         #expect(!viewModel.recentSearches.contains { $0.query == "first" })
     }
 
     @Test("Search transitions to terminal status")
-    func searchTransitionsToTerminalStatus() async throws {
+    func searchTransitionsToTerminalStatus() async {
         let viewModel = makeViewModel()
         viewModel.searchText = "test"
         viewModel.performSearch(debounce: false)
 
-        try await waitForTask()
+        await waitForSearch(viewModel)
 
         switch viewModel.status {
         case .done, .error:
