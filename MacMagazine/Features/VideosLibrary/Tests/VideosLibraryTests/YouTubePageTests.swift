@@ -119,12 +119,15 @@ struct YouTubePageTests {
         await load(page)
         _ = await page.open("a", at: 0)
         try await run("""
-            closePlayer = function() { return new Promise(function(resolve) { setTimeout(resolve, 300); }); };
+            closing = new Promise(function(resolve) { isClosing = resolve; });
+            closed = new Promise(function(resolve) { finishClosing = resolve; });
+            closePlayer = function() { isClosing(); return closed; };
             """, in: page)
 
         async let stopped = page.stop()
-        await Task.yield()
+        try await run("await closing;", in: page)
         _ = await page.open("b", at: 0)
+        try await run("finishClosing();", in: page)
         _ = await stopped
 
         let calls = try await page.webView.callAsyncJavaScript("return calls.join();", contentWorld: .page) as? String

@@ -101,6 +101,7 @@ private extension AboutViewModel {
         return String(bytes: model.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), encoding: .utf8) ?? "Mac"
     }
 
+    @MainActor
     static var system: String {
         guard ProcessInfo.processInfo.isiOSAppOnMac else {
             return "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)"

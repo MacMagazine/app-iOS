@@ -117,7 +117,7 @@ extension SettingsViewModel {
 extension SettingsViewModel {
     @MainActor
     func refreshSubscriptionEntitlement() async {
-        await subscriptionViewModel.get()
+        subscriptionViewModel.get()
         await subscriptionViewModel.refreshEntitlements()
     }
 }

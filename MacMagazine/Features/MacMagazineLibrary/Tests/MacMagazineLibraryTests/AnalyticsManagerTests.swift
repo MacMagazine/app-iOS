@@ -39,7 +39,6 @@ struct AnalyticsManagerTests {
         Report(event: .purchaseInitiated(productId: "a", price: nil), name: "inapp_begin", keys: ["item_id"]),
         Report(event: .purchaseCancelled, name: "inapp_cancelled", keys: []),
         Report(event: .purchasePending, name: "inapp_pending", keys: []),
-        Report(event: .purchaseCompleted(productId: "a", revenue: "1"), name: "in_app_purchase", keys: ["transaction_id", "value"]),
         Report(event: .error(code: "", message: "x", screen: "Busca"), name: "error_occurred", keys: ["error_code", "error_message", "screen_name"])
     ])
     func names(report: Report) {

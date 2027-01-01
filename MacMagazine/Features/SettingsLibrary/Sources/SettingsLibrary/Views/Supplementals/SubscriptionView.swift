@@ -1,6 +1,5 @@
 import MacMagazineAnalytics
 import MacMagazineLibrary
-import StoreKit
 import SwiftUI
 import UIKit
 
@@ -35,9 +34,12 @@ struct SubscriptionView: View {
         }
 
         .task {
-            await viewModel.get()
-            if !viewModel.isPatrao {
-                await viewModel.refreshEntitlements()
+            viewModel.get()
+            await viewModel.refreshEntitlements()
+        }
+        .task(id: viewModel.isAdFree) {
+            if !viewModel.isAdFree {
+                await viewModel.loadProducts()
             }
         }
 
@@ -52,10 +54,8 @@ struct SubscriptionView: View {
                 viewModel.isPatrao = value
             }
         }
-        .onChange(of: viewModel.isValidSubscription) { _, value in
-            if value {
-                settingsViewModel.removeAds = settingsViewModel.storage.settings?.subscription.removeAds ?? false
-            }
+        .onChange(of: viewModel.isAdFree) { _, value in
+            settingsViewModel.removeAds = value
         }
     }
 }
@@ -76,7 +76,7 @@ extension SubscriptionView {
             EmptyView()
 
         case let .purchasable(products):
-            subscriptions(identifiers: products.compactMap(\.identifier))
+            subscriptions(products)
             subscriptionOptions
 
         case .loading:
@@ -94,12 +94,20 @@ extension SubscriptionView {
 
 extension SubscriptionView {
     @ViewBuilder
-    private func subscriptions(identifiers: [String]) -> some View {
-        ForEach(identifiers, id: \.self) { identifier in
-            ProductView(id: identifier)
-                .productViewStyle(CustomProductViewStyle(theme: theme) {
-                    viewModel.purchase(using: identifier, analytics: analytics)
-                })
+    private func subscriptions(_ products: [SubscriptionProduct]) -> some View {
+        if products.isEmpty {
+            SubscriptionErrorText(message: "Assinatura não disponível")
+        }
+        ForEach(products) { product in
+            SubscriptionProductRow(product: product) {
+                Task { await viewModel.purchase(product, analytics: analytics) }
+            }
+        }
+        .disabled(viewModel.isBusy)
+        if let message = viewModel.message {
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -113,11 +121,12 @@ extension SubscriptionView {
     private var restore: some View {
         if case let .purchasable(products) = viewModel.status, !products.isEmpty {
             Button(action: {
-                viewModel.restore()
+                Task { await viewModel.restore(analytics: analytics) }
                 analytics.track(.buttonTap(buttonId: AnalyticsConstants.ButtonID.restorePurchase.id, screen: AnalyticsConstants.Screen.settings.name))
             }, label: {
                 Text("Recuperar compra").foregroundStyle(theme.main.tint.color ?? .blue)
             })
+            .disabled(viewModel.isBusy)
             .accessibilityLabel("Recupere assinaturas previamente feitas.")
         }
     }

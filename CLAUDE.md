@@ -58,7 +58,7 @@ MacMagazine (app) ─▶ Feature libraries ─▶ MacMagazineUILibrary ─▶ Ma
                      NewsLibrary  PodcastLibrary  VideosLibrary   └▶ FeedLibrary (iOS+watch)
                      SearchLibrary  MMLiveLibrary                      └▶ Storage
                      OnboardingLibrary  SettingsLibrary
-External: Firebase · Storage · InApp · Kingfisher
+External: Firebase · Storage · Kingfisher
 ```
 
 - **Feature libraries never import each other.** Only exception: SearchLibrary → PodcastLibrary.

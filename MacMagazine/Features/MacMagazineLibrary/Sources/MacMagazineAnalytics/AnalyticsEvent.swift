@@ -13,7 +13,6 @@ public enum AnalyticsEvent: Equatable, Sendable {
     case purchaseInitiated(productId: String, price: String?)
     case purchaseCancelled
     case purchasePending
-    case purchaseCompleted(productId: String, revenue: String?)
     case error(code: String, message: String, screen: String)
 }
 
@@ -30,7 +29,6 @@ extension AnalyticsEvent {
         case .purchaseInitiated: "inapp_begin"
         case .purchaseCancelled: "inapp_cancelled"
         case .purchasePending: "inapp_pending"
-        case .purchaseCompleted: AnalyticsEventInAppPurchase
         case .error: "error_occurred"
         }
     }
@@ -53,8 +51,6 @@ extension AnalyticsEvent {
             [name: items.joined(separator: ", ")]
         case let .purchaseInitiated(productId, price):
             Self.parameters([AnalyticsParameterItemID: productId], adding: price, as: AnalyticsParameterPrice)
-        case let .purchaseCompleted(productId, revenue):
-            Self.parameters([AnalyticsParameterTransactionID: productId], adding: revenue, as: AnalyticsParameterValue)
         case let .error(code, message, screen):
             ["error_code": code, "error_message": message, AnalyticsParameterScreenName: screen]
         }
