@@ -44,6 +44,14 @@ public extension CardDensity {
         }
     }
 
+    /// - Parameter measuredWidth: `nil` or zero until the card knows its width. Cards in a list take the whole column,
+    ///   so they start out spacious: any other guess lays every card out twice as it scrolls into view.
+    @MainActor
+    static func from(measuredWidth: CGFloat?) -> CardDensity {
+        guard let measuredWidth, measuredWidth > 0 else { return .spacious }
+        return from(width: ContentScale.layoutWidth(for: measuredWidth))
+    }
+
     static func from(width: CGFloat) -> CardDensity {
         switch width {
         case ..<260: .compact

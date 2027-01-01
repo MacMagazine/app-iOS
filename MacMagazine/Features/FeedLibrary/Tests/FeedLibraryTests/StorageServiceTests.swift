@@ -1,6 +1,9 @@
 @testable import FeedLibrary
 import Foundation
 import MacMagazineLibrary
+import Observation
+import SwiftData
+import Synchronization
 import Testing
 
 @Suite("StorageService Tests")
@@ -24,6 +27,96 @@ struct StorageServiceTests {
 
         let offers = storage.fetch(FeedDB.self).filter { $0.categories.contains(key) }
         #expect(Set(offers.map(\.postId)) == ["1", "3"])
+    }
+
+    // MARK: - Saving while scrolling
+
+    private func page(_ range: Range<Int>, category: NewsCategory, now: Date) -> [FeedDB] {
+        range.map { index in
+            FeedDB(
+                postId: "\(index)",
+                title: "Post \(index)",
+                pubDate: now.addingTimeInterval(-Double(index) * 60),
+                author: "Autor",
+                categories: [category.filterKey, "iOS", "iPhone", "Rumores", "Destaques"]
+            )
+        }
+    }
+
+    @Test("Saving the same page again changes nothing, so the cards on screen are not redrawn")
+    func savingUnchangedPostsTouchesNothing() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let now = Date()
+        func groups() -> [(category: NewsCategory, posts: [FeedDB])] {
+            [(.highlights, page(0..<3, category: .highlights, now: now)), (.news, page(0..<20, category: .news, now: now))]
+        }
+        storage.save(feed: groups())
+        let posts = storage.fetch(FeedDB.self)
+        let hasChanged = Mutex(false)
+
+        withObservationTracking {
+            for post in posts {
+                _ = (post.title, post.pubDate, post.author, post.categories, post.link, post.modifiedAt)
+            }
+        } onChange: {
+            hasChanged.withLock { $0 = true }
+        }
+        storage.save(feed: groups())
+
+        #expect(posts.count == 20)
+        #expect(!hasChanged.withLock { $0 })
+    }
+
+    @Test("A page of posts reaches the store in a single save")
+    func groupedSaveWritesOnce() {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let now = Date()
+        let saves = Mutex(0)
+        let observer = NotificationCenter.default.addObserver(
+            forName: ModelContext.didSave, object: storage.context, queue: nil
+        ) { _ in
+            saves.withLock { $0 += 1 }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        storage.save(feed: [
+            (.highlights, page(0..<3, category: .highlights, now: now)),
+            (.news, page(0..<20, category: .news, now: now))
+        ])
+
+        #expect(storage.fetch(FeedDB.self).count == 20)
+        #expect(saves.withLock { $0 } == 1)
+    }
+
+    @Test("A page merges the repeated records of its own posts and keeps the favorite")
+    func groupedSaveMergesRepeatedRecords() throws {
+        let storage = Database(models: [FeedDB.self], inMemory: true)
+        let now = Date()
+        storage.context.insert(FeedDB(postId: "0", title: "Post 0", pubDate: now, favorite: true, favoriteModifiedAt: now))
+        storage.context.insert(FeedDB(postId: "0", title: "Post 0", pubDate: now))
+        try storage.context.save()
+
+        storage.save(feed: [(.news, page(0..<3, category: .news, now: now))])
+
+        let posts = storage.fetch(FeedDB.self)
+        #expect(posts.count == 3)
+        #expect(posts.first { $0.postId == "0" }?.favorite == true)
+    }
+
+    @Test("The highlights stop at the limit and leave offers out")
+    func highlightsStopAtLimit() {
+        let key = NewsCategory.highlights.filterKey
+        let posts = [
+            FeedDB(postId: "1", categories: [key, FeedDB.offersTag]),
+            FeedDB(postId: "2", categories: [key]),
+            FeedDB(postId: "3"),
+            FeedDB(postId: "4", categories: [key]),
+            FeedDB(postId: "5", categories: [key])
+        ]
+
+        #expect(posts.highlights(limit: 2).map(\.postId) == ["2", "4"])
+        #expect(posts.highlights(limit: 5).map(\.postId) == ["2", "4", "5"])
+        #expect([FeedDB]().highlights(limit: 5).isEmpty)
     }
 
     // MARK: - Feed Save Tests

@@ -101,7 +101,17 @@ extension FeedDB {
     static let offersTag = "MM Ofertas"
 
     public var isOffer: Bool {
-        categories.contains(NewsCategory.offers.filterKey) || categories.contains(Self.offersTag)
+        Self.isOffer(categories)
+    }
+
+    /// SwiftData decodes `categories` on every read, so lists read it once per post and pass it on.
+    fileprivate static func isOffer(_ categories: [String]) -> Bool {
+        categories.contains { $0 == NewsCategory.offers.filterKey || $0 == offersTag }
+    }
+
+    fileprivate func isListed(under key: String) -> Bool {
+        let categories = categories
+        return categories.contains(key) && !Self.isOffer(categories)
     }
 }
 
@@ -111,8 +121,14 @@ extension Array where Element == FeedDB {
         switch category {
         case .offers: filter(\.isOffer)
         case .all: filter { !$0.isOffer }
-        default: filter { !$0.isOffer && $0.categories.contains(category.filterKey) }
+        default: filter { $0.isListed(under: category.filterKey) }
         }
+    }
+
+    /// The first highlights of the list, without reading the posts after the last one.
+    public func highlights(limit: Int) -> [FeedDB] {
+        let key = NewsCategory.highlights.filterKey
+        return Array(lazy.filter { $0.isListed(under: key) }.prefix(limit))
     }
 }
 
@@ -166,7 +182,19 @@ extension FeedDB: ModelPrioritizable {}
 
 extension FeedDB: ModelDuplicable {
     public static func deduplicate(using context: ModelContext?) {
-        let descriptor = FetchDescriptor<FeedDB>(sortBy: [SortDescriptor(\FeedDB.pubDate, order: .reverse)])
+        deduplicate(matching: nil, using: context)
+    }
+
+    /// Checks only the given posts, for when a page arrives: reading every stored post takes long enough to be felt.
+    static func deduplicate(postIds: [String], using context: ModelContext?) {
+        deduplicate(matching: #Predicate { postIds.contains($0.postId) }, using: context)
+    }
+
+    private static func deduplicate(matching predicate: Predicate<FeedDB>?, using context: ModelContext?) {
+        let descriptor = FetchDescriptor(
+            predicate: predicate,
+            sortBy: [SortDescriptor(\FeedDB.pubDate, order: .reverse)]
+        )
         guard let context,
               let data = try? context.fetch(descriptor) else { return }
 

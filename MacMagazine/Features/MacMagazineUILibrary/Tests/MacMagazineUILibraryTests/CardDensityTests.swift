@@ -74,4 +74,17 @@ struct CardDensityTests {
             #expect(density.titleFont(isHeader: true) == expected)
         }
     }
+
+    @Test("A card that was not measured yet looks like one that takes the whole column of an iPhone", arguments: [nil, 0] as [CGFloat?])
+    @MainActor
+    func unmeasuredCard(width: CGFloat?) {
+        #expect(CardDensity.from(measuredWidth: width) == CardDensity.from(measuredWidth: 370))
+    }
+
+    @Test("A measured card follows its width")
+    @MainActor
+    func measuredCard() {
+        #expect(CardDensity.from(measuredWidth: 200 * ContentScale.factor) == .compact)
+        #expect(CardDensity.from(measuredWidth: 300 * ContentScale.factor) == .regular)
+    }
 }

@@ -11,9 +11,16 @@ struct OffersBadgeObserver: View {
     }
 
     @Environment(OffersBadge.self) private var offersBadge
-    @Query(sort: \FeedDB.pubDate, order: .reverse) private var posts: [FeedDB]
+    @Query(Self.recentPosts) private var posts: [FeedDB]
 
     let isShowingOffers: Bool
+
+    /// New offers are always among the latest posts, and reading all the stored ones interrupts the scrolling.
+    private static var recentPosts: FetchDescriptor<FeedDB> {
+        var descriptor = FetchDescriptor<FeedDB>(sortBy: [SortDescriptor(\.pubDate, order: .reverse)])
+        descriptor.fetchLimit = 200
+        return descriptor
+    }
 
     var body: some View {
         Color.clear

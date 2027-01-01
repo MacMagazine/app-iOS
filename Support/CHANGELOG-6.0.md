@@ -70,6 +70,7 @@ aberta e fechada, e compartilhar nos Stories e voltar ao app.
 - 🐞 Posts que deixam de ser destaque no site voltam ao card normal (#322).
 - 🐞 Imagens de posts novos não ficam mais presas na rodinha: o app tenta de novo sozinho e ao ser reaberto.
 - 🐞 Tocar de novo na aba Notícias também leva o carrossel de destaques ao primeiro card.
+- ✨ Rolagem mais fluida em Notícias, sobretudo para quem tem muitos posts guardados: os posts mais antigos entram na lista sem interromper o movimento.
 - 🐞 Os posts antigos continuam carregando no fim da lista mesmo quando uma das categorias já não tem mais posts.
 - 🐞 A prévia que aparece ao segurar um card não mostra mais o post anterior enquanto o novo carrega.
 - 🆕 O MM Live aparece como um destaque no topo de Notícias ("Acompanhe o evento da Apple!", com a marca "AO VIVO"), e não mais como uma aba.
