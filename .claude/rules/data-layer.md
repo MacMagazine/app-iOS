@@ -73,7 +73,11 @@ WordPress search returns mixed posts — always classify, never assume all resul
 - Otherwise → `.news`, including posts of the site's video category (`NewsCategoryMMTV`): they are
   articles. `.video` is only for videos of the catalog (`Video`)
 
-Search results are sorted by `RelevanceScorer`, with ties broken by pubDate, newest first. Queries with
+Results of the website keep its order (Relevanssi, best match first), given by `SearchResult.websiteRank`. In
+"Tudo", one video goes after every three of them, and what exists only on the device goes last. The website receives
+the query as it was typed.
+
+Until the website answers, or without connection, results are sorted by `RelevanceScorer`, with ties broken by pubDate, newest first. Queries with
 a recency word ("recente", "último"…) are sorted by pubDate only.
 
 ## Video system (VideosLibrary)

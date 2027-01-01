@@ -28,13 +28,11 @@ struct QueryProcessor: Sendable {
         let categories = PortugueseLexicon.matchCategories(query: trimmed.lowercased(), terms: lowercaseTerms)
 
         let cleanedTerms = PortugueseLexicon.removeStopWords(from: lowercaseTerms)
-        let contentTypes = PortugueseLexicon.matchContentTypes(terms: cleanedTerms)
-        let isRecent = PortugueseLexicon.matchRecency(terms: cleanedTerms)
-
-        let remoteSearchTerm = buildRemoteSearchTerm(
-            original: trimmed,
-            cleanedTerms: cleanedTerms
+        let contentTypes = PortugueseLexicon.matchContentTypes(
+            terms: cleanedTerms,
+            typedWords: Set(tokens.map { $0.lowercased() })
         )
+        let isRecent = PortugueseLexicon.matchRecency(terms: cleanedTerms)
 
         return QueryIntent(
             originalQuery: query,
@@ -43,7 +41,7 @@ struct QueryProcessor: Sendable {
             suggestedCategories: categories.isEmpty ? nil : categories,
             sortPreference: isRecent ? .recent : .relevance,
             contentTypes: contentTypes,
-            remoteSearchTerm: remoteSearchTerm
+            remoteSearchTerm: trimmed
         )
     }
 }
@@ -105,14 +103,5 @@ private extension QueryProcessor {
             return true
         }
         return entities
-    }
-
-    func buildRemoteSearchTerm(original: String, cleanedTerms: [String]) -> String {
-        let filtered = cleanedTerms.filter { term in
-            !PortugueseLexicon.recencyKeywords.contains(term)
-                && !PortugueseLexicon.videoKeywords.contains(term)
-                && !PortugueseLexicon.podcastKeywords.contains(term)
-        }
-        return filtered.isEmpty ? original : filtered.joined(separator: " ")
     }
 }

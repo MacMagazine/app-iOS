@@ -141,15 +141,18 @@ extension FeedViewModel {
 // MARK: - Search (returns transient results without saving to SwiftData)
 
 extension FeedViewModel {
+    /// Posts and episodes in the order of the website, best match first.
     public func search(
         term: String,
         scope: FeedSearchScope = .everything,
         page: Int = 0
-    ) async throws -> (feed: [FeedDB], podcasts: [PodcastDB]) {
+    ) async throws -> [FeedSearchItem] {
         let posts = try await feedService.search(term: term, scope: scope, page: page)
-        let podcastPosts = posts.filter { !$0.podcastURL.isEmpty }
-        let feedPosts = posts.filter { $0.podcastURL.isEmpty }
-        return (feed: feedPosts.toFeedDB, podcasts: podcastPosts.toPodcastDB)
+        return posts.flatMap { post in
+            post.podcastURL.isEmpty
+                ? [post].toFeedDB.map { FeedSearchItem.post($0) }
+                : [post].toPodcastDB.map { FeedSearchItem.podcast($0) }
+        }
     }
 }
 
