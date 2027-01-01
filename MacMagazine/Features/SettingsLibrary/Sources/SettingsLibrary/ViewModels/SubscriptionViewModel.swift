@@ -23,6 +23,11 @@ public final class SubscriptionViewModel {
 
     var isAdFree: Bool { isPatrao || isValidSubscription }
 
+    /// Whether the subscriptions for sale are about to show up.
+    var isLoadingProducts: Bool {
+        !isAdFree && service.canPurchase && [.idle, .loading].contains(status)
+    }
+
     private let service: any SubscriptionService
     @ObservationIgnored private var observation: Task<Void, Never>?
 

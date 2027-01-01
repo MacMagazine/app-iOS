@@ -164,6 +164,34 @@ struct MacWindowTests {
         #expect(geometry.fittingHeight == 817)
     }
 
+    @Test("The top of the window should stay unless the bottom would leave the screen", arguments: [
+        (CGFloat(500), CGFloat(400)),
+        (800, 100),
+        (900, 50),
+        (1_300, -150)
+    ])
+    func windowHeight(height: CGFloat, expectedY: CGFloat) {
+        let frame = MacWindowHeight.frame(
+            CGRect(x: 10, y: 300, width: 478, height: 600),
+            withHeight: height,
+            in: CGRect(x: 0, y: 50, width: 1_470, height: 1_100)
+        )
+        #expect(frame == CGRect(x: 10, y: expectedY, width: 478, height: height))
+    }
+
+    @Test("The window should change height gradually, without moving its top", arguments: [
+        (CGFloat(0), CGFloat(600)), (0.5, 700), (1, 800)
+    ])
+    func windowHeightSteps(progress: CGFloat, expectedHeight: CGFloat) {
+        let frame = MacWindowHeight.interpolate(
+            from: CGRect(x: 10, y: 300, width: 478, height: 600),
+            to: CGRect(x: 10, y: 100, width: 478, height: 800),
+            progress: progress
+        )
+        #expect(frame.height == expectedHeight)
+        #expect(frame.maxY == 900)
+    }
+
     @Test("Tool tips should follow the scale of the window in both coordinate systems", arguments: [
         (false, CGRect(x: 77, y: 1_001, width: 38.5, height: 38.5)),
         (true, CGRect(x: 77, y: 38.5, width: 38.5, height: 38.5))

@@ -8,6 +8,7 @@ public struct SettingsView: View {
     @EnvironmentObject private var analytics: AnalyticsManager
     @Environment(\.theme) var theme: ThemeColor
     @Environment(SessionState.self) private var sessionState
+    @Environment(SettingsViewModel.self) private var settingsViewModel
 
     @State private var presentingContent = AboutViewModel.ButtonAction.none
     @State private var isPresentingLoginPatrao = false
@@ -57,7 +58,10 @@ private extension SettingsView {
                 AboutView(presentingContent: $presentingContent)
             }
             .scrollEdgeEffectStyle(.soft, for: .top)
-            .defaultButtonAtEnd(fitsWindow: true)
+            .defaultButtonAtEnd(
+                opensWindow: true,
+                isLoading: settingsViewModel.subscriptionViewModel.isLoadingProducts
+            )
             .navigationTitle(AppTabs.settings.rawValue)
         }
         .contentMargins(.top, 20, for: .scrollContent)

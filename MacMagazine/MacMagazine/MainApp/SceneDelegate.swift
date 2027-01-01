@@ -151,9 +151,9 @@ private extension SceneDelegate {
             SettingsWindowView(viewModel: viewModel)
                 .environment(\.macWindowState, state)
         }
-        state.onFittingHeightChange = { [weak windowScene] height in
-            guard let windowScene else { return }
-            SettingsWindow.fit(windowScene, to: height)
+        state.onFittingHeightChange = { [weak window, weak state] height, opensWindow in
+            guard let window, let state else { return }
+            SettingsWindow.fit(window, to: height, opensWindow: opensWindow, state: state)
         }
         state.defaultButtonTint = viewModel.theme.button.primary.color.map(UIColor.init)
         window.onSheetChange = { [weak state] in state?.hasSheet = $0 }

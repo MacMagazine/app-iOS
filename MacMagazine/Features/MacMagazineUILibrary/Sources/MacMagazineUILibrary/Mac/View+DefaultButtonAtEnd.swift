@@ -2,18 +2,26 @@ import SwiftUI
 
 public extension View {
     /// Makes the default button of the window scroll with this content, right after its end.
-    /// - Parameter fitsWindow: Whether the window takes the height of this content, button included.
-    func defaultButtonAtEnd(fitsWindow: Bool = false) -> some View {
-        modifier(DefaultButtonAtEndModifier(fitsWindow: fitsWindow))
+    /// The window takes the height of this content, button included.
+    /// - Parameters:
+    ///   - opensWindow: Whether this is the content the window opens with.
+    ///   - isLoading: Whether part of the content is still to come. The window keeps its height until then.
+    func defaultButtonAtEnd(opensWindow: Bool = false, isLoading: Bool = false) -> some View {
+        modifier(DefaultButtonAtEndModifier(opensWindow: opensWindow, isLoading: isLoading))
     }
 }
 
 private struct DefaultButtonAtEndModifier: ViewModifier {
     @Environment(\.macWindowState) private var windowState
 
-    let fitsWindow: Bool
+    let opensWindow: Bool
+    let isLoading: Bool
 
+    @State private var id = UUID()
     @State private var contentEnd: CGFloat = 0
+    @State private var fittingHeight: CGFloat = 0
+    @State private var isSettled = false
+    @State private var wasLoading = false
 
     func body(content: Content) -> some View {
         if let windowState {
@@ -25,16 +33,52 @@ private struct DefaultButtonAtEndModifier: ViewModifier {
                 )
                 .onScrollGeometryChange(for: CGFloat.self, of: \.visibleEnd) { _, end in
                     contentEnd = end
-                    windowState.contentEnd = end
+                    placeButton(windowState)
                 }
                 .onScrollGeometryChange(for: CGFloat.self, of: \.fittingHeight) { _, height in
-                    guard fitsWindow, windowState.hasNativeButton else { return }
-                    windowState.onFittingHeightChange?(height)
+                    fittingHeight = height
+                    fitWindow(windowState)
                 }
-                .onAppear { windowState.contentEnd = contentEnd }
+                .task(id: isLoading) {
+                    await waitForContent()
+                    fitWindow(windowState)
+                }
+                .onAppear {
+                    windowState.frontContent = id
+                    placeButton(windowState)
+                    fitWindow(windowState)
+                }
         } else {
             content
         }
+    }
+
+    /// While a list takes in what was loaded, it goes through heights that are not the final one.
+    private func waitForContent() async {
+        if isLoading {
+            isSettled = false
+            wasLoading = true
+            return
+        }
+        if wasLoading {
+            do {
+                try await Task.sleep(for: .milliseconds(400))
+            } catch {
+                return
+            }
+            wasLoading = false
+        }
+        isSettled = true
+    }
+
+    private func placeButton(_ windowState: MacWindowState) {
+        guard windowState.frontContent == id else { return }
+        windowState.contentEnd = contentEnd
+    }
+
+    private func fitWindow(_ windowState: MacWindowState) {
+        guard windowState.frontContent == id, windowState.hasNativeButton, isSettled, !isLoading, fittingHeight > 0 else { return }
+        windowState.onFittingHeightChange?(fittingHeight, opensWindow)
     }
 }
 
