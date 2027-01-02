@@ -15,6 +15,11 @@ struct TabBarPreferencesView: View {
             Section {
                 Toggle("Apenas ícones", isOn: $tabBarPreferences.showsOnlyIcons)
                     .tint(theme.button.primary.color)
+            } footer: {
+                Text("Esconde os nomes das abas e faz a barra encolher quando você rola a tela.")
+                    .font(.caption)
+                    .foregroundColor(theme.text.terciary.color)
+                    .padding(.bottom, 20)
             }
             .onChange(of: tabBarPreferences.showsOnlyIcons) { _, value in
                 analytics.track(.buttonTap(

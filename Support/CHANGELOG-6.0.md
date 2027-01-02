@@ -43,6 +43,7 @@ Um item só chega aos testers depois que a branch dele entra na `release/v6`.
 
 - 🆕 Desfoque gradual sob a barra do topo, no lugar da linha dura, em Notícias, posts, Mídias, Busca e Ajustes.
 - 🆕 Opção "Apenas ícones" em Ajustes > Aparência: esconde as legendas das abas e faz a barra encolher um pouco enquanto a tela rola para baixo. Vem desligada.
+- 🐞 Reordenar as abas em Ajustes > Aparência não deixa mais ícones repetidos ou trocados na barra.
 - 🆕 Duas opções escuras de ícone em Ajustes > Aparência: a pasta azul e a pasta branca, ambas com fundo preto, para quem quer só o MacMagazine escuro na Tela de Início (iPhone e iPad; o Mac não permite a troca).
 - 🆕 "Tamanho do texto" em Ajustes > Aparência: o app segue o tamanho definido no sistema, como sempre, ou usa um tamanho próprio, menor ou maior, também nos posts. No Mac, continua valendo o zoom do menu Visualizar.
 - ✨ Texto menor nas pílulas do filtro de Notícias e das buscas recentes.

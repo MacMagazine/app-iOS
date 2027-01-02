@@ -28,6 +28,7 @@ struct MainView: View {
     @State var splitViewVisibility: NavigationSplitViewVisibility = .all
 
     @State var isTabBarVertical = false
+    @State var tabIconsVersion = 0
     @State private var currentlayout: LayoutType = .tabbar
 
     var body: some View {

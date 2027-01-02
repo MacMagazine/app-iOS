@@ -71,6 +71,7 @@ private struct ShrinkingTabBarBridge<Trigger: Equatable>: UIViewRepresentable {
 private final class ShrinkingTabBarView: UIView, UIGestureRecognizerDelegate {
     /// Small enough to show more of the content, with buttons that are still easy to hit.
     private static let compactScale: CGFloat = 0.8
+    private static let animationKey = "shrinkingTabBar"
 
     var isEnabled = false {
         didSet {
@@ -87,6 +88,7 @@ private final class ShrinkingTabBarView: UIView, UIGestureRecognizerDelegate {
     private var installTask: Task<Void, Never>?
     private var laidOutSize = CGSize.zero
     private var tracker = ScrollDirectionTracker()
+    private var touchedScrollViews: [UIScrollView] = []
     private lazy var panGesture: UIPanGestureRecognizer = {
         let gesture = UIPanGestureRecognizer(target: self, action: #selector(panned))
         gesture.cancelsTouchesInView = false
@@ -111,7 +113,8 @@ private final class ShrinkingTabBarView: UIView, UIGestureRecognizerDelegate {
         guard laidOutSize != bounds.size else { return }
         laidOutSize = bounds.size
         tracker.reset()
-        tabBar?.transform = .identity
+        tabBar?.layer.removeAnimation(forKey: Self.animationKey)
+        tabBar?.layer.sublayerTransform = CATransform3DIdentity
     }
 
     func expand() {
@@ -141,21 +144,44 @@ private final class ShrinkingTabBarView: UIView, UIGestureRecognizerDelegate {
     private func panned(_ gesture: UIPanGestureRecognizer) {
         guard isEnabled else { return }
         switch gesture.state {
-        case .began: tracker.begin()
-        case .changed: tracker.move(to: gesture.translation(in: gesture.view).y)
-        default: return
+        case .began:
+            tracker.begin()
+            touchedScrollViews = scrollViews(under: gesture)
+        case .changed:
+            // Dragging a slider or a row to reorder moves the finger, not the screen.
+            guard touchedScrollViews.contains(where: \.isDragging) else { return }
+            tracker.move(to: gesture.translation(in: gesture.view).y)
+        default:
+            touchedScrollViews = []
+            return
         }
         applySize()
     }
 
+    /// Scales what is inside the bar, not the bar: the system sets its frame again whenever the text size or the
+    /// tabs change, and a frame set on a scaled view gives it the wrong size.
     private func applySize() {
-        guard let tabBar else { return }
+        guard let layer = tabBar?.layer else { return }
         let scale = tracker.isScrollingDown ? Self.compactScale : 1
-        guard tabBar.transform.a != scale else { return }
-        let transform = CGAffineTransform(scaleX: scale, y: scale)
-        UIView.animate(springDuration: 0.35, bounce: 0.15, options: [.allowUserInteraction, .beginFromCurrentState]) {
-            tabBar.transform = transform
+        guard layer.sublayerTransform.m11 != scale else { return }
+        let animation = CASpringAnimation(perceptualDuration: 0.35, bounce: 0.15)
+        animation.keyPath = #keyPath(CALayer.sublayerTransform)
+        animation.fromValue = (layer.presentation() ?? layer).sublayerTransform
+        animation.duration = animation.settlingDuration
+        layer.sublayerTransform = CATransform3DMakeScale(scale, scale, 1)
+        layer.add(animation, forKey: Self.animationKey)
+    }
+
+    private func scrollViews(under gesture: UIGestureRecognizer) -> [UIScrollView] {
+        var touched = gesture.view?.hitTest(gesture.location(in: gesture.view), with: nil)
+        var found: [UIScrollView] = []
+        while let current = touched {
+            if let scrollView = current as? UIScrollView {
+                found.append(scrollView)
+            }
+            touched = current.superview
         }
+        return found
     }
 
     private func tabBarController(of tabBar: UITabBar) -> UITabBarController? {

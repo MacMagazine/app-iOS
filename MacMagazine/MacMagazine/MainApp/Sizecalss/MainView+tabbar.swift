@@ -37,6 +37,9 @@ extension MainView {
             expandTrigger: [viewModel.tab, viewModel.tabReselectedTrigger]
         )
         .onVerticalBarChange { isTabBarVertical = $0 }
+        .onChange(of: viewModel.settingsViewModel.tabs) {
+            tabIconsVersion += 1
+        }
         .onChange(of: viewModel.tab) { oldTab, newTab in
             viewModel.analytics.track(.buttonTap(
                 buttonId: AnalyticsConstants.ButtonID.tabSelected(newTab.rawValue).id,
@@ -51,19 +54,25 @@ extension MainView {
         // A vertical bar never shows titles, but needs them to know that it can when it moves to the bottom.
         let title = viewModel.tabBarPreferences.showsOnlyIcons && !isTabBarVertical ? "" : tab.rawValue
 
-        if tab == .search,
-           let image = UIImage(
-               systemName: tab.icon,
-               withConfiguration: UIImage.SymbolConfiguration(weight: .heavy)
-           ) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(uiImage: image)
-            }
-        } else {
-            Label(title, systemImage: tab.icon)
+        Label {
+            Text(title)
+        } icon: {
+            tabIcon(for: tab)
         }
+    }
+
+    private func tabIcon(for tab: AppTabs) -> Image {
+        // After a reorder, the tab bar may keep the icon of the tab that was in the same place before. Only a new
+        // image on a later update replaces it.
+        _ = tabIconsVersion
+        let isSearch = tab == .search
+        guard let image = UIImage(
+            systemName: isSearch ? tab.icon : "\(tab.icon).fill",
+            withConfiguration: UIImage.SymbolConfiguration(weight: isSearch ? .heavy : .regular)
+        ) else {
+            return Image(systemName: tab.icon)
+        }
+        return Image(uiImage: image)
     }
 
     @ViewBuilder
